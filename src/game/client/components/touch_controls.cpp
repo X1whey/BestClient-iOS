@@ -371,7 +371,13 @@ void CTouchControls::CTouchButtonBehavior::Init(CTouchButton *pTouchButton)
 
 void CTouchControls::CTouchButtonBehavior::Reset()
 {
-	m_Active = false;
+	if(m_Active)
+	{
+		// Release held commands and actions when buttons are reset, e.g. when the
+		// menu, chat or console opens while a touch button is still held.
+		OnDeactivate(false);
+		m_Active = false;
+	}
 }
 
 void CTouchControls::CTouchButtonBehavior::SetActive(const IInput::CTouchFingerState &FingerState)
@@ -435,11 +441,14 @@ CTouchControls::CButtonLabel CTouchControls::CIngameMenuTouchButtonBehavior::Get
 	return {CButtonLabel::EType::ICON, "\xEF\x85\x8E"};
 }
 
+void CTouchControls::CIngameMenuTouchButtonBehavior::OnActivate()
+{
+	m_pTouchControls->GameClient()->m_Menus.SetActive(true);
+}
+
 void CTouchControls::CIngameMenuTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
-	if(!ByFinger)
-		return;
-	m_pTouchControls->GameClient()->m_Menus.SetActive(true);
+	(void)ByFinger;
 }
 
 // Extra menu button:

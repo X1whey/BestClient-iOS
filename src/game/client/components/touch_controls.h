@@ -283,6 +283,7 @@ public:
 			CPredefinedTouchButtonBehavior(BEHAVIOR_ID) {}
 
 		CButtonLabel GetLabel() const override;
+		void OnActivate() override;
 		void OnDeactivate(bool ByFinger) override;
 	};
 
