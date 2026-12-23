@@ -101,14 +101,14 @@ void CMenus::RenderSettingsBestClientFun(CUIRect MainView)
 	MainView.HSplitTop(10.0f, nullptr, &MainView);
 
 	static const SFunGameInfo s_aGames[NUM_FUN_GAMES] = {
-		{"Casino", FontIcon::DICE_SIX, "Spin the reels, bet & win"},
-		{"Snake", FontIcon::ARROWS_UP_DOWN, "Arrows/WASD, Space restart"},
-		{"Minesweeper", FontIcon::TRIANGLE_EXCLAMATION, "LMB open, RMB flag, hover hints"},
-		{"Chess", FontIcon::USER, "Font Awesome chess pieces"},
-		{"Memory", FontIcon::LAYER_GROUP, "Find all matching pairs"},
-		{"Pong", FontIcon::ARROWS_LEFT_RIGHT, "W/S or Up/Down to move paddle"},
-		{"Brick Breaker", FontIcon::BORDER_ALL, "Break all bricks with the ball"},
-		{"Sudoku", FontIcon::PEN_TO_SQUARE, "Click cell, 1-9 place, 0/Del clear"},
+		{"Casino", FontIcon::DICE_SIX, "Tap SPIN to play"},
+		{"Snake", FontIcon::ARROWS_UP_DOWN, "Swipe or arrows to move"},
+		{"Minesweeper", FontIcon::TRIANGLE_EXCLAMATION, "Tap to open, hold to flag"},
+		{"Chess", FontIcon::USER, "Drag pieces to move"},
+		{"Memory", FontIcon::LAYER_GROUP, "Tap cards to find pairs"},
+		{"Pong", FontIcon::ARROWS_LEFT_RIGHT, "Drag on the board to move"},
+		{"Brick Breaker", FontIcon::BORDER_ALL, "Drag to move, tap to launch"},
+		{"Sudoku", FontIcon::PEN_TO_SQUARE, "Tap a cell, then a number"},
 	};
 
 	auto RenderIconLabel = [&](const CUIRect &Rect, const char *pIcon, float Size, int Align, const ColorRGBA *pColor = nullptr) {

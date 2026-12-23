@@ -1001,7 +1001,6 @@ elseif(TARGET_OS STREQUAL "ios")
   find_library(COREMOTION CoreMotion)
   find_library(FOUNDATION Foundation)
   find_library(GAMECONTROLLER GameController)
-  find_library(METAL Metal)
   find_library(OPENGLES OpenGLES)
   find_library(QUARTZCORE QuartzCore)
   find_library(UIKIT UIKit)
@@ -1023,7 +1022,6 @@ elseif(TARGET_OS STREQUAL "ios")
     ${COREMOTION}
     ${FOUNDATION}
     ${GAMECONTROLLER}
-    ${METAL}
     ${OPENGLES}
     ${QUARTZCORE}
     ${SECURITY}
@@ -2862,7 +2860,6 @@ if(CLIENT)
     backend/backend_base.h
     backend/glsl_shader_compiler.cpp
     backend/glsl_shader_compiler.h
-    backend/metal/backend_metal.h
     backend/null/backend_null.cpp
     backend/null/backend_null.h
     backend/opengl/backend_opengl.cpp
@@ -2934,9 +2931,6 @@ if(CLIENT)
     warning.cpp
     # tidy-alphabetical-end
   )
-  if(TARGET_OS STREQUAL "ios")
-    list(APPEND ENGINE_CLIENT src/engine/client/backend/metal/backend_metal.mm)
-  endif()
   set_src(GAME_CLIENT GLOB_RECURSE src/game/client
     # tidy-alphabetical-start
     animstate.cpp
@@ -3684,10 +3678,6 @@ if(CLIENT)
 
   if(VULKAN)
     target_compile_definitions(game-client PRIVATE CONF_BACKEND_VULKAN)
-  endif()
-
-  if(TARGET_OS STREQUAL "ios")
-    target_compile_definitions(game-client PRIVATE CONF_BACKEND_METAL)
   endif()
 
   if(DBUS_FOUND)

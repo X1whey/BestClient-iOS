@@ -369,11 +369,27 @@ void CChatScroll::UpdateScrollbar(CChat &Chat, float X, float Y, float Width, fl
 	const vec2 ScreenPos = MousePos(Chat);
 	const bool MouseDown = pClient->Ui()->MouseButton(0);
 
+	// Touch scrolling with two fingers, same gesture as UI scroll regions.
+	float TouchOffset = Chat.m_BacklogScrollOffset;
+	bool TouchScrolling = false;
+	const auto &vTouchFingers = pClient->Input()->TouchFingerStates();
+	if(vTouchFingers.size() == 2 && g_Config.m_ClTouchScroll)
+	{
+		const vec2 TouchDelta = (vTouchFingers[0].m_Delta + vTouchFingers[1].m_Delta) * 0.5f;
+		if(TouchDelta.y != 0.0f)
+		{
+			TouchOffset = std::clamp(Chat.m_BacklogScrollOffset + TouchDelta.y * 300.0f, 0.0f, MaxScroll);
+			TouchScrolling = true;
+		}
+	}
+
 	BestClientScrollBar::SDragState ScrollState;
 	ScrollState.m_Dragging = Chat.m_ScrollbarDragging;
 	ScrollState.m_DragOffset = Chat.m_ScrollbarDragOffset;
 	const float PrevOffset = Chat.m_BacklogScrollOffset;
-	const float NewOffset = BestClientScrollBar::DoVerticalPixels(ScrollState, ScrollbarRect, Chat.m_BacklogScrollOffset, Chat.m_ChatMaxScrollOffset, ScreenPos, MouseDown, BestClientScrollBar::CHAT);
+	float NewOffset = BestClientScrollBar::DoVerticalPixels(ScrollState, ScrollbarRect, Chat.m_BacklogScrollOffset, Chat.m_ChatMaxScrollOffset, ScreenPos, MouseDown, BestClientScrollBar::CHAT);
+	if(TouchScrolling && !ScrollState.m_Dragging)
+		NewOffset = TouchOffset;
 	if(NewOffset != PrevOffset || ScrollState.m_Dragging)
 		Chat.m_BacklogScrollOffsetChange = 0.0f;
 	if(NewOffset != PrevOffset)

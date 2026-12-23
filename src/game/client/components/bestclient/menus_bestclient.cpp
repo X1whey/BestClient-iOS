@@ -5236,6 +5236,15 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 	const float HeadlineFontSize = 20.0f;
 	const float HeadlineHeight = HeadlineFontSize;
 
+	static CScrollRegion s_InfoScrollRegion;
+	CScrollRegionParams InfoScrollParams;
+	InfoScrollParams.m_ScrollUnit = 60.0f;
+	InfoScrollParams.m_ScrollbarMargin = 5.0f;
+	s_InfoScrollRegion.Begin(&MainView, &InfoScrollParams);
+	MainView.VSplitRight(5.0f, &MainView, nullptr);
+	MainView.h = std::max(MainView.h, 420.0f);
+	const CUIRect InfoContentRect = MainView;
+
 	CUIRect LeftView, RightView, Button, Label, LowerLeftView;
 	CUIRect GamesButton;
 	MainView.HSplitTop(24.0f, &GamesButton, &MainView);
@@ -5387,6 +5396,9 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 	}
 	const int HideableRows = (HideableTabCount + 1) / 2;
 	RightView.HSplitTop(LineSize * (HideableRows + 0.5f), nullptr, &RightView);
+
+	s_InfoScrollRegion.AddRect(InfoContentRect);
+	s_InfoScrollRegion.End();
 }
 
 void CMenus::RenderSettingsBestClientWeaponGlow(CUIRect &Column)
