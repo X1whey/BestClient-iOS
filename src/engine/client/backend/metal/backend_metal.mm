@@ -2464,8 +2464,7 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 
 	void Cmd_VSync(const CCommandBuffer::SCommand_VSync *pCommand)
 	{
-		if(m_pMetalLayer != nil)
-			m_pMetalLayer.displaySyncEnabled = pCommand->m_VSync != 0;
+		// displaySyncEnabled is not available on iOS. V-Sync is always on there.
 		if(pCommand->m_pRetOk != nullptr)
 			*pCommand->m_pRetOk = m_pMetalLayer != nil;
 	}
