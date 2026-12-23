@@ -1,0 +1,49 @@
+version: 2.1
+
+jobs:
+  build-ios:
+    macos:
+      xcode: 26.6
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Submodules
+          command: git submodule update --init --recursive
+      - run:
+          name: Tools
+          command: |
+            set -e
+            if ! command -v cmake >/dev/null 2>&1; then brew install cmake; fi
+            if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            fi
+            . "$HOME/.cargo/env"
+            rustup target add aarch64-apple-ios
+            rustup target add aarch64-apple-ios-sim
+            xcodebuild -version
+            cmake --version
+            cargo --version
+      - run:
+          name: Build device app
+          no_output_timeout: 30m
+          command: |
+            export PATH="$HOME/.cargo/bin:$PATH"
+            scripts/ios/cmake_ios.sh device BestClient com.bestclient.ios Release build-ios-device
+      - run:
+          name: Package IPA
+          command: |
+            set -e
+            mkdir -p artifacts Payload
+            cp -R build-ios-device/Release-iphoneos/BestClient.app Payload/
+            codesign --force --deep --sign - Payload/BestClient.app
+            zip -qry artifacts/BestClient.ipa Payload
+            ls -la artifacts
+      - store_artifacts:
+          path: artifacts
+          destination: bestclient-ios
+
+workflows:
+  bestclient-ios:
+    jobs:
+      - build-ios
