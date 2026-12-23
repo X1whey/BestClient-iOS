@@ -53,6 +53,9 @@
 		     manual compliance answer in App Store Connect for every upload. -->
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
+		<!-- Allow ProMotion iPhones to run above 60 Hz -->
+		<key>CADisableMinimumFrameDurationOnPhone</key>
+		<true/>
 		<key>UIFileSharingEnabled</key>
 		<true/>
 		<key>LSSupportsOpeningDocumentsInPlace</key>
