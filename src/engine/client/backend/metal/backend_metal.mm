@@ -32,6 +32,46 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include <cstdarg>
+#include <cstdio>
+#include <dispatch/dispatch.h>
+
+static char g_aMetalLastError[512] = {0};
+
+static void MetalSetError(const char *pFormat, ...)
+{
+	va_list Args;
+	va_start(Args, pFormat);
+	vsnprintf(g_aMetalLastError, sizeof(g_aMetalLastError), pFormat, Args);
+	va_end(Args);
+	log_error("gfx/metal", "%s", g_aMetalLastError);
+}
+
+@interface BcMetalView : UIView
+@end
+
+@implementation BcMetalView
+
++ (Class)layerClass
+{
+	return [CAMetalLayer class];
+}
+
+@end
+
+static CGFloat MetalScaleForView(UIView *pView)
+{
+	CGFloat Scale = 0.0;
+	if(pView != nil && pView.window != nil && pView.window.screen != nil)
+		Scale = pView.window.screen.scale;
+	if(Scale <= 0.0 && pView != nil)
+		Scale = pView.contentScaleFactor;
+	if(Scale <= 0.0)
+		Scale = [UIScreen mainScreen].scale;
+	if(Scale <= 0.0)
+		Scale = 1.0;
+	return Scale;
+}
 
 namespace
 {
@@ -414,12 +454,12 @@ vertex FullOut fullscreen_vertex(uint vertexId [[vertex_id]])
 
 fragment float4 clear_frag(constant float4 &Color [[buffer(0)]])
 {
-	return Color;
+	return float4(Color.rgb, 1.0f);
 }
 
 fragment float4 present_frag(FullOut in [[stage_in]], texture2d<float> tex [[texture(0)]], sampler smp [[sampler(0)]])
 {
-	return tex.sample(smp, in.uv);
+	return float4(tex.sample(smp, in.uv).rgb, 1.0f);
 }
 
 fragment float4 blur_frag(FullOut in [[stage_in]], texture2d<float> currentTex [[texture(0)]], texture2d<float> historyTex [[texture(1)]], sampler smp [[sampler(0)]], constant float4 &Params [[buffer(0)]])
@@ -482,6 +522,8 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 	id<MTLDevice> m_pDevice;
 	id<MTLCommandQueue> m_pCommandQueue;
 	CAMetalLayer *m_pMetalLayer;
+	UIView *m_pRootView;
+	UIView *m_pMetalView;
 	id<MTLLibrary> m_pLibrary;
 	id<MTLSamplerState> m_pSamplerRepeat;
 	id<MTLSamplerState> m_pSamplerClamp;
@@ -742,19 +784,38 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 		}
 	}
 
-	void CommitFrameCommand()
+	void CommitFrameCommand(bool Wait)
 	{
 		EndEncoder();
 		if(m_pFrameCommandBuffer != nil)
 		{
-			[m_pFrameCommandBuffer commit];
-			[m_pFrameCommandBuffer waitUntilCompleted];
-			if(m_pFrameCommandBuffer.status == MTLCommandBufferStatusError)
-			{
-				log_error("gfx/metal", "Command buffer failed: %s", m_pFrameCommandBuffer.error != nil ? [[m_pFrameCommandBuffer.error localizedDescription] UTF8String] : "unknown error");
-			}
-			[m_pFrameCommandBuffer release];
+			id<MTLCommandBuffer> pCommandBuffer = m_pFrameCommandBuffer;
 			m_pFrameCommandBuffer = nil;
+			if(Wait)
+			{
+				[pCommandBuffer commit];
+				[pCommandBuffer waitUntilCompleted];
+				if(pCommandBuffer.status == MTLCommandBufferStatusError)
+				{
+					log_error("gfx/metal", "Command buffer failed: %s", pCommandBuffer.error != nil ? [[pCommandBuffer.error localizedDescription] UTF8String] : "unknown error");
+				}
+				[pCommandBuffer release];
+			}
+			else
+			{
+				// Do not stall the CPU on the GPU every frame. The completion handler
+				// reports errors and releases our reference once the GPU is done.
+				[pCommandBuffer retain];
+				[pCommandBuffer addCompletedHandler:^(id<MTLCommandBuffer> pBuffer) {
+					if(pBuffer.status == MTLCommandBufferStatusError)
+					{
+						log_error("gfx/metal", "Command buffer failed: %s", pBuffer.error != nil ? [[pBuffer.error localizedDescription] UTF8String] : "unknown error");
+					}
+					[pBuffer release];
+				}];
+				[pCommandBuffer commit];
+				[pCommandBuffer release];
+			}
 		}
 		for(id<MTLBuffer> pBuffer : m_vTempBuffers)
 		{
@@ -763,9 +824,14 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 		m_vTempBuffers.clear();
 	}
 
+	void CommitFrameCommand()
+	{
+		CommitFrameCommand(false);
+	}
+
 	void FlushFrameAndWait()
 	{
-		CommitFrameCommand();
+		CommitFrameCommand(true);
 	}
 
 	id<MTLBuffer> CreateTempBuffer(const void *pData, size_t Size)
@@ -900,7 +966,9 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 	{
 		if(m_pMetalLayer != nil && m_DrawableWidth > 0 && m_DrawableHeight > 0)
 		{
-			m_pMetalLayer.drawableSize = CGSizeMake(m_DrawableWidth, m_DrawableHeight);
+			const CGSize Size = CGSizeMake(m_DrawableWidth, m_DrawableHeight);
+			if(!CGSizeEqualToSize(m_pMetalLayer.drawableSize, Size))
+				m_pMetalLayer.drawableSize = Size;
 		}
 	}
 
@@ -1454,8 +1522,23 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 		m_pPresentedTexture = pFinalTexture;
 
 		id<CAMetalDrawable> pDrawable = [m_pMetalLayer nextDrawable];
+		if(pDrawable == nil)
+		{
+			static int s_NilDrawableLogs = 0;
+			if(s_NilDrawableLogs < 5)
+			{
+				log_warn("gfx/metal", "No Metal drawable available (drawableSize %.0fx%.0f)", (double)m_pMetalLayer.drawableSize.width, (double)m_pMetalLayer.drawableSize.height);
+				s_NilDrawableLogs++;
+			}
+		}
 		if(pDrawable != nil)
 		{
+			static bool s_LoggedFirstPresent = false;
+			if(!s_LoggedFirstPresent)
+			{
+				log_info("gfx/metal", "First frame presented (%dx%d drawable, %dx%d render target)", (int)pDrawable.texture.width, (int)pDrawable.texture.height, m_DrawableWidth, m_DrawableHeight);
+				s_LoggedFirstPresent = true;
+			}
 			MTLRenderPassDescriptor *pPass = [MTLRenderPassDescriptor renderPassDescriptor];
 			pPass.colorAttachments[0].texture = pDrawable.texture;
 			pPass.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -1483,43 +1566,65 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 
 	void Cmd_PreInit(const SCommand_PreInit *pCommand)
 	{
+		g_aMetalLastError[0] = '\0';
 		m_pDevice = MTLCreateSystemDefaultDevice();
 		if(m_pDevice == nil)
 		{
-			log_error("gfx/metal", "Metal is not available on this device");
+			MetalSetError("Metal is not available on this device");
 			return;
 		}
 		m_pCommandQueue = [m_pDevice newCommandQueue];
+		if(m_pCommandQueue == nil)
+		{
+			MetalSetError("Failed to create Metal command queue");
+			return;
+		}
 
 		log_info("gfx/metal", "Metal device: %s", m_pDevice.name != nil ? [m_pDevice.name UTF8String] : "unknown");
 
-		// Create the CAMetalLayer on top of the SDL UIKit view.
+		// Create a dedicated Metal view as a subview of the SDL UIKit view.
 		SDL_SysWMinfo Info;
 		SDL_VERSION(&Info.version);
 		if(SDL_GetWindowWMInfo(pCommand->m_pWindow, &Info) == SDL_TRUE)
 		{
 			UIWindow *pUiWindow = Info.info.uikit.window;
-			UIView *pView = pUiWindow.rootViewController.view;
-			if(pView != nil)
+			UIView *pRootView = pUiWindow.rootViewController.view;
+			if(pRootView != nil)
 			{
-				m_pMetalLayer = [[CAMetalLayer alloc] init];
+				CGRect Bounds = pRootView.bounds;
+				if(Bounds.size.width <= 0.0 || Bounds.size.height <= 0.0)
+					Bounds = pUiWindow.bounds;
+				const CGFloat Scale = MetalScaleForView(pRootView);
+				log_info("gfx/metal", "Creating Metal view (%.0fx%.0f points, scale %.1f)", (double)Bounds.size.width, (double)Bounds.size.height, (double)Scale);
+
+				m_pRootView = [pRootView retain];
+				m_pMetalView = [[BcMetalView alloc] initWithFrame:Bounds];
+				m_pMetalView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+				m_pMetalView.userInteractionEnabled = NO;
+				m_pMetalView.opaque = YES;
+				m_pMetalView.backgroundColor = [UIColor blackColor];
+				m_pMetalView.contentScaleFactor = Scale;
+
+				m_pMetalLayer = (CAMetalLayer *)m_pMetalView.layer;
+				[m_pMetalLayer retain];
 				m_pMetalLayer.device = m_pDevice;
 				m_pMetalLayer.pixelFormat = MTLPixelFormatBGRA8Unorm;
 				m_pMetalLayer.framebufferOnly = YES;
 				m_pMetalLayer.opaque = YES;
-				m_pMetalLayer.contentsScale = pView.contentScaleFactor;
-				m_pMetalLayer.frame = pView.bounds;
-				m_pMetalLayer.drawableSize = CGSizeMake(pCommand->m_Width, pCommand->m_Height);
-				[pView.layer addSublayer:m_pMetalLayer];
+				m_pMetalLayer.contentsScale = Scale;
+				m_pMetalLayer.frame = m_pMetalView.bounds;
+				m_pMetalLayer.drawableSize = CGSizeMake(std::max<uint32_t>(1, pCommand->m_Width), std::max<uint32_t>(1, pCommand->m_Height));
+				[pRootView addSubview:m_pMetalView];
+				log_info("gfx/metal", "Metal view added (frame %.0fx%.0f, drawable %.0fx%.0f)", (double)m_pMetalLayer.frame.size.width, (double)m_pMetalLayer.frame.size.height, (double)m_pMetalLayer.drawableSize.width, (double)m_pMetalLayer.drawableSize.height);
 			}
 			else
 			{
-				log_error("gfx/metal", "SDL UIKit view is not available");
+				MetalSetError("SDL UIKit root view is not available");
 			}
 		}
 		else
 		{
-			log_error("gfx/metal", "Failed to get SDL window info: %s", SDL_GetError());
+			MetalSetError("Failed to get SDL window info: %s", SDL_GetError());
 		}
 
 		// Fill GPU information strings.
@@ -1564,7 +1669,8 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 
 		if(m_pDevice == nil || m_pCommandQueue == nil || m_pMetalLayer == nil)
 		{
-			log_error("gfx/metal", "Metal was not initialized correctly");
+			if(g_aMetalLastError[0] == '\0')
+				MetalSetError("Metal was not initialized correctly");
 			if(pCommand->m_pInitError != nullptr)
 				*pCommand->m_pInitError = 1;
 			return;
@@ -1593,7 +1699,7 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 		[pOptions release];
 		if(m_pLibrary == nil)
 		{
-			log_error("gfx/metal", "Failed to compile Metal shaders: %s", pError != nil ? [[pError localizedDescription] UTF8String] : "unknown error");
+			MetalSetError("Failed to compile Metal shaders: %s", pError != nil ? [[pError localizedDescription] UTF8String] : "unknown error");
 			if(pCommand->m_pInitError != nullptr)
 				*pCommand->m_pInitError = 1;
 			return;
@@ -1649,7 +1755,13 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 			for(int b = 0; b < 3; ++b)
 				m_apPipelines[p][b] = nil;
 
-		EnsureIndexCapacity(CCommandBuffer::MAX_VERTICES / 4 * 6);
+		if(!EnsureIndexCapacity(CCommandBuffer::MAX_VERTICES / 4 * 6))
+		{
+			MetalSetError("Failed to create Metal index buffer");
+			if(pCommand->m_pInitError != nullptr)
+				*pCommand->m_pInitError = 1;
+			return;
+		}
 
 		// Determine the FSAA sample count.
 		uint32_t RequestedSamples = pCommand->m_pFsaaSamples != nullptr ? (uint32_t)std::clamp(*pCommand->m_pFsaaSamples, 0, 8) : 1u;
@@ -1660,7 +1772,13 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 			*pCommand->m_pFsaaSamples = m_SampleCount > 1 ? m_SampleCount : 0;
 
 		UpdateLayerDrawableSize();
-		CreateRenderTargets();
+		if(!CreateRenderTargets())
+		{
+			MetalSetError("Failed to create Metal render targets");
+			if(pCommand->m_pInitError != nullptr)
+				*pCommand->m_pInitError = 1;
+			return;
+		}
 
 		// Capabilities: match the modern GLES3 backend.
 		if(pCommand->m_pCapabilities != nullptr)
@@ -1747,9 +1865,19 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 
 	void Cmd_PostShutdown(const SCommand_PostShutdown *pCommand)
 	{
+		if(m_pMetalView != nil)
+		{
+			[m_pMetalView removeFromSuperview];
+			[m_pMetalView release];
+			m_pMetalView = nil;
+		}
+		if(m_pRootView != nil)
+		{
+			[m_pRootView release];
+			m_pRootView = nil;
+		}
 		if(m_pMetalLayer != nil)
 		{
-			[m_pMetalLayer removeFromSuperlayer];
 			[m_pMetalLayer release];
 			m_pMetalLayer = nil;
 		}
@@ -1828,12 +1956,12 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 
 		if(m_HasDisplayCutout)
 		{
-			DrawClear(0.0f, 0.0f, 0.0f, 0.0f, 0, 0, m_DrawableWidth, m_DrawableHeight);
-			DrawClear(pCommand->m_Color.r, pCommand->m_Color.g, pCommand->m_Color.b, 0.0f, m_ViewportX, m_ViewportTop, m_ViewportWidth, m_ViewportHeight);
+			DrawClear(0.0f, 0.0f, 0.0f, 1.0f, 0, 0, m_DrawableWidth, m_DrawableHeight);
+			DrawClear(pCommand->m_Color.r, pCommand->m_Color.g, pCommand->m_Color.b, 1.0f, m_ViewportX, m_ViewportTop, m_ViewportWidth, m_ViewportHeight);
 		}
 		else
 		{
-			DrawClear(pCommand->m_Color.r, pCommand->m_Color.g, pCommand->m_Color.b, 0.0f, 0, 0, m_DrawableWidth, m_DrawableHeight);
+			DrawClear(pCommand->m_Color.r, pCommand->m_Color.g, pCommand->m_Color.b, 1.0f, 0, 0, m_DrawableWidth, m_DrawableHeight);
 		}
 	}
 
@@ -2565,6 +2693,8 @@ public:
 		m_pDevice(nil),
 		m_pCommandQueue(nil),
 		m_pMetalLayer(nil),
+		m_pRootView(nil),
+		m_pMetalView(nil),
 		m_pLibrary(nil),
 		m_pSamplerRepeat(nil),
 		m_pSamplerClamp(nil),
@@ -2586,6 +2716,17 @@ public:
 	{
 		FlushFrameAndWait();
 		DestroyAllResources();
+		if(m_pMetalView != nil)
+		{
+			[m_pMetalView removeFromSuperview];
+			[m_pMetalView release];
+			m_pMetalView = nil;
+		}
+		if(m_pRootView != nil)
+		{
+			[m_pRootView release];
+			m_pRootView = nil;
+		}
 		if(m_pCommandQueue != nil)
 		{
 			[m_pCommandQueue release];
@@ -2757,7 +2898,7 @@ void MetalBackendGetDrawableSize(SDL_Window *pWindow, int *pWidth, int *pHeight)
 		UIView *pView = pUiWindow.rootViewController.view;
 		if(pView != nil)
 		{
-			const CGFloat Scale = pView.contentScaleFactor;
+			const CGFloat Scale = MetalScaleForView(pView);
 			*pWidth = (int)std::ceil(pView.bounds.size.width * Scale);
 			*pHeight = (int)std::ceil(pView.bounds.size.height * Scale);
 		}
@@ -2769,6 +2910,38 @@ void MetalBackendGetDrawableSize(SDL_Window *pWindow, int *pWidth, int *pHeight)
 CCommandProcessorFragment_GLBase *CreateMetalCommandProcessorFragment()
 {
 	return new CCommandProcessorFragment_Metal();
+}
+
+const char *MetalBackendGetLastError()
+{
+	return g_aMetalLastError;
+}
+
+void MetalBackendShowInitError(const char *pMessage)
+{
+	NSString *pText = [NSString stringWithUTF8String:(pMessage != nullptr && pMessage[0] != '\0') ? pMessage : "Unknown Metal error"];
+	if(pText == nil)
+		pText = @"Unknown Metal error";
+	dispatch_async(dispatch_get_main_queue(), ^{
+		static bool s_Shown = false;
+		if(s_Shown)
+			return;
+		UIViewController *pController = nil;
+		for(UIWindow *pWindow in [UIApplication sharedApplication].windows)
+		{
+			if(pWindow.isKeyWindow && pWindow.rootViewController != nil)
+			{
+				pController = pWindow.rootViewController;
+				break;
+			}
+		}
+		if(pController == nil)
+			return;
+		s_Shown = true;
+		UIAlertController *pAlert = [UIAlertController alertControllerWithTitle:@"Metal error" message:[NSString stringWithFormat:@"Metal renderer failed to start.\n\n%@\n\nSwitched to GLES renderer.", pText] preferredStyle:UIAlertControllerStyleAlert];
+		[pAlert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+		[pController presentViewController:pAlert animated:YES completion:nil];
+	});
 }
 
 #endif

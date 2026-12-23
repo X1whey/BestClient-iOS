@@ -12,4 +12,10 @@ void MetalBackendGetDrawableSize(SDL_Window *pWindow, int *pWidth, int *pHeight)
 // Creates the native Metal command processor fragment.
 CCommandProcessorFragment_GLBase *CreateMetalCommandProcessorFragment();
 
+// Returns the last initialization error message of the Metal backend (may be empty).
+const char *MetalBackendGetLastError();
+
+// Shows an error message on screen when Metal failed to start.
+void MetalBackendShowInitError(const char *pMessage);
+
 #endif

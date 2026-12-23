@@ -1426,7 +1426,11 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 		if(m_BackendType == BACKEND_TYPE_METAL && !m_MetalFallbackAttempted)
 		{
 			m_MetalFallbackAttempted = true;
-			log_warn("gfx", "Metal backend failed to initialize, falling back to GLES");
+			const char *pMetalError = MetalBackendGetLastError();
+			if(pMetalError == nullptr || pMetalError[0] == '\0')
+				pMetalError = "Unknown Metal error";
+			log_error("gfx", "Metal backend failed to initialize: %s; falling back to GLES", pMetalError);
+			MetalBackendShowInitError(pMetalError);
 			str_copy(g_Config.m_GfxBackend, "GLES");
 			g_Config.m_GfxGLMajor = 3;
 			g_Config.m_GfxGLMinor = 0;
