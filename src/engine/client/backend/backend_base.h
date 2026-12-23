@@ -149,6 +149,7 @@ public:
 
 		SBackendCapabilities *m_pCapabilities;
 		int *m_pInitError;
+		int *m_pFsaaSamples = nullptr;
 
 		const char **m_pErrStringPtr;
 

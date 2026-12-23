@@ -982,6 +982,16 @@ elseif(TARGET_OS STREQUAL "mac")
   set(PLATFORM_CLIENT_LIBS ${COCOA} ${OPENGL})
   set(PLATFORM_LIBS ${CARBON} ${SECURITY})
 elseif(TARGET_OS STREQUAL "ios")
+  if(NOT CMAKE_VERSION VERSION_LESS 3.16)
+    if(NOT CMAKE_OBJCXX_COMPILER)
+      set(CMAKE_OBJCXX_COMPILER "${CMAKE_CXX_COMPILER}")
+    endif()
+    if(NOT CMAKE_OBJCXX_COMPILER_LAUNCHER)
+      set(CMAKE_OBJCXX_COMPILER_LAUNCHER "${CMAKE_CXX_COMPILER_LAUNCHER}")
+    endif()
+    enable_language(OBJCXX)
+    set(CMAKE_OBJCXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_OBJCXX_FLAGS}")
+  endif()
   # Frameworks required by SDL2, see its CMakeLists.txt.
   find_library(AUDIOTOOLBOX AudioToolbox)
   find_library(AVFOUNDATION AVFoundation)
@@ -2852,6 +2862,7 @@ if(CLIENT)
     backend/backend_base.h
     backend/glsl_shader_compiler.cpp
     backend/glsl_shader_compiler.h
+    backend/metal/backend_metal.h
     backend/null/backend_null.cpp
     backend/null/backend_null.h
     backend/opengl/backend_opengl.cpp
@@ -2923,6 +2934,9 @@ if(CLIENT)
     warning.cpp
     # tidy-alphabetical-end
   )
+  if(TARGET_OS STREQUAL "ios")
+    list(APPEND ENGINE_CLIENT src/engine/client/backend/metal/backend_metal.mm)
+  endif()
   set_src(GAME_CLIENT GLOB_RECURSE src/game/client
     # tidy-alphabetical-start
     animstate.cpp
@@ -3670,6 +3684,10 @@ if(CLIENT)
 
   if(VULKAN)
     target_compile_definitions(game-client PRIVATE CONF_BACKEND_VULKAN)
+  endif()
+
+  if(TARGET_OS STREQUAL "ios")
+    target_compile_definitions(game-client PRIVATE CONF_BACKEND_METAL)
   endif()
 
   if(DBUS_FOUND)

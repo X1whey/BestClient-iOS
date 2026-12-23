@@ -230,6 +230,7 @@ class CGraphicsBackend_SDL_GL : public CGraphicsBackend_Threaded
 	char m_aRendererString[GPU_INFO_STRING_SIZE] = {};
 
 	EBackendType m_BackendType = BACKEND_TYPE_AUTO;
+	bool m_MetalFallbackAttempted = false;
 
 	char m_aErrorString[256];
 

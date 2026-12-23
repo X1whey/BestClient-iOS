@@ -43,6 +43,10 @@
 #include "backend/vulkan/backend_vulkan.h"
 #endif
 
+#if defined(CONF_BACKEND_METAL)
+#include "backend/metal/backend_metal.h"
+#endif
+
 #include "graphics_threaded.h"
 
 #include <engine/graphics.h>
@@ -278,6 +282,12 @@ CCommandProcessor_SDL_GL::CCommandProcessor_SDL_GL(EBackendType BackendType, int
 	{
 #if defined(CONF_BACKEND_VULKAN)
 		m_pGLBackend = CreateVulkanCommandProcessorFragment();
+#endif
+	}
+	else if(BackendType == BACKEND_TYPE_METAL)
+	{
+#if defined(CONF_BACKEND_METAL)
+		m_pGLBackend = CreateMetalCommandProcessorFragment();
 #endif
 	}
 #endif
@@ -575,33 +585,30 @@ static int IsVersionSupportedGlew(EBackendType BackendType, int VersionMajor, in
 EBackendType CGraphicsBackend_SDL_GL::DetectBackend()
 {
 	EBackendType RetBackendType = BACKEND_TYPE_OPENGL;
-#if defined(CONF_BACKEND_VULKAN)
+#if defined(CONF_BACKEND_VULKAN) || defined(CONF_BACKEND_METAL)
 	const char *pEnvDriver = SDL_getenv("DDNET_DRIVER");
-	if(pEnvDriver && str_comp_nocase(pEnvDriver, "GLES") == 0)
+	const char *pRequested = pEnvDriver != nullptr ? pEnvDriver : g_Config.m_GfxBackend;
+	if(pRequested != nullptr)
 	{
-		RetBackendType = BACKEND_TYPE_OPENGL_ES;
-	}
-	else if(pEnvDriver && str_comp_nocase(pEnvDriver, "Vulkan") == 0)
-	{
-		RetBackendType = BACKEND_TYPE_VULKAN;
-	}
-	else if(pEnvDriver && str_comp_nocase(pEnvDriver, "OpenGL") == 0)
-	{
-		RetBackendType = BACKEND_TYPE_OPENGL;
-	}
-	else if(pEnvDriver == nullptr)
-	{
-		// load the config backend
-		const char *pConfBackend = g_Config.m_GfxBackend;
-		if(str_comp_nocase(pConfBackend, "GLES") == 0)
+		if(str_comp_nocase(pRequested, "GLES") == 0)
 			RetBackendType = BACKEND_TYPE_OPENGL_ES;
-		else if(str_comp_nocase(pConfBackend, "Vulkan") == 0)
+		else if(str_comp_nocase(pRequested, "Vulkan") == 0)
 			RetBackendType = BACKEND_TYPE_VULKAN;
-		else if(str_comp_nocase(pConfBackend, "OpenGL") == 0)
+		else if(str_comp_nocase(pRequested, "Metal") == 0)
+			RetBackendType = BACKEND_TYPE_METAL;
+		else if(str_comp_nocase(pRequested, "OpenGL") == 0)
 			RetBackendType = BACKEND_TYPE_OPENGL;
 	}
 #else
 	RetBackendType = BACKEND_TYPE_OPENGL;
+#endif
+#if !defined(CONF_BACKEND_VULKAN)
+	if(RetBackendType == BACKEND_TYPE_VULKAN)
+		RetBackendType = BACKEND_TYPE_OPENGL;
+#endif
+#if !defined(CONF_BACKEND_METAL)
+	if(RetBackendType == BACKEND_TYPE_METAL)
+		RetBackendType = BACKEND_TYPE_OPENGL;
 #endif
 #if !defined(CONF_BACKEND_OPENGL_ES) && !defined(CONF_BACKEND_OPENGL_ES3)
 	if(RetBackendType == BACKEND_TYPE_OPENGL_ES)
@@ -663,6 +670,14 @@ void CGraphicsBackend_SDL_GL::ClampDriverVersion(EBackendType BackendType)
 #if defined(CONF_BACKEND_VULKAN)
 		g_Config.m_GfxGLMajor = BACKEND_VULKAN_VERSION_MAJOR;
 		g_Config.m_GfxGLMinor = BACKEND_VULKAN_VERSION_MINOR;
+		g_Config.m_GfxGLPatch = 0;
+#endif
+	}
+	else if(BackendType == BACKEND_TYPE_METAL)
+	{
+#if defined(CONF_BACKEND_METAL)
+		g_Config.m_GfxGLMajor = 2;
+		g_Config.m_GfxGLMinor = 4;
 		g_Config.m_GfxGLPatch = 0;
 #endif
 	}
@@ -746,7 +761,7 @@ bool CGraphicsBackend_SDL_GL::IsModernAPI(EBackendType BackendType)
 		return (g_Config.m_GfxGLMajor == 3 && g_Config.m_GfxGLMinor == 3) || g_Config.m_GfxGLMajor >= 4;
 	else if(BackendType == BACKEND_TYPE_OPENGL_ES)
 		return g_Config.m_GfxGLMajor >= 3;
-	else if(BackendType == BACKEND_TYPE_VULKAN)
+	else if(BackendType == BACKEND_TYPE_VULKAN || BackendType == BACKEND_TYPE_METAL)
 		return true;
 
 	return false;
@@ -823,6 +838,21 @@ bool CGraphicsBackend_SDL_GL::GetDriverVersion(EGraphicsDriverAgeType DriverAgeT
 			Minor = BACKEND_VULKAN_VERSION_MINOR;
 			Patch = 0;
 			return true;
+		}
+#else
+		return false;
+#endif
+	}
+	else if(BackendType == BACKEND_TYPE_METAL)
+	{
+		pName = "Metal";
+#ifdef CONF_BACKEND_METAL
+		if(DriverAgeType == GRAPHICS_DRIVER_AGE_TYPE_DEFAULT)
+		{
+			Major = 2;
+			Minor = 4;
+			Patch = 0;
+			return MetalBackendAvailable();
 		}
 #else
 		return false;
@@ -931,10 +961,18 @@ void CGraphicsBackend_SDL_GL::GetCurrentVideoMode(CVideoMode &CurMode, float HiD
 		{
 			int Width = 0;
 			int Height = 0;
-			if(m_BackendType != EBackendType::BACKEND_TYPE_VULKAN)
-				SDL_GL_GetDrawableSize(m_pWindow, &Width, &Height);
-			else
+			if(m_BackendType == EBackendType::BACKEND_TYPE_VULKAN)
 				SDL_Vulkan_GetDrawableSize(m_pWindow, &Width, &Height);
+			else if(m_BackendType == EBackendType::BACKEND_TYPE_METAL)
+			{
+#if defined(CONF_BACKEND_METAL)
+				MetalBackendGetDrawableSize(m_pWindow, &Width, &Height);
+#else
+				SDL_GetWindowSize(m_pWindow, &Width, &Height);
+#endif
+			}
+			else
+				SDL_GL_GetDrawableSize(m_pWindow, &Width, &Height);
 			// SDL video modes are in screen space which are logical pixels
 			DpMode.w = Width / HiDPIScale;
 			DpMode.h = Height / HiDPIScale;
@@ -1017,6 +1055,18 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 		m_BackendType = DetectBackend();
 	}
 
+#if defined(CONF_BACKEND_METAL)
+	if(m_BackendType == BACKEND_TYPE_METAL && !MetalBackendAvailable())
+	{
+		log_warn("gfx", "Metal backend is not available on this device, falling back to GLES");
+		str_copy(g_Config.m_GfxBackend, "GLES");
+		g_Config.m_GfxGLMajor = 3;
+		g_Config.m_GfxGLMinor = 0;
+		g_Config.m_GfxGLPatch = 0;
+		m_BackendType = DetectBackend();
+	}
+#endif
+
 	ClampDriverVersion(m_BackendType);
 
 	const bool UseModernGL = IsModernAPI(m_BackendType);
@@ -1040,6 +1090,9 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 	case BACKEND_TYPE_VULKAN:
 		pBackendName = "Vulkan";
 		break;
+	case BACKEND_TYPE_METAL:
+		pBackendName = "Metal";
+		break;
 	default:
 		dbg_assert_failed("Invalid m_BackendType: %d", m_BackendType);
 	}
@@ -1061,7 +1114,7 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 	}
 
-	if(IsOpenGLFamilyBackend)
+	if(IsOpenGLFamilyBackend || m_BackendType == BACKEND_TYPE_METAL)
 	{
 		*pFsaaSamples = std::clamp(*pFsaaSamples, 0, 8);
 	}
@@ -1117,7 +1170,10 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 
 	// set flags
 	int SdlFlags = SDL_WINDOW_INPUT_GRABBED | SDL_WINDOW_INPUT_FOCUS | SDL_WINDOW_MOUSE_FOCUS | SDL_WINDOW_ALLOW_HIGHDPI;
-	SdlFlags |= (IsOpenGLFamilyBackend) ? SDL_WINDOW_OPENGL : SDL_WINDOW_VULKAN;
+	if(IsOpenGLFamilyBackend)
+		SdlFlags |= SDL_WINDOW_OPENGL;
+	else if(m_BackendType == BACKEND_TYPE_VULKAN)
+		SdlFlags |= SDL_WINDOW_VULKAN;
 	if(Flags & IGraphicsBackend::INITFLAG_RESIZABLE)
 		SdlFlags |= SDL_WINDOW_RESIZABLE;
 	if(Flags & IGraphicsBackend::INITFLAG_BORDERLESS)
@@ -1213,8 +1269,16 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 	{
 		if(IsOpenGLFamilyBackend)
 			SDL_GL_GetDrawableSize(m_pWindow, pCurrentWidth, pCurrentHeight);
-		else
+		else if(m_BackendType == BACKEND_TYPE_VULKAN)
 			SDL_Vulkan_GetDrawableSize(m_pWindow, pCurrentWidth, pCurrentHeight);
+		else
+		{
+#if defined(CONF_BACKEND_METAL)
+			MetalBackendGetDrawableSize(m_pWindow, pCurrentWidth, pCurrentHeight);
+#else
+			SDL_GetWindowSize(m_pWindow, pCurrentWidth, pCurrentHeight);
+#endif
+		}
 	}
 	else
 	{
@@ -1293,6 +1357,7 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 		CmdGL.m_pStorage = pStorage;
 		CmdGL.m_pCapabilities = &m_Capabilities;
 		CmdGL.m_pInitError = &InitError;
+		CmdGL.m_pFsaaSamples = pFsaaSamples;
 		CmdGL.m_RequestedMajor = g_Config.m_GfxGLMajor;
 		CmdGL.m_RequestedMinor = g_Config.m_GfxGLMinor;
 		CmdGL.m_RequestedPatch = g_Config.m_GfxGLPatch;
@@ -1356,6 +1421,20 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 		{
 			str_copy(m_aErrorString, pErrorStr);
 		}
+
+#if defined(CONF_BACKEND_METAL)
+		if(m_BackendType == BACKEND_TYPE_METAL && !m_MetalFallbackAttempted)
+		{
+			m_MetalFallbackAttempted = true;
+			log_warn("gfx", "Metal backend failed to initialize, falling back to GLES");
+			str_copy(g_Config.m_GfxBackend, "GLES");
+			g_Config.m_GfxGLMajor = 3;
+			g_Config.m_GfxGLMinor = 0;
+			g_Config.m_GfxGLPatch = 0;
+			m_aErrorString[0] = '\0';
+			return Init(pName, pScreen, pWidth, pHeight, pRefreshRate, pFsaaSamples, Flags, pDesktopWidth, pDesktopHeight, pCurrentWidth, pCurrentHeight, pStorage);
+		}
+#endif
 
 		return EGraphicsBackendErrorCodes::GRAPHICS_BACKEND_ERROR_CODE_GL_VERSION_FAILED;
 	}
@@ -1607,10 +1686,18 @@ bool CGraphicsBackend_SDL_GL::ResizeWindow(int w, int h, int RefreshRate)
 
 void CGraphicsBackend_SDL_GL::GetViewportSize(int &w, int &h)
 {
-	if(m_BackendType != EBackendType::BACKEND_TYPE_VULKAN)
-		SDL_GL_GetDrawableSize(m_pWindow, &w, &h);
-	else
+	if(m_BackendType == EBackendType::BACKEND_TYPE_VULKAN)
 		SDL_Vulkan_GetDrawableSize(m_pWindow, &w, &h);
+	else if(m_BackendType == EBackendType::BACKEND_TYPE_METAL)
+	{
+#if defined(CONF_BACKEND_METAL)
+		MetalBackendGetDrawableSize(m_pWindow, &w, &h);
+#else
+		SDL_GetWindowSize(m_pWindow, &w, &h);
+#endif
+	}
+	else
+		SDL_GL_GetDrawableSize(m_pWindow, &w, &h);
 }
 
 void CGraphicsBackend_SDL_GL::GetDisplayCutoutInsets(int &Left, int &Right)
