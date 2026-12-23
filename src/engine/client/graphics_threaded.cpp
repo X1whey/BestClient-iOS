@@ -2755,6 +2755,11 @@ void CGraphics_Threaded::GotResized(int w, int h, int RefreshRate)
 	}
 }
 
+int CGraphics_Threaded::ScreenKeyboardViewOffset()
+{
+	return m_pBackend->ScreenKeyboardViewOffset();
+}
+
 bool CGraphics_Threaded::IsScreenKeyboardShown()
 {
 	return m_pBackend->IsScreenKeyboardShown();

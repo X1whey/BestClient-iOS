@@ -1635,6 +1635,15 @@ void CGraphicsBackend_SDL_GL::NotifyWindow()
 #endif
 }
 
+int CGraphicsBackend_SDL_GL::ScreenKeyboardViewOffset()
+{
+#if defined(CONF_PLATFORM_IOS)
+	return IosKeyboardViewOffset(m_pWindow);
+#else
+	return 0;
+#endif
+}
+
 bool CGraphicsBackend_SDL_GL::IsScreenKeyboardShown()
 {
 	return SDL_IsScreenKeyboardShown(m_pWindow);

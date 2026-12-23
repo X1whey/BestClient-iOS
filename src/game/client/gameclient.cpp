@@ -430,6 +430,10 @@ void CGameClient::OnInit()
 		if(m_BackButtonHandledKeyBind)
 			m_KeyBinder.AbortPendingKey();
 	});
+	m_UI.SetSwipeBackStartFilter([this](vec2 Position) {
+		// Dragging a button in the touch controls editor is not a back swipe.
+		return !m_TouchControls.IsEditingActive() || m_Menus.IsActive() || !m_TouchControls.IsEditorButtonAt(Position);
+	});
 	m_UI.SetDispatchInputCallback([this](const IInput::CEvent &Event) {
 		if(m_BackButtonHandledKeyBind)
 		{

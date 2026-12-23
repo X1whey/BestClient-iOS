@@ -503,7 +503,7 @@ void CTouchControls::CEmoticonTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
 	if(!ByFinger)
 		return;
-	m_pTouchControls->Console()->ExecuteLineStroked(1, "+emote", IConsole::CLIENT_ID_UNSPECIFIED);
+	m_pTouchControls->Console()->ExecuteLineStroked(true, "+emote", IConsole::CLIENT_ID_UNSPECIFIED);
 }
 
 // Spectate button: keeps the spectate menu open, next touch in spectate menu will close it again.
@@ -516,7 +516,7 @@ void CTouchControls::CSpectateTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
 	if(!ByFinger)
 		return;
-	m_pTouchControls->Console()->ExecuteLineStroked(1, "+spectate", IConsole::CLIENT_ID_UNSPECIFIED);
+	m_pTouchControls->Console()->ExecuteLineStroked(true, "+spectate", IConsole::CLIENT_ID_UNSPECIFIED);
 }
 
 // Swap action button:
@@ -540,7 +540,7 @@ void CTouchControls::CSwapActionTouchButtonBehavior::OnActivate()
 	if(m_pTouchControls->m_JoystickPressCount != 0)
 	{
 		m_ActiveAction = m_pTouchControls->NextActiveAction(m_pTouchControls->m_ActionSelected);
-		m_pTouchControls->Console()->ExecuteLineStroked(1, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
+		m_pTouchControls->Console()->ExecuteLineStroked(true, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
 	}
 	else
 	{
@@ -552,7 +552,7 @@ void CTouchControls::CSwapActionTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
 	if(m_ActiveAction != NUM_ACTIONS)
 	{
-		m_pTouchControls->Console()->ExecuteLineStroked(0, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
+		m_pTouchControls->Console()->ExecuteLineStroked(false, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
 		m_ActiveAction = NUM_ACTIONS;
 	}
 }
@@ -570,12 +570,12 @@ CTouchControls::CButtonLabel CTouchControls::CUseActionTouchButtonBehavior::GetL
 void CTouchControls::CUseActionTouchButtonBehavior::OnActivate()
 {
 	m_ActiveAction = m_pTouchControls->m_ActionSelected;
-	m_pTouchControls->Console()->ExecuteLineStroked(1, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
+	m_pTouchControls->Console()->ExecuteLineStroked(true, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
 }
 
 void CTouchControls::CUseActionTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
-	m_pTouchControls->Console()->ExecuteLineStroked(0, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
+	m_pTouchControls->Console()->ExecuteLineStroked(false, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
 	m_ActiveAction = NUM_ACTIONS;
 }
 
@@ -595,7 +595,7 @@ void CTouchControls::CJoystickTouchButtonBehavior::OnActivate()
 	OnUpdate();
 	if(m_ActiveAction != ACTION_AIM)
 	{
-		m_pTouchControls->Console()->ExecuteLineStroked(1, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
+		m_pTouchControls->Console()->ExecuteLineStroked(true, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
 	}
 	m_pTouchControls->m_JoystickPressCount++;
 }
@@ -604,7 +604,7 @@ void CTouchControls::CJoystickTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
 	if(m_ActiveAction != ACTION_AIM)
 	{
-		m_pTouchControls->Console()->ExecuteLineStroked(0, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
+		m_pTouchControls->Console()->ExecuteLineStroked(false, ACTION_COMMANDS[m_ActiveAction], IConsole::CLIENT_ID_UNSPECIFIED);
 	}
 	m_ActiveAction = NUM_ACTIONS;
 	m_pTouchControls->m_JoystickPressCount--;
@@ -684,13 +684,13 @@ CTouchControls::CButtonLabel CTouchControls::CBindTouchButtonBehavior::GetLabel(
 
 void CTouchControls::CBindTouchButtonBehavior::OnActivate()
 {
-	m_pTouchControls->Console()->ExecuteLineStroked(1, m_Command.c_str(), IConsole::CLIENT_ID_UNSPECIFIED);
+	m_pTouchControls->Console()->ExecuteLineStroked(true, m_Command.c_str(), IConsole::CLIENT_ID_UNSPECIFIED);
 	m_Repeating = false;
 }
 
 void CTouchControls::CBindTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
-	m_pTouchControls->Console()->ExecuteLineStroked(0, m_Command.c_str(), IConsole::CLIENT_ID_UNSPECIFIED);
+	m_pTouchControls->Console()->ExecuteLineStroked(false, m_Command.c_str(), IConsole::CLIENT_ID_UNSPECIFIED);
 }
 
 void CTouchControls::CBindTouchButtonBehavior::OnUpdate()
@@ -703,7 +703,7 @@ void CTouchControls::CBindTouchButtonBehavior::OnUpdate()
 		if(m_AccumulatedRepeatingTime >= BIND_REPEAT_RATE)
 		{
 			m_AccumulatedRepeatingTime -= BIND_REPEAT_RATE;
-			m_pTouchControls->Console()->ExecuteLineStroked(1, m_Command.c_str(), IConsole::CLIENT_ID_UNSPECIFIED);
+			m_pTouchControls->Console()->ExecuteLineStroked(true, m_Command.c_str(), IConsole::CLIENT_ID_UNSPECIFIED);
 		}
 	}
 	else if(Now - m_ActivationStartTime >= BIND_REPEAT_INITIAL_DELAY)
@@ -811,11 +811,88 @@ bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouch
 	}
 
 	if(m_EditingActive)
-		UpdateButtonsEditor(vTouchFingerStates);
-	else
-		UpdateButtonsGame(vTouchFingerStates);
+	{
+		// Keep the floating back button usable while editing: its fingers are neither passed to the editor nor consumed.
+		std::vector<IInput::CTouchFingerState> vEditorFingers;
+		std::vector<IInput::CTouchFingerState> vBackButtonFingers;
+		std::vector<IInput::CTouchFinger> vSeenFingers;
+		std::vector<IInput::CTouchFinger> vSwipeFingers;
+		for(size_t i = 0; i < vTouchFingerStates.size(); ++i)
+		{
+			const IInput::CTouchFingerState &State = vTouchFingerStates[i];
+			const bool Seen = std::find(m_vEditorSeenFingers.begin(), m_vEditorSeenFingers.end(), State.m_Finger) != m_vEditorSeenFingers.end();
+			bool Swipe = std::find(m_vEditorSwipeFingers.begin(), m_vEditorSwipeFingers.end(), State.m_Finger) != m_vEditorSwipeFingers.end();
+			if(!Seen && g_Config.m_ClSwipeBack && State.m_Position.x <= CTouchGestures::EDGE_WIDTH && !IsEditorButtonAt(State.m_Position))
+				Swipe = true;
+			vSeenFingers.push_back(State.m_Finger);
+			if(Swipe)
+				vSwipeFingers.push_back(State.m_Finger);
+			else
+				(Ui()->IsBackButtonTouch(State.m_Position, i == 0) ? vBackButtonFingers : vEditorFingers).push_back(State);
+		}
+		m_vEditorSeenFingers = std::move(vSeenFingers);
+		m_vEditorSwipeFingers = std::move(vSwipeFingers);
+		UpdateButtonsEditor(vEditorFingers);
+		vTouchFingerStates = std::move(vBackButtonFingers);
+		return true;
+	}
+	UpdatePinchZoom(vTouchFingerStates);
+	UpdateButtonsGame(vTouchFingerStates);
 	vTouchFingerStates.clear();
 	return true;
+}
+
+bool CTouchControls::IsEditorButtonAt(vec2 NormalizedPosition) const
+{
+	const vec2 Position = NormalizedPosition * CalculateScreenSize();
+	return std::any_of(m_vTouchButtons.begin(), m_vTouchButtons.end(), [&](const CTouchButton &Button) {
+		return Button.IsVisible() && Button.IsInside(Position);
+	});
+}
+
+void CTouchControls::UpdatePinchZoom(const std::vector<IInput::CTouchFingerState> &vTouchFingerStates)
+{
+	if(!g_Config.m_ClPinchZoom || !GameClient()->m_Snap.m_SpecInfo.m_Active || !GameClient()->m_Camera.ZoomAllowed())
+	{
+		m_vPinchFingers.clear();
+		return;
+	}
+
+	// Only fingers which do not use a button take part in the gesture.
+	const vec2 ScreenSize = CalculateScreenSize();
+	std::vector<IInput::CTouchFingerState> vFreeFingers;
+	for(const IInput::CTouchFingerState &State : vTouchFingerStates)
+	{
+		const bool UsesButton = std::any_of(m_vTouchButtons.begin(), m_vTouchButtons.end(), [&](const CTouchButton &Button) {
+			return Button.m_pBehavior->IsActive(State.m_Finger) || (Button.IsVisible() && Button.IsInside(State.m_Position * ScreenSize));
+		});
+		if(!UsesButton)
+			vFreeFingers.push_back(State);
+	}
+
+	if(vFreeFingers.size() < 2)
+	{
+		m_vPinchFingers.clear();
+		return;
+	}
+
+	const std::vector<IInput::CTouchFinger> vFingers = {vFreeFingers[0].m_Finger, vFreeFingers[1].m_Finger};
+	const float PinchDistance = distance(vFreeFingers[0].m_Position * ScreenSize, vFreeFingers[1].m_Position * ScreenSize);
+	// Fingers very close to each other would zoom in huge steps.
+	const float MinimumDistance = ScreenSize.y * 0.05f;
+	if(m_vPinchFingers == vFingers && PinchDistance > MinimumDistance && m_PinchDistance > MinimumDistance && PinchDistance != m_PinchDistance)
+	{
+		GameClient()->m_Camera.ScaleZoom(m_PinchDistance / PinchDistance);
+	}
+	m_vPinchFingers = vFingers;
+	m_PinchDistance = PinchDistance;
+
+	// Both fingers stay unusable for panning until they are released, so the view does not jump.
+	for(const IInput::CTouchFinger &Finger : vFingers)
+	{
+		if(std::find(m_vStaleFingers.begin(), m_vStaleFingers.end(), Finger) == m_vStaleFingers.end())
+			m_vStaleFingers.push_back(Finger);
+	}
 }
 
 void CTouchControls::OnRender()
@@ -837,6 +914,7 @@ void CTouchControls::OnRender()
 	if(m_EditingActive)
 	{
 		RenderButtonsEditor();
+		Ui()->RenderBackButtonOverlay();
 		return;
 	}
 	// If not editing, deselect it.
@@ -1044,7 +1122,7 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 			m_aDirectTouchActionStates[Action].m_Active = false;
 			if(Action != ACTION_AIM)
 			{
-				Console()->ExecuteLineStroked(0, ACTION_COMMANDS[Action], IConsole::CLIENT_ID_UNSPECIFIED);
+				Console()->ExecuteLineStroked(false, ACTION_COMMANDS[Action], IConsole::CLIENT_ID_UNSPECIFIED);
 			}
 		}
 		else
@@ -1191,7 +1269,7 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 	// Activate action after the mouse position is set.
 	if(ActivateAction != ACTION_AIM && ActivateAction != NUM_ACTIONS)
 	{
-		Console()->ExecuteLineStroked(1, ACTION_COMMANDS[ActivateAction], IConsole::CLIENT_ID_UNSPECIFIED);
+		Console()->ExecuteLineStroked(true, ACTION_COMMANDS[ActivateAction], IConsole::CLIENT_ID_UNSPECIFIED);
 	}
 }
 

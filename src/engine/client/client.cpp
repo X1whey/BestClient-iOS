@@ -5542,6 +5542,11 @@ int main(int argc, const char **argv)
 	// Force landscape screen orientation.
 	SDL_SetHint("SDL_IOS_ORIENTATIONS", "LandscapeLeft LandscapeRight");
 #endif
+#if defined(CONF_PLATFORM_IOS)
+	// Dim the home indicator and require a second swipe for system gestures, so
+	// swiping at the screen edges does not leave the game by accident.
+	SDL_SetHint("SDL_IOS_HIDE_HOME_INDICATOR", "2");
+#endif
 
 	// init SDL
 	if(SDL_Init(0) < 0)

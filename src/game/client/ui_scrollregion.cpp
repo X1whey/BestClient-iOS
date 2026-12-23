@@ -11,6 +11,8 @@
 #include <game/client/components/bestclient/settings_search.h> // bestclient
 #include <game/client/components/bestclient/ui_theme/style.h> // bestclient
 
+#include <cmath>
+
 CScrollRegion::CScrollRegion()
 {
 	Reset();
@@ -35,6 +37,8 @@ void CScrollRegion::Reset()
 	m_ContentAreaRect = m_RailRect = m_LastAddedRect = CUIRect{0.0f, 0.0f, 0.0f, 0.0f};
 	m_SliderGrabPos = 0.0f;
 	m_ContentScrollOffset = 0.0f;
+	m_FlingVelocity = 0.0f;
+	m_FlingTouchSerial = 0;
 	m_Params = CScrollRegionParams();
 }
 
@@ -77,6 +81,7 @@ void CScrollRegion::End()
 
 	DoScrollInput();
 	UpdateHotScrollRegion();
+	DoTouchScroll();
 	AdvanceAnimation();
 	DoSlider();
 }
@@ -308,6 +313,41 @@ void CScrollRegion::UpdateHotScrollRegion()
 	{
 		Ui()->SetHotScrollRegion(this);
 	}
+}
+
+void CScrollRegion::DoTouchScroll()
+{
+	if(m_Params.m_ScrollHorizontal)
+		return;
+
+	float Amount = 0.0f;
+	if(Ui()->TouchScrollRegion() == this)
+	{
+		Amount = Ui()->TouchScrollDelta();
+		m_FlingVelocity = Ui()->TouchFlingVelocity();
+		m_FlingTouchSerial = Ui()->TouchSerial();
+	}
+	else if(m_FlingVelocity != 0.0f)
+	{
+		// Touching the screen again stops the momentum.
+		if(m_FlingTouchSerial != Ui()->TouchSerial() || Active())
+		{
+			m_FlingVelocity = 0.0f;
+			return;
+		}
+		const float FrameTime = Client()->RenderFrameTime();
+		Amount = m_FlingVelocity * FrameTime;
+		m_FlingVelocity *= std::exp(-FrameTime / 0.35f);
+		if(absolute(m_FlingVelocity) < 10.0f)
+			m_FlingVelocity = 0.0f;
+	}
+
+	if(Amount == 0.0f)
+		return;
+
+	m_RequestScrollPos = std::clamp(m_ScrollPos + Amount, 0.0f, MaxScroll());
+	if(m_RequestScrollPos <= 0.0f || m_RequestScrollPos >= MaxScroll())
+		m_FlingVelocity = 0.0f;
 }
 
 void CScrollRegion::AdvanceAnimation()

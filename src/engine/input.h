@@ -131,6 +131,8 @@ public:
 		int64_t m_FingerId;
 
 	public:
+		int64_t DeviceId() const { return m_DeviceId; }
+		int64_t FingerId() const { return m_FingerId; }
 		bool operator==(const CTouchFinger &Other) const { return m_DeviceId == Other.m_DeviceId && m_FingerId == Other.m_FingerId; }
 		bool operator!=(const CTouchFinger &Other) const { return !(*this == Other); }
 	};
@@ -184,6 +186,8 @@ public:
 	virtual void StartTextInput() = 0;
 	virtual void StopTextInput() = 0;
 	virtual void EnsureScreenKeyboardShown() = 0;
+	// Short vibration to confirm a gesture, does nothing if unsupported.
+	virtual void HapticImpact() = 0;
 	virtual const char *GetComposition() const = 0;
 	virtual bool HasComposition() const = 0;
 	virtual int GetCompositionCursor() const = 0;

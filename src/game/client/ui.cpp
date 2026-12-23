@@ -206,6 +206,7 @@ void CUi::OnCursorMove(float X, float Y)
 
 void CUi::Update()
 {
+	++m_UpdateCount;
 	// bestclient
 	const int UiScale = std::clamp(g_Config.m_UiScale, 50, 110);
 	const int ScreenWidth = Graphics()->ScreenWidth();
@@ -234,8 +235,9 @@ void CUi::Update()
 	const vec2 WindowSize = vec2(Graphics()->WindowWidth(), Graphics()->WindowHeight());
 	const CUIRect *pScreen = Screen();
 
+	const bool ProcessInput = Enabled() || m_OverlayUpdate;
 	unsigned UpdatedMouseButtonsNext = 0;
-	if(Enabled())
+	if(ProcessInput)
 	{
 		// Update mouse buttons based on mouse keys
 		for(int MouseKey = KEY_MOUSE_1; MouseKey <= KEY_MOUSE_3; ++MouseKey)
@@ -295,7 +297,7 @@ void CUi::Update()
 	m_pHotScrollRegion = m_pBecomingHotScrollRegion;
 	m_pBecomingHotScrollRegion = nullptr;
 
-	if(Enabled())
+	if(ProcessInput)
 	{
 		CLineInput *pActiveInput = CLineInput::GetActiveInput();
 		// bestclient
@@ -311,8 +313,77 @@ void CUi::Update()
 		m_pHotScrollRegion = nullptr;
 	}
 
+	UpdateGestures(ProcessInput);
+
 	m_ProgressSpinnerOffset += Client()->RenderFrameTime() * 1.5f;
 	m_ProgressSpinnerOffset = std::fmod(m_ProgressSpinnerOffset, 1.0f);
+}
+
+void CUi::UpdateGestures(bool ProcessInput)
+{
+	m_TouchScrollDelta = 0.0f;
+	m_TouchFlingVelocity = 0.0f;
+
+	if(!ProcessInput || (!m_SwipeBackAllowed && !g_Config.m_ClTouchScroll))
+	{
+		m_Gestures.Reset();
+		m_pTouchScrollRegion = nullptr;
+		return;
+	}
+
+	std::vector<CTouchGestures::CFinger> vFingers;
+	for(const IInput::CTouchFingerState &State : Input()->TouchFingerStates())
+	{
+		CTouchGestures::CFinger Finger;
+		Finger.m_Device = State.m_Finger.DeviceId();
+		Finger.m_Id = State.m_Finger.FingerId();
+		Finger.m_Position = State.m_Position;
+		vFingers.push_back(Finger);
+	}
+
+	CTouchGestures::CParams Params;
+	Params.m_Aspect = Graphics()->ScreenAspect();
+	Params.m_Time = Client()->GlobalTime();
+	Params.m_BackAllowed = m_SwipeBackAllowed && g_Config.m_ClSwipeBack != 0;
+	if(Params.m_BackAllowed && !vFingers.empty())
+	{
+		const vec2 Position = vFingers.front().m_Position;
+		Params.m_BackStartAllowed = !IsBackButtonTouch(Position, false) &&
+					    (!m_SwipeBackStartFilter || m_SwipeBackStartFilter(Position));
+	}
+	// Dragging the back button moves it, it must not scroll the content below it.
+	const bool OnBackButton = !vFingers.empty() && m_BackButtonShown && IsBackButtonTouch(vFingers.front().m_Position, true);
+	Params.m_ScrollAllowed = g_Config.m_ClTouchScroll != 0 && Enabled() && !OnBackButton &&
+				 m_pHotScrollRegion != nullptr && !m_pHotScrollRegion->Active() &&
+				 m_VerticalDragUpdateCount + 1 < m_UpdateCount;
+
+	const CTouchGestures::EState PreviousState = m_Gestures.State();
+	m_Gestures.Update(vFingers, Params);
+
+	if(m_Gestures.Started())
+		++m_TouchSerial;
+	// The region is kept during the update in which the finger is released, so it receives the momentum.
+	if(PreviousState != CTouchGestures::EState::SCROLL)
+		m_pTouchScrollRegion = m_Gestures.State() == CTouchGestures::EState::SCROLL ? m_pHotScrollRegion : nullptr;
+	// Dragging content down scrolls towards the top.
+	m_TouchScrollDelta = -m_Gestures.ScrollDelta() * Screen()->h;
+	m_TouchFlingVelocity = -m_Gestures.FlingVelocity() * Screen()->h;
+	if(m_Gestures.ArmedNow())
+		Input()->HapticImpact();
+
+	if(m_Gestures.Blocking())
+	{
+		// Cancel the click which the finger started, like iOS does when a gesture is recognized.
+		m_MouseButtons = m_LastMouseButtons = m_UpdatedMouseButtons = 0;
+		m_pHotItem = m_pBecomingHotItem = nullptr;
+		SetActiveItem(nullptr);
+		m_ActiveButtonLogicButton = -1;
+		m_ActiveDraggableButtonLogicButton = -1;
+		m_TouchState.m_PrimaryPressed = false;
+		m_TouchState.m_SecondaryPressed = false;
+		m_TouchState.m_SecondaryPressedNext = false;
+		m_PointerCapturedUpdateCount = m_UpdateCount;
+	}
 }
 
 void CUi::DebugRender(float X, float Y)
@@ -719,6 +790,8 @@ EEditState CUi::DoPickerLogic(const void *pId, const CUIRect *pRect, float *pX, 
 
 	if(!CheckActiveItem(pId) && Res == EEditState::EDITING)
 		return EEditState::NONE;
+
+	m_VerticalDragUpdateCount = m_UpdateCount;
 
 	if(Input()->ShiftIsPressed())
 		m_MouseSlow = true;
@@ -1590,6 +1663,9 @@ float CUi::DoScrollbarV(const void *pId, const CUIRect *pRect, float Current)
 	}
 	// bestclient
 
+	if(CheckActiveItem(pId))
+		m_VerticalDragUpdateCount = m_UpdateCount;
+
 	return ReturnValue;
 }
 
@@ -2011,18 +2087,29 @@ void CUi::DoBackButton()
 	if(!g_Config.m_ClBackButton)
 		return;
 
+	// Handle input only once per UI update, even if called from several places.
+	if(m_BackButtonDoneUpdateCount == m_UpdateCount)
+		return;
+	m_BackButtonDoneUpdateCount = m_UpdateCount;
+
 	MapScreen();
 	const CUIRect *pScreen = Screen();
 	const float Size = pScreen->h * 0.1f;
 	constexpr float PositionScale = 1000000.0f;
+	// Keep the button on screen while the screen keyboard has moved the image up.
+	// The saved position is only changed by dragging, so the button returns afterwards.
+	const float MinY = std::min(ScreenKeyboardOffset(), pScreen->h - Size);
 	const auto ClampPos = [&](vec2 Pos) {
 		Pos.x = std::clamp(Pos.x, 0.0f, pScreen->w - Size);
-		Pos.y = std::clamp(Pos.y, 0.0f, pScreen->h - Size);
+		Pos.y = std::clamp(Pos.y, MinY, pScreen->h - Size);
 		return Pos;
 	};
 
 	vec2 ButtonPos = ClampPos({g_Config.m_ClBackButtonX / PositionScale * pScreen->w, g_Config.m_ClBackButtonY / PositionScale * pScreen->h});
 	CUIRect ButtonRect{ButtonPos.x, ButtonPos.y, Size, Size};
+
+	if(m_BackButtonOp != EBackButtonOp::NONE)
+		m_PointerCapturedUpdateCount = m_UpdateCount;
 
 	bool Clicked = false;
 	bool Abrupted = false;
@@ -2035,6 +2122,7 @@ void CUi::DoBackButton()
 		m_BackButtonInitialMouse = MousePos();
 		m_BackButtonDragOffset = ButtonPos - MousePos();
 		m_BackButtonOp = EBackButtonOp::CLICKED;
+		m_PointerCapturedUpdateCount = m_UpdateCount;
 		if(m_OnBackButtonPressedFunction)
 			m_OnBackButtonPressedFunction();
 	}
@@ -2055,21 +2143,89 @@ void CUi::DoBackButton()
 
 	if(Clicked || Abrupted)
 	{
-		if(Result && Clicked && m_BackButtonOp == EBackButtonOp::CLICKED && m_DispatchInputFunction)
+		if(Result && Clicked && m_BackButtonOp == EBackButtonOp::CLICKED)
 		{
-			IInput::CEvent Event;
-			Event.m_Key = KEY_ESCAPE;
-			Event.m_InputCount = 0;
-			Event.m_aText[0] = '\0';
-			Event.m_Flags = IInput::FLAG_PRESS;
-			m_DispatchInputFunction(Event);
-			Event.m_Flags = IInput::FLAG_RELEASE;
-			m_DispatchInputFunction(Event);
+			DispatchBack();
 		}
 		m_BackButtonOp = EBackButtonOp::NONE;
 	}
 
 	m_BackButtonRect = ButtonRect;
+}
+
+float CUi::ScreenKeyboardOffset()
+{
+	const int Pixels = Graphics()->ScreenKeyboardViewOffset();
+	return Pixels * Screen()->h / Graphics()->ScreenHeight();
+}
+
+void CUi::DispatchBack()
+{
+	if(!m_DispatchInputFunction)
+		return;
+
+	IInput::CEvent Event;
+	Event.m_Key = KEY_ESCAPE;
+	Event.m_InputCount = 0;
+	Event.m_aText[0] = '\0';
+	Event.m_Flags = IInput::FLAG_PRESS;
+	m_DispatchInputFunction(Event);
+	Event.m_Flags = IInput::FLAG_RELEASE;
+	m_DispatchInputFunction(Event);
+}
+
+void CUi::DoSwipeBack()
+{
+	if(!m_Gestures.BackTriggered() || m_SwipeBackDoneUpdateCount == m_UpdateCount)
+		return;
+	m_SwipeBackDoneUpdateCount = m_UpdateCount;
+
+	if(m_OnBackButtonPressedFunction)
+		m_OnBackButtonPressedFunction();
+	DispatchBack();
+}
+
+void CUi::RenderSwipeBackIndicator()
+{
+	const float Progress = m_Gestures.BackProgress();
+	if(Progress <= 0.0f)
+		return;
+
+	MapScreen();
+	const CUIRect *pScreen = Screen();
+	const float Size = pScreen->h * 0.12f;
+	const float MinY = std::min(ScreenKeyboardOffset(), pScreen->h - Size);
+	// The indicator slides in from the left edge and follows the finger.
+	CUIRect Indicator;
+	Indicator.x = -Size + Progress * Size * 1.25f;
+	Indicator.y = std::clamp(m_Gestures.StartPosition().y * pScreen->h - Size / 2.0f, MinY, pScreen->h - Size);
+	Indicator.w = Size;
+	Indicator.h = Size;
+	const bool Armed = m_Gestures.Armed();
+	Indicator.Draw(Armed ? ColorRGBA(1.0f, 1.0f, 1.0f, 0.85f) : ColorRGBA(0.0f, 0.0f, 0.0f, 0.3f + 0.3f * Progress), IGraphics::CORNER_ALL, Size / 2.0f);
+
+	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH |
+				     ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING |
+				     ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
+	if(Armed)
+	{
+		TextRender()->TextColor(0.0f, 0.0f, 0.0f, 1.0f);
+		TextRender()->TextOutlineColor(0.0f, 0.0f, 0.0f, 0.0f);
+	}
+	DoLabel(&Indicator, FontIcon::CHEVRON_LEFT, Size * 0.45f, TEXTALIGN_MC);
+	TextRender()->TextColor(TextRender()->DefaultTextColor());
+	TextRender()->TextOutlineColor(TextRender()->DefaultTextOutlineColor());
+	TextRender()->SetRenderFlags(0);
+	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+}
+
+void CUi::ResetGestures()
+{
+	m_Gestures.Reset();
+	m_pTouchScrollRegion = nullptr;
+	m_TouchScrollDelta = 0.0f;
+	m_TouchFlingVelocity = 0.0f;
 }
 
 void CUi::RenderBackButton()
@@ -2097,6 +2253,36 @@ void CUi::RenderBackButton()
 	DoLabel(&m_BackButtonRect, FontIcon::CHEVRON_LEFT, m_BackButtonRect.w * 0.5f, TEXTALIGN_MC);
 	TextRender()->SetRenderFlags(0);
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+}
+
+void CUi::UpdateForOverlay()
+{
+	// Chat and console own the active CLineInput. Update() deactivates it when the last active UI item
+	// is a different one (e.g. the back button), so forget the last active item first.
+	m_pLastActiveItem = nullptr;
+	// The console disables the UI, but the back button must still receive input.
+	m_OverlayUpdate = true;
+	Update();
+	m_OverlayUpdate = false;
+}
+
+void CUi::RenderBackButtonOverlay()
+{
+	if(m_BackButtonShown)
+		RenderBackButton();
+	if(m_SwipeBackAllowed)
+		RenderSwipeBackIndicator();
+}
+
+bool CUi::IsBackButtonTouch(vec2 NormalizedPosition, bool Primary)
+{
+	if(!g_Config.m_ClBackButton || !m_BackButtonShown)
+		return false;
+	// A finger that started on the button keeps controlling it while it is dragged around.
+	if(Primary && m_BackButtonOp != EBackButtonOp::NONE)
+		return true;
+	const CUIRect *pScreen = Screen();
+	return m_BackButtonRect.Inside(NormalizedPosition * vec2(pScreen->w, pScreen->h));
 }
 
 void CUi::DoToolTip(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint) const

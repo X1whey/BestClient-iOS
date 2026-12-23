@@ -30,6 +30,27 @@ struct SDL_Window;
 void IosDisplayCutoutInsets(SDL_Window *pWindow, int *pLeft, int *pRight);
 
 /**
+ * Determines how far the view of a window has been moved up so the text input
+ * stays above the screen keyboard, in pixels.
+ *
+ * @ingroup iOS
+ *
+ * SDL moves the entire view, so everything at the top of it is off-screen then.
+ *
+ * @param pWindow The window to determine the offset of.
+ *
+ * @return Number of pixels of the drawable area above the top of the screen.
+ */
+int IosKeyboardViewOffset(SDL_Window *pWindow);
+
+/**
+ * Plays a short haptic impact, if the device supports it.
+ *
+ * @ingroup iOS
+ */
+void IosHapticImpact();
+
+/**
  * Initializes iOS specific runtime settings.
  *
  * @ingroup iOS

@@ -127,6 +127,8 @@ private:
 	CUIRect m_LastAddedRect; // saved for ScrollHere()
 	float m_SliderGrabPos; // where did user grab the slider
 	float m_ContentScrollOffset;
+	float m_FlingVelocity; // momentum after a one-finger scroll, units per second
+	uint64_t m_FlingTouchSerial;
 	CScrollRegionParams m_Params;
 
 public:
@@ -167,6 +169,7 @@ private:
 	void DrawBackground(const CUIRect &ScrollbarBg);
 	void DoScrollInput();
 	void UpdateHotScrollRegion();
+	void DoTouchScroll();
 	void AdvanceAnimation();
 	void DoSlider();
 };

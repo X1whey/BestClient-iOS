@@ -5,6 +5,7 @@
 
 #include "lineinput.h"
 #include "tooltips.h"
+#include "ui_gestures.h"
 #include "ui_rect.h"
 
 #include <engine/input.h>
@@ -472,6 +473,26 @@ private:
 	vec2 m_BackButtonInitialMouse = vec2(0.0f, 0.0f);
 	CUIRect m_BackButtonRect = {0.0f, 0.0f, 0.0f, 0.0f};
 	const char m_BackButtonId = 0;
+	uint64_t m_UpdateCount = 1; // incremented by every Update(), used to run DoBackButton only once per update
+	uint64_t m_BackButtonDoneUpdateCount = 0;
+	bool m_BackButtonShown = false; // set every frame by CMenus: menus or an overlay (console, chat, touch editor) wants the button
+
+	// iOS-like gestures
+	CTouchGestures m_Gestures;
+	bool m_SwipeBackAllowed = false;
+	bool m_OverlayUpdate = false; // process input in Update even though the UI is disabled
+	uint64_t m_SwipeBackDoneUpdateCount = 0;
+	uint64_t m_PointerCapturedUpdateCount = 0;
+	uint64_t m_VerticalDragUpdateCount = 0; // a widget which is dragged vertically prevents scrolling
+	uint64_t m_TouchSerial = 0; // incremented for every new touch, stops flinging
+	const CScrollRegion *m_pTouchScrollRegion = nullptr;
+	float m_TouchScrollDelta = 0.0f;
+	float m_TouchFlingVelocity = 0.0f;
+	std::function<bool(vec2)> m_SwipeBackStartFilter;
+
+	void UpdateGestures(bool ProcessInput);
+	void DispatchBack();
+	float ScreenKeyboardOffset();
 
 	std::function<void(const IInput::CEvent &Event)> m_DispatchInputFunction;
 	std::function<void()> m_OnBackButtonPressedFunction;
@@ -768,6 +789,37 @@ public:
 	void SetDispatchInputCallback(std::function<void(const IInput::CEvent &Event)> pfnCallback) { m_DispatchInputFunction = std::move(pfnCallback); }
 	// Fired the moment the back button transitions to active (mouse-down inside it).
 	void SetOnBackButtonPressedCallback(std::function<void()> pfnCallback) { m_OnBackButtonPressedFunction = std::move(pfnCallback); }
+	// Floating back button on overlays that are not part of the menus (console, chat, touch controls editor, ...).
+	void SetBackButtonShown(bool Shown) { m_BackButtonShown = Shown; }
+	bool BackButtonShown() const { return m_BackButtonShown; }
+	// Swipe from the left screen edge, which behaves like the back button.
+	void SetSwipeBackAllowed(bool Allowed) { m_SwipeBackAllowed = Allowed; }
+	// The filter receives the normalized start position and returns whether a back swipe may start there.
+	void SetSwipeBackStartFilter(std::function<bool(vec2)> Filter) { m_SwipeBackStartFilter = std::move(Filter); }
+	void DoSwipeBack();
+	void RenderSwipeBackIndicator();
+	void ResetGestures();
+	// Whether the current touch or click belongs to the back button or a gesture, so overlays must not react to it.
+	bool PointerCaptured() const { return m_PointerCapturedUpdateCount == m_UpdateCount; }
+	// Hide the pointer from the UI rendered below an overlay, returns the position to restore.
+	vec2 HidePointer()
+	{
+		const vec2 Position = m_MousePos;
+		m_MousePos = vec2(-10000.0f, -10000.0f);
+		return Position;
+	}
+	void RestorePointer(vec2 Position) { m_MousePos = Position; }
+	// One-finger scrolling, used by CScrollRegion.
+	const CScrollRegion *TouchScrollRegion() const { return m_pTouchScrollRegion; }
+	float TouchScrollDelta() const { return m_TouchScrollDelta; }
+	float TouchFlingVelocity() const { return m_TouchFlingVelocity; }
+	uint64_t TouchSerial() const { return m_TouchSerial; }
+	// Like Update(), but for overlays that own the active line input (chat, console): does not deactivate it.
+	void UpdateForOverlay();
+	// Draws the back button again on top of everything. Call at the end of the OnRender of any component that is rendered after the menus.
+	void RenderBackButtonOverlay();
+	// Whether a touch (normalized 0..1 position) belongs to the back button, so other components must not consume it.
+	bool IsBackButtonTouch(vec2 NormalizedPosition, bool Primary);
 
 	// found in ui_popups.cpp
 	void DoPopupMenu(const SPopupMenuId *pId, float X, float Y, float Width, float Height, void *pContext, FPopupMenuFunction pfnFunc, const SPopupMenuProperties &Props = {});

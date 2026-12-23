@@ -68,6 +68,8 @@ public:
 		m_EditingChanges = true;
 	}
 	bool IsEditingActive() const { return m_EditingActive; }
+	// Whether a button of the editor is at the normalized screen position.
+	bool IsEditorButtonAt(vec2 NormalizedPosition) const;
 	void SetEditingActive(bool EditingActive) { m_EditingActive = EditingActive; }
 	bool HasEditingChanges() const { return m_EditingChanges; }
 	void SetEditingChanges(bool EditingChanges) { m_EditingChanges = EditingChanges; }
@@ -629,6 +631,15 @@ private:
 	vec2 m_ZoomStartPos = vec2(0.0f, 0.0f);
 	vec2 m_AccumulatedDelta = vec2(0.0f, 0.0f);
 	std::vector<IInput::CTouchFingerState> m_vDeletedFingerState;
+
+	// Fingers of back swipes, which the editor has to ignore.
+	std::vector<IInput::CTouchFinger> m_vEditorSeenFingers;
+	std::vector<IInput::CTouchFinger> m_vEditorSwipeFingers;
+
+	// Two-finger zoom while spectating.
+	std::vector<IInput::CTouchFinger> m_vPinchFingers;
+	float m_PinchDistance = 0.0f;
+	void UpdatePinchZoom(const std::vector<IInput::CTouchFingerState> &vTouchFingerStates);
 	std::array<bool, (size_t)EButtonVisibility::NUM_VISIBILITIES> m_aVirtualVisibilities;
 
 	// Partially copied so it looks the same as m_pSelectedButton. Follows along the fingers while sliding.

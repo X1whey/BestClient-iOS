@@ -338,6 +338,8 @@ public:
 	virtual void GotResized(int w, int h, int RefreshRate) = 0;
 	virtual void UpdateViewport(int X, int Y, int W, int H, bool ByResize) = 0;
 	virtual bool IsScreenKeyboardShown() = 0;
+	// Number of pixels by which the system moved the image up out of the screen to keep the text input above the screen keyboard.
+	virtual int ScreenKeyboardViewOffset() = 0;
 
 	/**
 	 * Listens to a resize event of the canvas, which is usually caused by a window resize.

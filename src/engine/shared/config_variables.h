@@ -37,6 +37,16 @@ MACRO_CONFIG_INT(ClBackButton, cl_back_button, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG
 #else
 MACRO_CONFIG_INT(ClBackButton, cl_back_button, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show draggable virtual back button")
 #endif
+#if defined(CONF_PLATFORM_IOS)
+// Gestures which iOS users expect from apps.
+MACRO_CONFIG_INT(ClSwipeBack, cl_swipe_back, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Swipe from the left screen edge to go back")
+MACRO_CONFIG_INT(ClTouchScroll, cl_touch_scroll, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scroll lists by dragging them with one finger")
+MACRO_CONFIG_INT(ClPinchZoom, cl_pinch_zoom, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Zoom with two fingers while spectating")
+#else
+MACRO_CONFIG_INT(ClSwipeBack, cl_swipe_back, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Swipe from the left screen edge to go back")
+MACRO_CONFIG_INT(ClTouchScroll, cl_touch_scroll, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scroll lists by dragging them with one finger")
+MACRO_CONFIG_INT(ClPinchZoom, cl_pinch_zoom, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Zoom with two fingers while spectating")
+#endif
 MACRO_CONFIG_INT(ClBackButtonX, cl_back_button_x, 5000, 0, 1000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Relative X position of the draggable back button")
 MACRO_CONFIG_INT(ClBackButtonY, cl_back_button_y, 5000, 0, 1000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Relative Y position of the draggable back button")
 

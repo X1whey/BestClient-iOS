@@ -2671,6 +2671,14 @@ void CMenus::OnWindowResize()
 
 void CMenus::OnRender()
 {
+	// Overlays that are rendered while the menus are closed but still need the floating back button.
+	// Spectator menu and emoticon wheel are left out on purpose: taps there select entries and would double-fire.
+	const auto OverlayNeedsBackButton = [&]() {
+		return GameClient()->m_GameConsole.IsActive() ||
+		       GameClient()->m_Chat.IsActive() ||
+		       GameClient()->m_TouchControls.IsEditingActive();
+	};
+
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		SetActive(true);
 
@@ -2700,6 +2708,26 @@ void CMenus::OnRender()
 		// bestclient
 		else if(Client()->State() != IClient::STATE_DEMOPLAYBACK && !ShowAspectConfirmOverlay)
 		{
+			const bool Overlay = OverlayNeedsBackButton();
+			Ui()->SetBackButtonShown(Overlay);
+			Ui()->SetSwipeBackAllowed(Overlay);
+			if(Overlay)
+			{
+				Ui()->StartCheck();
+				Ui()->UpdateForOverlay();
+				Ui()->DoBackButton();
+				Ui()->DoSwipeBack();
+				Ui()->RenderBackButtonOverlay();
+				Ui()->FinishCheck();
+				// Chat and console consume the back action themselves. In the touch
+				// controls editor it arrives here and opens the menu.
+				if(Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
+					SetActive(true);
+			}
+			else
+			{
+				Ui()->ResetGestures();
+			}
 			Ui()->ClearHotkeys();
 			m_ServerMapPreview.Clear();
 			return;
@@ -2714,20 +2742,44 @@ void CMenus::OnRender()
 
 	// bestclient
 	AspectRatio.ApplyMenuUiAspect(IsActive());
+	const bool ConsoleOpen = GameClient()->m_GameConsole.IsActive();
+	const bool ShowBackButton = IsActive() || OverlayNeedsBackButton();
+	// There is nothing to go back to on the start page.
+	const bool OnStartPage = Client()->State() == IClient::STATE_OFFLINE && m_ShowStart && m_Popup == POPUP_NONE && !Ui()->IsPopupOpen();
+	const bool AllowSwipeBack = ShowBackButton && (ConsoleOpen || !OnStartPage);
+	Ui()->SetBackButtonShown(ShowBackButton);
+	Ui()->SetSwipeBackAllowed(AllowSwipeBack && !ShowAspectConfirmOverlay);
+
+	// Only needed for touch input, keep the previous behavior of the console otherwise.
+	const bool ConsoleOverlay = ConsoleOpen && (g_Config.m_ClBackButton || g_Config.m_ClSwipeBack);
 
 	{
 		const BestClientUiTheme::CMenuThemeScope MenuThemeScope(IsActive() || Client()->State() == IClient::STATE_DEMOPLAYBACK);
 
-		Ui()->Update();
+		if(ConsoleOverlay)
+			Ui()->UpdateForOverlay();
+		else
+			Ui()->Update();
 
 		if(ShowAspectConfirmOverlay && IsActive())
 			Ui()->SetActiveItem(nullptr);
 
-		if(IsActive())
+		if(ShowBackButton && !ShowAspectConfirmOverlay)
+		{
 			Ui()->DoBackButton();
+			Ui()->DoSwipeBack();
+		}
+
+		// The menus below the console must not react to touches which are meant for the console.
+		std::optional<vec2> HiddenPointer;
+		if(ConsoleOverlay)
+			HiddenPointer = Ui()->HidePointer();
 
 		if(IsActive() || Client()->State() == IClient::STATE_DEMOPLAYBACK)
 			Render();
+
+		if(HiddenPointer.has_value())
+			Ui()->RestorePointer(*HiddenPointer);
 
 		if(ShowAspectConfirmOverlay && IsActive())
 		{
@@ -2735,9 +2787,11 @@ void CMenus::OnRender()
 			Ui()->SetHotItem(nullptr);
 		}
 
-		if(IsActive())
+		if(ShowBackButton && !ShowAspectConfirmOverlay)
 		{
 			Ui()->RenderBackButton();
+			if(AllowSwipeBack)
+				Ui()->RenderSwipeBackIndicator();
 		}
 	}
 	// bestclient

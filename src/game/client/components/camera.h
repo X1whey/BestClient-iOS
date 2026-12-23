@@ -45,7 +45,6 @@ private:
 	float m_ZoomSmoothingStart;
 	float m_ZoomSmoothingEnd;
 
-	void ScaleZoom(float Factor);
 	void ChangeZoom(float Target, int Smoothness, bool IsUser);
 	float ZoomProgress(float CurrentTime) const;
 
@@ -103,6 +102,7 @@ public:
 
 	void SetZoom(float Target, int Smoothness, bool IsUser);
 	bool ZoomAllowed() const;
+	void ScaleZoom(float Factor);
 
 	int Deadzone() const;
 	int FollowFactor() const;

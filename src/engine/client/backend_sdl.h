@@ -267,6 +267,7 @@ public:
 	void GetDisplayCutoutInsets(int &Left, int &Right) override;
 	void NotifyWindow() override;
 	bool IsScreenKeyboardShown() override;
+	int ScreenKeyboardViewOffset() override;
 
 	void WindowDestroyNtf(uint32_t WindowId) override;
 	void WindowCreateNtf(uint32_t WindowId) override;

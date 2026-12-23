@@ -15,6 +15,10 @@
 #include <engine/keys.h>
 #include <engine/shared/config.h>
 
+#if defined(CONF_PLATFORM_IOS)
+#include <ios/ios_main.h>
+#endif
+
 #include <SDL.h>
 
 #include <algorithm>
@@ -357,6 +361,13 @@ void CInput::StopTextInput()
 	m_CompositionString = "";
 	m_CompositionCursor = 0;
 	m_vCandidates.clear();
+}
+
+void CInput::HapticImpact()
+{
+#if defined(CONF_PLATFORM_IOS)
+	IosHapticImpact();
+#endif
 }
 
 void CInput::EnsureScreenKeyboardShown()
