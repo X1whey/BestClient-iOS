@@ -160,6 +160,7 @@ void CMenus::RenderSettingsGraphics(CUIRect MainView)
 			Graphics()->SwitchWindowScreen(NewScreen, true);
 	}
 
+#if !defined(CONF_PLATFORM_IOS)
 	MainView.HSplitTop(2.0f, nullptr, &MainView);
 	MainView.HSplitTop(20.0f, &Button, &MainView);
 	str_format(aBuf, sizeof(aBuf), "%s (%s)", Localize("V-Sync"), Localize("may cause delay"));
@@ -167,6 +168,7 @@ void CMenus::RenderSettingsGraphics(CUIRect MainView)
 	{
 		Graphics()->SetVSync(!g_Config.m_GfxVsync);
 	}
+#endif
 
 	bool MultiSamplingChanged = false;
 	MainView.HSplitTop(20.0f, &Button, &MainView);

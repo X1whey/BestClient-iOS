@@ -2184,6 +2184,10 @@ int CGraphics_Threaded::IssueInit()
 			Flags |= IGraphicsBackend::INITFLAG_BORDERLESS;
 		}
 	}
+#if defined(CONF_PLATFORM_IOS)
+	// V-Sync is always enabled on iOS for stable frame pacing.
+	g_Config.m_GfxVsync = 1;
+#endif
 	if(g_Config.m_GfxVsync)
 	{
 		Flags |= IGraphicsBackend::INITFLAG_VSYNC;
@@ -2906,6 +2910,9 @@ void CGraphics_Threaded::Swap()
 
 bool CGraphics_Threaded::SetVSync(bool State)
 {
+#if defined(CONF_PLATFORM_IOS)
+	State = true;
+#endif
 	if(!m_pCommandBuffer)
 		return true;
 

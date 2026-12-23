@@ -445,8 +445,8 @@ MACRO_CONFIG_INT(GfxBorderless, gfx_borderless, 1, 0, 1, CFGFLAG_SAVE | CFGFLAG_
 MACRO_CONFIG_INT(GfxFullscreen, gfx_fullscreen, 0, 0, 3, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Set fullscreen mode: 0=no fullscreen, 1=pure fullscreen, 2=desktop fullscreen, 3=windowed fullscreen")
 #endif
 #if defined(CONF_PLATFORM_IOS)
-// Always on for iOS to avoid tearing and keep frame pacing stable.
-MACRO_CONFIG_INT(GfxVsync, gfx_vsync, 1, 1, 1, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Vertical sync")
+// Default on for iOS; forced on at runtime in graphics_threaded.cpp.
+MACRO_CONFIG_INT(GfxVsync, gfx_vsync, 1, 0, 1, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Vertical sync")
 #else
 MACRO_CONFIG_INT(GfxVsync, gfx_vsync, 0, 0, 1, CFGFLAG_SAVE | CFGFLAG_CLIENT, "Vertical sync (may cause delay)")
 #endif
