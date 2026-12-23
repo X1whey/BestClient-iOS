@@ -371,13 +371,7 @@ void CTouchControls::CTouchButtonBehavior::Init(CTouchButton *pTouchButton)
 
 void CTouchControls::CTouchButtonBehavior::Reset()
 {
-	if(m_Active)
-	{
-		// Release held commands and actions when buttons are reset, e.g. when the
-		// menu, chat or console opens while a touch button is still held.
-		OnDeactivate(false);
-		m_Active = false;
-	}
+	m_Active = false;
 }
 
 void CTouchControls::CTouchButtonBehavior::SetActive(const IInput::CTouchFingerState &FingerState)
