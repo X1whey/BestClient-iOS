@@ -1,5 +1,4 @@
 #include "ios_main.h"
-#include "ios_ai.h"
 
 #include <base/dbg.h>
 #include <base/fs.h>
@@ -32,7 +31,6 @@ void IosDisplayCutoutInsets(SDL_Window *pWindow, int *pLeft, int *pRight)
 	// SDL uses the root view controller's view to render to, so its scale factor
 	// converts the insets from points to the pixels of the drawable area.
 	UIWindow *pUiWindow = Info.info.uikit.window;
-	IosAiAttach(pUiWindow);
 	UIView *pView = pUiWindow.rootViewController.view;
 	const UIEdgeInsets Insets = pView.safeAreaInsets;
 	const CGFloat Scale = pView.contentScaleFactor;
