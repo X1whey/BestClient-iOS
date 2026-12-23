@@ -218,6 +218,11 @@ if(TARGET_OS STREQUAL "android" OR TARGET_OS STREQUAL "ios")
   set(STEAM OFF)
 endif()
 
+if(TARGET_OS STREQUAL "ios")
+  set(AUTOUPDATE OFF)
+  set(INFORM_UPDATE OFF)
+endif()
+
 if(TARGET_OS STREQUAL "emscripten")
   include(${PROJECT_SOURCE_DIR}/cmake/toolchains/Emscripten.toolchain)
 endif()

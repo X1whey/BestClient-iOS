@@ -4956,6 +4956,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		Ui()->ClipDisable();
 	}
 
+#if !defined(CONF_PLATFORM_IOS)
 	const bool VoiceExpanded = g_Config.m_BcVoiceChatEnable != 0;
 	static float s_VoiceRevealPhase = 0.0f;
 	BCUiAnimations::UpdateModuleRevealPhase(s_VoiceRevealPhase, VoiceExpanded, Client()->RenderFrameTime());
@@ -5011,6 +5012,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 	VoiceBindsBlock.HSplitTop(MarginSmall, nullptr, &VoiceBindsBlock);
 	VoiceBindsBlock.HSplitTop(LineSize, &Button, &VoiceBindsBlock);
 	DoLine_KeyReader(Button, s_HeadphonesMuteBindReader, s_HeadphonesMuteBindClear, BcLocalize("Mute headphones"), "toggle_voice_headphones_mute");
+#endif
 
 	RightColumn.HSplitTop(MarginBetweenViews, nullptr, &RightColumn);
 	const bool ShowNamePlateSettings = g_Config.m_BcClientIndicatorInNamePlate != 0;

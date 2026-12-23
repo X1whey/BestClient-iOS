@@ -2187,6 +2187,9 @@ int CGraphics_Threaded::IssueInit()
 #if defined(CONF_PLATFORM_IOS)
 	// V-Sync is always enabled on iOS for stable frame pacing.
 	g_Config.m_GfxVsync = 1;
+	// Older configs may still contain 0 here; enforce the iOS default in runtime.
+	g_Config.m_ClRefreshRate = 120;
+	g_Config.m_GfxRefreshRate = 120;
 #endif
 	if(g_Config.m_GfxVsync)
 	{

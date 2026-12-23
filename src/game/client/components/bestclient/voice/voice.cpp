@@ -799,6 +799,12 @@ void CVoiceChat::SyncNameLists()
 void CVoiceChat::OnStateChange(int NewState, int OldState)
 {
 	(void)OldState;
+#if defined(CONF_PLATFORM_IOS)
+	// Voice chat is disabled on iOS for now: it starts audio and network tasks
+	// that cause heavy lag on device.
+	StopVoice();
+	return;
+#endif
 	if(NewState == IClient::STATE_OFFLINE)
 	{
 		StopVoice();
@@ -821,6 +827,11 @@ void CVoiceChat::OnStateChange(int NewState, int OldState)
 
 void CVoiceChat::OnUpdate()
 {
+#if defined(CONF_PLATFORM_IOS)
+	if(m_Socket)
+		StopVoice();
+	return;
+#endif
 	FinishServerList();
 
 	SyncNameLists();
