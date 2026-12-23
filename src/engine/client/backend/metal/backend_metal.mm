@@ -481,7 +481,7 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 	// Device and window resources
 	id<MTLDevice> m_pDevice;
 	id<MTLCommandQueue> m_pCommandQueue;
-	id<CAMetalLayer> m_pMetalLayer;
+	CAMetalLayer *m_pMetalLayer;
 	id<MTLLibrary> m_pLibrary;
 	id<MTLSamplerState> m_pSamplerRepeat;
 	id<MTLSamplerState> m_pSamplerClamp;
@@ -1049,7 +1049,7 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 		const int PixelSize = Format == GL_RED ? 1 : 4;
 		if(Format == GL_RGBA)
 		{
-			int MaxTexSize = (int)m_pDevice.maxTextureSize;
+			int MaxTexSize = 8192; // Safe 2D texture limit for iOS GPUs.
 			if(Width > MaxTexSize || Height > MaxTexSize)
 			{
 				int OldWidth = Width;
@@ -1509,7 +1509,6 @@ class CCommandProcessorFragment_Metal : public CCommandProcessorFragment_GLBase
 				m_pMetalLayer.opaque = YES;
 				m_pMetalLayer.contentsScale = pView.contentScaleFactor;
 				m_pMetalLayer.frame = pView.bounds;
-				m_pMetalLayer.autoresizingMask = kCALayerWidthSizable | kCALayerHeightSizable;
 				m_pMetalLayer.drawableSize = CGSizeMake(pCommand->m_Width, pCommand->m_Height);
 				[pView.layer addSublayer:m_pMetalLayer];
 			}
