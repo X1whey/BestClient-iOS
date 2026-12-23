@@ -213,7 +213,7 @@ if(TARGET_OS STREQUAL "mac" AND MACOS_CODESIGN)
   endif()
 endif()
 
-if(TARGET_OS STREQUAL "android")
+if(TARGET_OS STREQUAL "android" OR TARGET_OS STREQUAL "ios")
   set(DISCORD OFF)
   set(STEAM OFF)
 endif()
