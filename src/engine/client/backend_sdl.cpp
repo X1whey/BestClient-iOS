@@ -1643,6 +1643,15 @@ int CGraphicsBackend_SDL_GL::ScreenKeyboardViewOffset()
 #endif
 }
 
+int CGraphicsBackend_SDL_GL::ScreenKeyboardHeight()
+{
+#if defined(CONF_PLATFORM_IOS)
+	return IosKeyboardHeight(m_pWindow);
+#else
+	return 0;
+#endif
+}
+
 bool CGraphicsBackend_SDL_GL::IsScreenKeyboardShown()
 {
 	return SDL_IsScreenKeyboardShown(m_pWindow);

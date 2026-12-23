@@ -493,6 +493,11 @@ private:
 	void UpdateGestures(bool ProcessInput);
 	void DispatchBack();
 	float ScreenKeyboardOffset();
+	// Height of the screen keyboard in UI coordinates.
+	float ScreenKeyboardHeight();
+	// Content coordinates that are actually visible above the screen keyboard and below the top of the screen.
+	float ScreenVisibleTop();
+	float ScreenVisibleBottom();
 
 	std::function<void(const IInput::CEvent &Event)> m_DispatchInputFunction;
 	std::function<void()> m_OnBackButtonPressedFunction;

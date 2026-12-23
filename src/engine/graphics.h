@@ -340,6 +340,8 @@ public:
 	virtual bool IsScreenKeyboardShown() = 0;
 	// Number of pixels by which the system moved the image up out of the screen to keep the text input above the screen keyboard.
 	virtual int ScreenKeyboardViewOffset() = 0;
+	// Height of the screen keyboard in pixels, zero when it is hidden.
+	virtual int ScreenKeyboardHeight() = 0;
 
 	/**
 	 * Listens to a resize event of the canvas, which is usually caused by a window resize.

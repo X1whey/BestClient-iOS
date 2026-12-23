@@ -2767,6 +2767,11 @@ int CGraphics_Threaded::ScreenKeyboardViewOffset()
 	return m_pBackend->ScreenKeyboardViewOffset();
 }
 
+int CGraphics_Threaded::ScreenKeyboardHeight()
+{
+	return m_pBackend->ScreenKeyboardHeight();
+}
+
 bool CGraphics_Threaded::IsScreenKeyboardShown()
 {
 	return m_pBackend->IsScreenKeyboardShown();

@@ -27,6 +27,16 @@ void CUi::DoPopupMenu(const SPopupMenuId *pId, float X, float Y, float Width, fl
 		X = std::max(X - Width, Margin);
 	if(Y + Height > Screen()->h - Margin)
 		Y = std::max(Y - Height, Margin);
+	// Keep popups above the screen keyboard and below the part of the image that was moved off-screen.
+	if(ScreenKeyboardHeight() > 0.0f || ScreenKeyboardOffset() > 0.0f)
+	{
+		const float Top = ScreenVisibleTop() + Margin;
+		const float Bottom = ScreenVisibleBottom() - Margin;
+		if(Y < Top)
+			Y = Top;
+		if(Height <= Bottom - Top && Y + Height > Bottom)
+			Y = Bottom - Height;
+	}
 
 	m_vPopupMenus.emplace_back();
 	SPopupMenu *pNewMenu = &m_vPopupMenus.back();
@@ -61,7 +71,9 @@ void CUi::RenderPopupMenus()
 				PopupMenu.m_Rect.x += MouseDeltaX() * GuiScale.x;
 				PopupMenu.m_Rect.y += MouseDeltaY() * GuiScale.y;
 				PopupMenu.m_Rect.x = std::clamp(PopupMenu.m_Rect.x, 0.0f, std::max(0.0f, Screen()->w - PopupMenu.m_Rect.w));
-				PopupMenu.m_Rect.y = std::clamp(PopupMenu.m_Rect.y, 0.0f, std::max(0.0f, Screen()->h - PopupMenu.m_Rect.h));
+				const float MinY = ScreenVisibleTop();
+				const float MaxY = std::max(MinY, ScreenVisibleBottom() - PopupMenu.m_Rect.h);
+				PopupMenu.m_Rect.y = std::clamp(PopupMenu.m_Rect.y, MinY, MaxY);
 				if(!MouseButton(0))
 				{
 					PopupMenu.m_Dragging = false;
@@ -156,7 +168,9 @@ void CUi::SetPopupPosition(const SPopupMenuId *pId, float X, float Y)
 		if(PopupMenu.m_pId != pId)
 			continue;
 		PopupMenu.m_Rect.x = std::clamp(X, 0.0f, std::max(0.0f, Screen()->w - PopupMenu.m_Rect.w));
-		PopupMenu.m_Rect.y = std::clamp(Y, 0.0f, std::max(0.0f, Screen()->h - PopupMenu.m_Rect.h));
+		const float MinY = ScreenVisibleTop();
+		const float MaxY = std::max(MinY, ScreenVisibleBottom() - PopupMenu.m_Rect.h);
+		PopupMenu.m_Rect.y = std::clamp(Y, MinY, MaxY);
 		break;
 	}
 }
@@ -171,7 +185,9 @@ void CUi::SetPopupMenuHeight(const SPopupMenuId *pId, float Height)
 		const float Bottom = PopupMenu.m_Rect.y + PopupMenu.m_Rect.h;
 		PopupMenu.m_Rect.h = Height;
 		PopupMenu.m_Rect.y = Bottom - Height;
-		PopupMenu.m_Rect.y = std::max(PopupMenu.m_Rect.y, Margin);
+		const float MinY = ScreenVisibleTop() + Margin;
+		const float MaxY = std::max(MinY, ScreenVisibleBottom() - Margin - Height);
+		PopupMenu.m_Rect.y = std::clamp(PopupMenu.m_Rect.y, MinY, MaxY);
 		break;
 	}
 }

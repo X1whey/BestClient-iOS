@@ -2096,12 +2096,13 @@ void CUi::DoBackButton()
 	const CUIRect *pScreen = Screen();
 	const float Size = pScreen->h * 0.1f;
 	constexpr float PositionScale = 1000000.0f;
-	// Keep the button on screen while the screen keyboard has moved the image up.
+	// Keep the button on screen while the screen keyboard has moved the image up and covers the bottom.
 	// The saved position is only changed by dragging, so the button returns afterwards.
-	const float MinY = std::min(ScreenKeyboardOffset(), pScreen->h - Size);
+	const float MinY = std::min(ScreenVisibleTop(), pScreen->h - Size);
+	const float MaxY = std::max(MinY, ScreenVisibleBottom() - Size);
 	const auto ClampPos = [&](vec2 Pos) {
 		Pos.x = std::clamp(Pos.x, 0.0f, pScreen->w - Size);
-		Pos.y = std::clamp(Pos.y, MinY, pScreen->h - Size);
+		Pos.y = std::clamp(Pos.y, MinY, MaxY);
 		return Pos;
 	};
 
@@ -2159,6 +2160,26 @@ float CUi::ScreenKeyboardOffset()
 	return Pixels * Screen()->h / Graphics()->ScreenHeight();
 }
 
+float CUi::ScreenKeyboardHeight()
+{
+	const int Pixels = Graphics()->ScreenKeyboardHeight();
+	if(Pixels <= 0)
+		return 0.0f;
+	return Pixels * Screen()->h / Graphics()->ScreenHeight();
+}
+
+float CUi::ScreenVisibleTop()
+{
+	return std::clamp(ScreenKeyboardOffset(), 0.0f, Screen()->h);
+}
+
+float CUi::ScreenVisibleBottom()
+{
+	const float Top = ScreenVisibleTop();
+	const float Keyboard = std::max(0.0f, ScreenKeyboardHeight());
+	return std::max(Top, Screen()->h - Keyboard + Top);
+}
+
 void CUi::DispatchBack()
 {
 	if(!m_DispatchInputFunction)
@@ -2194,11 +2215,12 @@ void CUi::RenderSwipeBackIndicator()
 	MapScreen();
 	const CUIRect *pScreen = Screen();
 	const float Size = pScreen->h * 0.12f;
-	const float MinY = std::min(ScreenKeyboardOffset(), pScreen->h - Size);
+	const float MinY = std::min(ScreenVisibleTop(), pScreen->h - Size);
+	const float MaxY = std::max(MinY, ScreenVisibleBottom() - Size);
 	// The indicator slides in from the left edge and follows the finger.
 	CUIRect Indicator;
 	Indicator.x = -Size + Progress * Size * 1.25f;
-	Indicator.y = std::clamp(m_Gestures.StartPosition().y * pScreen->h - Size / 2.0f, MinY, pScreen->h - Size);
+	Indicator.y = std::clamp(m_Gestures.StartPosition().y * pScreen->h - Size / 2.0f, MinY, MaxY);
 	Indicator.w = Size;
 	Indicator.h = Size;
 	const bool Armed = m_Gestures.Armed();

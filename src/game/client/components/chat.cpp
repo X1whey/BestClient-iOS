@@ -1673,7 +1673,21 @@ void CChat::OnRender()
 
 	float ScaledFontSize = FontSize() * (8.0f / 6.0f);
 	// bestclient
-	const float ChatOpenOffsetY = GameClient()->m_BcUiAnimations.ChatOpenOffsetY(Height, m_Mode != MODE_NONE);
+	float ChatOpenOffsetY = GameClient()->m_BcUiAnimations.ChatOpenOffsetY(Height, m_Mode != MODE_NONE);
+	// Keep the chat input above the screen keyboard, even when the chat is placed near the bottom.
+	if(m_Mode != MODE_NONE)
+	{
+		const float ScreenHeight = std::max(1.0f, Ui()->Screen()->h);
+		const float KeyboardHeight = Ui()->ScreenKeyboardHeight() * Height / ScreenHeight;
+		if(KeyboardHeight > 0.0f)
+		{
+			const float InputHeight = 2.25f * ScaledFontSize;
+			const float MaxY = std::max(0.0f, Height - KeyboardHeight - InputHeight - 2.0f);
+			if(y > MaxY)
+				y = MaxY;
+			ChatOpenOffsetY = std::min(ChatOpenOffsetY, std::max(0.0f, MaxY - y));
+		}
+	}
 	// bestclient
 	if(m_Mode != MODE_NONE)
 	{
@@ -1716,6 +1730,7 @@ void CChat::OnRender()
 		{
 			m_TranslateSettingsInputActive = false;
 			m_Input.Activate(EInputPriority::CHAT);
+			Input()->EnsureScreenKeyboardShown();
 		}
 		// bestclient
 		const CUIRect InputCursorRect = {InputCursor.m_X, InputCursor.m_Y - ScrollOffset, 0.0f, 0.0f};
@@ -1792,12 +1807,18 @@ void CChat::OnRender()
 #else
 	if(!EditorPreview && !g_Config.m_ClShowChat)
 #endif
+	{
+		Ui()->RenderBackButtonOverlay();
 		return;
+	}
 	// bestclient
 
 	// bestclient
 	if(!EditorPreview && g_Config.m_ClFocusMode && g_Config.m_ClFocusModeHideChat)
+	{
+		Ui()->RenderBackButtonOverlay();
 		return;
+	}
 	// bestclient
 
 	y -= ScaledFontSize;
@@ -1961,6 +1982,8 @@ void CChat::OnRender()
 		const vec2 UiMousePos = Ui()->UpdatedMousePos() * vec2(Ui()->Screen()->w, Ui()->Screen()->h) / WindowSize;
 		RenderTools()->RenderCursor(UiMousePos * UiToChatScale, 12.0f);
 	}
+	// The chat is rendered after the menus, so draw the floating back button again on top of it.
+	Ui()->RenderBackButtonOverlay();
 	// bestclient
 }
 

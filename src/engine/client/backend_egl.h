@@ -138,6 +138,7 @@ public:
 	void NotifyWindow() override {}
 	bool IsScreenKeyboardShown() override { return false; }
 	int ScreenKeyboardViewOffset() override { return 0; }
+	int ScreenKeyboardHeight() override { return 0; }
 	void WindowDestroyNtf(uint32_t WindowId) override {}
 	void WindowCreateNtf(uint32_t WindowId) override {}
 

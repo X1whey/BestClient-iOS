@@ -44,6 +44,17 @@ void IosDisplayCutoutInsets(SDL_Window *pWindow, int *pLeft, int *pRight);
 int IosKeyboardViewOffset(SDL_Window *pWindow);
 
 /**
+ * Determines the height of the screen keyboard of a window, in pixels.
+ *
+ * @ingroup iOS
+ *
+ * @param pWindow The window to determine the keyboard height of.
+ *
+ * @return Number of pixels of the drawable area covered by the screen keyboard.
+ */
+int IosKeyboardHeight(SDL_Window *pWindow);
+
+/**
  * Plays a short haptic impact, if the device supports it.
  *
  * @ingroup iOS

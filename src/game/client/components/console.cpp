@@ -1169,7 +1169,10 @@ void CGameConsole::OnRender()
 	CUIRect Screen = *Ui()->Screen();
 	CInstance *pConsole = CurrentConsole();
 
-	const float MaxConsoleHeight = Screen.h * 3 / 5.0f;
+	// Fit the whole console above the iOS screen keyboard so the input, hints and top buttons stay visible.
+	const float KeyboardHeight = Ui()->ScreenKeyboardHeight();
+	const float VisibleConsoleHeight = std::max(Screen.h * 0.25f, Screen.h - KeyboardHeight - 2.0f);
+	const float MaxConsoleHeight = std::min(Screen.h * 3 / 5.0f, VisibleConsoleHeight);
 	float Progress = (Client()->GlobalTime() - (m_StateChangeEnd - m_StateChangeDuration)) / m_StateChangeDuration;
 
 	if(Progress >= 1.0f)
@@ -1249,7 +1252,6 @@ void CGameConsole::OnRender()
 		float y = ConsoleHeight - RowHeight - 18.0f;
 
 		const float InitialX = x;
-		const float InitialY = y;
 
 		// render prompt
 		CTextCursor PromptCursor;
@@ -1361,6 +1363,7 @@ void CGameConsole::OnRender()
 		if(m_ConsoleState == CONSOLE_OPEN)
 		{
 			pConsole->m_Input.Activate(EInputPriority::CONSOLE); // Ensure that the input is active
+			Input()->EnsureScreenKeyboardShown();
 		}
 		const CUIRect InputCursorRect = {x, y + FONT_SIZE * 1.5f, 0.0f, 0.0f};
 		const bool WasChanged = pConsole->m_Input.WasChanged();
@@ -1381,6 +1384,23 @@ void CGameConsole::OnRender()
 			pConsole->m_LastInputHeight = pConsole->m_BoundingBox.m_H;
 		}
 
+		// Completion hints are drawn above the input line, never below it, so they are not covered by the keyboard.
+		const bool ShowCompletionRow = !pConsole->m_Input.IsEmpty() &&
+					       (pConsole->m_Searching || m_ConsoleType == CONSOLETYPE_LOCAL || Client()->RconAuthed());
+		const float SuggestionTop = y - RowHeight;
+		const float SuggestionTextY = SuggestionTop + (RowHeight - FONT_SIZE) * 0.5f;
+		const float LogBottom = ShowCompletionRow ? SuggestionTop - 1.0f : y;
+
+		if(ShowCompletionRow)
+		{
+			Graphics()->TextureClear();
+			Graphics()->QuadsBegin();
+			Graphics()->SetColor(0.0f, 0.0f, 0.0f, 0.35f);
+			IGraphics::CQuadItem HintBackground(0.0f, SuggestionTop, Screen.w, RowHeight);
+			Graphics()->QuadsDrawTL(&HintBackground, 1);
+			Graphics()->QuadsEnd();
+		}
+
 		// render possible commands
 		if(!pConsole->m_Searching && (m_ConsoleType == CONSOLETYPE_LOCAL || Client()->RconAuthed()) && !pConsole->m_Input.IsEmpty())
 		{
@@ -1397,7 +1417,7 @@ void CGameConsole::OnRender()
 			pConsole->GetCommand(pConsole->m_aCompletionBuffer, aCmd);
 			Info.m_pCurrentCmd = aCmd;
 
-			Info.m_Cursor.SetPosition(vec2(InitialX - Info.m_Offset, InitialY + RowHeight + 2.0f));
+			Info.m_Cursor.SetPosition(vec2(InitialX - Info.m_Offset, SuggestionTextY));
 			Info.m_Cursor.m_FontSize = FONT_SIZE;
 
 			for(size_t SuggestionId = 0; SuggestionId < pConsole->m_vpCommandSuggestions.size(); ++SuggestionId)
@@ -1449,7 +1469,7 @@ void CGameConsole::OnRender()
 		else if(pConsole->m_Searching && !pConsole->m_Input.IsEmpty())
 		{ // Render current match and match count
 			CTextCursor MatchInfoCursor;
-			MatchInfoCursor.SetPosition(vec2(InitialX, InitialY + RowHeight + 2.0f));
+			MatchInfoCursor.SetPosition(vec2(InitialX, SuggestionTextY));
 			MatchInfoCursor.m_FontSize = FONT_SIZE;
 			TextRender()->TextColor(0.8f, 0.8f, 0.8f, 1.0f);
 			if(!pConsole->m_vSearchMatches.empty())
@@ -1481,7 +1501,7 @@ void CGameConsole::OnRender()
 
 		// bestclient
 		if(m_ConsoleType == CONSOLETYPE_LOCAL || m_ConsoleType == CONSOLETYPE_REMOTE)
-			CConsoleScroll::Render(*this, pConsole, Screen, RowHeight, y, LineHeight);
+			CConsoleScroll::Render(*this, pConsole, Screen, RowHeight, LogBottom, LineHeight);
 		// bestclient
 
 		// render console log (current entry, status, wrap lines)
@@ -1501,9 +1521,9 @@ void CGameConsole::OnRender()
 
 		const float XScale = Graphics()->ScreenWidth() / Screen.w;
 		const float YScale = Graphics()->ScreenHeight() / Screen.h;
-		const float CalcOffsetY = LineHeight * std::floor((y - RowHeight) / LineHeight);
-		const float ClipStartY = (y - CalcOffsetY) * YScale;
-		Graphics()->ClipEnable(0, ClipStartY, Screen.w * XScale, (y + 2.0f) * YScale - ClipStartY);
+		const float CalcOffsetY = LineHeight * std::floor((LogBottom - RowHeight) / LineHeight);
+		const float ClipStartY = (LogBottom - CalcOffsetY) * YScale;
+		Graphics()->ClipEnable(0, ClipStartY, Screen.w * XScale, (LogBottom + 2.0f) * YScale - ClipStartY);
 
 		while(pEntry)
 		{
@@ -1536,16 +1556,16 @@ void CGameConsole::OnRender()
 			}
 
 			// stop rendering when lines reach the top
-			const bool Outside = y - OffsetY <= RowHeight;
-			const bool CanRenderOneLine = y - LocalOffsetY > RowHeight;
+			const bool Outside = LogBottom - OffsetY <= RowHeight;
+			const bool CanRenderOneLine = LogBottom - LocalOffsetY > RowHeight;
 			if(Outside && !CanRenderOneLine)
 				break;
 
-			const int LinesNotRendered = pEntry->m_LineCount - std::min((int)std::floor((y - LocalOffsetY) / RowHeight), pEntry->m_LineCount);
+			const int LinesNotRendered = pEntry->m_LineCount - std::min((int)std::floor((LogBottom - LocalOffsetY) / RowHeight), pEntry->m_LineCount);
 			pConsole->m_LinesRendered -= LinesNotRendered;
 
 			CTextCursor EntryCursor;
-			EntryCursor.SetPosition(vec2(0.0f, y - OffsetY));
+			EntryCursor.SetPosition(vec2(0.0f, LogBottom - OffsetY));
 			EntryCursor.m_FontSize = FONT_SIZE;
 			// bestclient
 			EntryCursor.m_LineWidth = CConsoleScroll::LogLineWidth(*pConsole);

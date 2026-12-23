@@ -61,6 +61,45 @@ int IosKeyboardViewOffset(SDL_Window *pWindow)
 	return Offset > 0 ? std::ceil(Offset * pView.contentScaleFactor) : 0;
 }
 
+int IosKeyboardHeight(SDL_Window *pWindow)
+{
+	SDL_SysWMinfo Info;
+	SDL_VERSION(&Info.version);
+	if(SDL_GetWindowWMInfo(pWindow, &Info) != SDL_TRUE)
+	{
+		return 0;
+	}
+
+	UIWindow *pUiWindow = Info.info.uikit.window;
+	UIViewController *pController = pUiWindow.rootViewController;
+	if(pController == nil || ![pController respondsToSelector:NSSelectorFromString(@"keyboardHeight")])
+	{
+		return 0;
+	}
+
+	int Height = 0;
+	@try
+	{
+		id pValue = [pController valueForKey:@"keyboardHeight"];
+		if([pValue isKindOfClass:[NSNumber class]])
+		{
+			Height = [(NSNumber *)pValue intValue];
+		}
+	}
+	@catch(NSException *pException)
+	{
+		(void)pException;
+		Height = 0;
+	}
+	if(Height <= 0)
+	{
+		return 0;
+	}
+
+	UIView *pView = pController.view;
+	return (int)std::ceil(Height * pView.contentScaleFactor);
+}
+
 void IosHapticImpact()
 {
 	static UIImpactFeedbackGenerator *s_pGenerator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
