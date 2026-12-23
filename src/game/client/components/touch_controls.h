@@ -283,7 +283,6 @@ public:
 			CPredefinedTouchButtonBehavior(BEHAVIOR_ID) {}
 
 		CButtonLabel GetLabel() const override;
-		void OnActivate() override;
 		void OnDeactivate(bool ByFinger) override;
 	};
 
@@ -295,12 +294,15 @@ public:
 		CExtraMenuTouchButtonBehavior(int Number);
 
 		CButtonLabel GetLabel() const override;
+		void OnActivate() override;
+		void OnUpdate() override;
 		void OnDeactivate(bool ByFinger) override;
 		int GetNumber() const { return m_Number; }
 		void WriteToConfiguration(CJsonWriter *pWriter) override;
 
 	private:
 		int m_Number;
+		bool m_LongPressOpened = false;
 		char m_aLabel[16];
 	};
 

@@ -441,14 +441,11 @@ CTouchControls::CButtonLabel CTouchControls::CIngameMenuTouchButtonBehavior::Get
 	return {CButtonLabel::EType::ICON, "\xEF\x85\x8E"};
 }
 
-void CTouchControls::CIngameMenuTouchButtonBehavior::OnActivate()
-{
-	m_pTouchControls->GameClient()->m_Menus.SetActive(true);
-}
-
 void CTouchControls::CIngameMenuTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
-	(void)ByFinger;
+	if(!ByFinger)
+		return;
+	m_pTouchControls->GameClient()->m_Menus.SetActive(true);
 }
 
 // Extra menu button:
@@ -480,12 +477,28 @@ CTouchControls::CButtonLabel CTouchControls::CExtraMenuTouchButtonBehavior::GetL
 	}
 }
 
+void CTouchControls::CExtraMenuTouchButtonBehavior::OnActivate()
+{
+	m_LongPressOpened = false;
+}
+
+void CTouchControls::CExtraMenuTouchButtonBehavior::OnUpdate()
+{
+	if(!m_LongPressOpened && time_get_nanoseconds() - m_ActivationStartTime >= LONG_TOUCH_DURATION)
+	{
+		// Holding the extra menu button opens the pause menu immediately, just like Esc.
+		m_LongPressOpened = true;
+		m_pTouchControls->GameClient()->m_Menus.SetActive(true);
+	}
+}
+
 void CTouchControls::CExtraMenuTouchButtonBehavior::OnDeactivate(bool ByFinger)
 {
 	if(!ByFinger)
 		return;
-	if(time_get_nanoseconds() - m_ActivationStartTime >= LONG_TOUCH_DURATION)
+	if(m_LongPressOpened || time_get_nanoseconds() - m_ActivationStartTime >= LONG_TOUCH_DURATION)
 	{
+		m_LongPressOpened = false;
 		m_pTouchControls->GameClient()->m_Menus.SetActive(true);
 	}
 	else
