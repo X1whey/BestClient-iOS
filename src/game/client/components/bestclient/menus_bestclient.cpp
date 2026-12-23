@@ -2851,6 +2851,7 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 
 	RightColumn.HSplitTop(MarginBetweenViews, nullptr, &RightColumn);
 
+#if !defined(CONF_PLATFORM_IOS)
 	const float MusicPlayerColorPickerLineSize = 25.0f;
 	const float MusicPlayerColorPickerLabelSize = 13.0f;
 	const float MusicPlayerColorPickerSpacing = 5.0f;
@@ -3006,6 +3007,8 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 
 		Ui()->ClipDisable();
 	}
+#endif
+
 
 	RightColumn.HSplitTop(MarginBetweenViews, nullptr, &RightColumn);
 

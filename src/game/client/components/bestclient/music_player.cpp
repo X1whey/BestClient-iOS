@@ -4262,6 +4262,11 @@ void CMusicPlayer::RenderHudEditor(bool ForcePreview)
 
 void CMusicPlayer::OnUpdate()
 {
+#if defined(CONF_PLATFORM_IOS)
+	// iOS does not let third-party apps read the system Now Playing session.
+	// The desktop music player therefore stays disabled on iPhone.
+	g_Config.m_BcMusicPlayer = 0;
+#endif
 	EnsureImpl();
 	if(g_Config.m_BcMusicPlayer == 0)
 	{
@@ -4372,6 +4377,9 @@ void CMusicPlayer::OnUpdate()
 
 void CMusicPlayer::OnRender()
 {
+#if defined(CONF_PLATFORM_IOS)
+	return;
+#endif
 	if(!m_pImpl)
 		return;
 	m_pImpl->m_HudReservation.m_ShowsGameTimer = false;

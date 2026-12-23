@@ -1094,8 +1094,8 @@ void CHudEditor::OnRender()
 	const vec2 UiMousePos = Ui()->UpdatedMousePos() * vec2(Ui()->Screen()->w, Ui()->Screen()->h) / WindowSize;
 	const vec2 UiToHudScale(HudWidth() / std::max(Ui()->Screen()->w, 1.0f), HudHeight() / std::max(Ui()->Screen()->h, 1.0f));
 	const vec2 MousePos = UiMousePos * UiToHudScale;
-	const bool LeftDown = Input()->KeyIsPressed(KEY_MOUSE_1);
-	const bool RightDown = Input()->KeyIsPressed(KEY_MOUSE_2);
+	const bool LeftDown = Ui()->MouseButton(0);
+	const bool RightDown = Ui()->MouseButton(1);
 	const bool LeftClicked = LeftDown && !m_MouseDownLast;
 	const bool RightClicked = RightDown && !m_RightMouseDownLast;
 	const bool PopupOpen = Ui()->IsPopupOpen(&m_SettingsPopupId);

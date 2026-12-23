@@ -293,11 +293,32 @@ void CMenus::RenderSettingsBestClientFun(CUIRect MainView)
 		Board.x = BoardArea.x + (BoardArea.w - Board.w) / 2.0f;
 		Board.y = BoardArea.y + (BoardArea.h - Board.h) / 2.0f;
 
+		// Touch and mouse swipe on the board works the same way as the arrow keys.
+		static vec2 s_SnakeSwipe = vec2(0.0f, 0.0f);
+		ivec2 SwipeDir = ivec2(0, 0);
+		if(Ui()->MouseButton(0) && Ui()->MouseInside(&Board))
+		{
+			if(Ui()->MouseButtonClicked(0))
+				s_SnakeSwipe = vec2(0.0f, 0.0f);
+			s_SnakeSwipe += Ui()->UpdatedMouseDelta() / vec2(std::max(Ui()->Screen()->w, 1.0f), std::max(Ui()->Screen()->h, 1.0f));
+			const float Threshold = 0.035f;
+			if(std::abs(s_SnakeSwipe.x) >= Threshold || std::abs(s_SnakeSwipe.y) >= Threshold)
+			{
+				if(std::abs(s_SnakeSwipe.x) > std::abs(s_SnakeSwipe.y))
+					SwipeDir = ivec2(s_SnakeSwipe.x > 0.0f ? 1 : -1, 0);
+				else
+					SwipeDir = ivec2(0, s_SnakeSwipe.y > 0.0f ? 1 : -1);
+				s_SnakeSwipe = vec2(0.0f, 0.0f);
+			}
+		}
+		else
+			s_SnakeSwipe = vec2(0.0f, 0.0f);
 		const bool AnyKey = Input()->KeyPress(KEY_UP) || Input()->KeyPress(KEY_W) ||
 				    Input()->KeyPress(KEY_DOWN) || Input()->KeyPress(KEY_S) ||
 				    Input()->KeyPress(KEY_LEFT) || Input()->KeyPress(KEY_A) ||
 				    Input()->KeyPress(KEY_RIGHT) || Input()->KeyPress(KEY_D) ||
 				    Input()->KeyPress(KEY_SPACE) || Input()->KeyPress(KEY_RETURN) || Input()->KeyPress(KEY_KP_ENTER) ||
+				    SwipeDir.x != 0 || SwipeDir.y != 0 ||
 				    (Ui()->MouseButtonClicked(0) && Ui()->MouseInside(&Board));
 
 		if(s_Snake.m_Waiting)
@@ -319,6 +340,8 @@ void CMenus::RenderSettingsBestClientFun(CUIRect MainView)
 				QueueSnakeDir(ivec2(-1, 0));
 			if(Input()->KeyPress(KEY_RIGHT) || Input()->KeyPress(KEY_D))
 				QueueSnakeDir(ivec2(1, 0));
+			if(SwipeDir.x != 0 || SwipeDir.y != 0)
+				QueueSnakeDir(SwipeDir);
 		}
 
 		const bool PressRestart = Input()->KeyPress(KEY_SPACE) || Input()->KeyPress(KEY_RETURN) || Input()->KeyPress(KEY_KP_ENTER);

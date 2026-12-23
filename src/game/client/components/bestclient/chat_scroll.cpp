@@ -367,7 +367,7 @@ void CChatScroll::UpdateScrollbar(CChat &Chat, float X, float Y, float Width, fl
 	ScrollbarRect.h = ViewportHeight;
 
 	const vec2 ScreenPos = MousePos(Chat);
-	const bool MouseDown = pClient->Input()->NativeMousePressed(1);
+	const bool MouseDown = pClient->Ui()->MouseButton(0);
 
 	BestClientScrollBar::SDragState ScrollState;
 	ScrollState.m_Dragging = Chat.m_ScrollbarDragging;
@@ -402,8 +402,8 @@ CChatScroll::SActionFrame CChatScroll::BeginActions(CChat &Chat)
 		return Frame;
 	}
 	Frame.m_MousePos = MousePos(Chat);
-	Frame.m_LeftClicked = !Chat.m_ScrollbarDragging && Chat.m_TranslateMessageHoverLine < 0 && pClient->Input()->KeyPress(KEY_MOUSE_1);
-	Frame.m_RightClicked = !Chat.m_ScrollbarDragging && pClient->Input()->KeyPress(KEY_MOUSE_2);
+	Frame.m_LeftClicked = !Chat.m_ScrollbarDragging && Chat.m_TranslateMessageHoverLine < 0 && pClient->Ui()->MouseButtonClicked(0);
+	Frame.m_RightClicked = !Chat.m_ScrollbarDragging && pClient->Ui()->MouseButtonClicked(1);
 	if(Chat.m_Mode != CChat::MODE_NONE && Chat.m_ActionLineIndex >= 0)
 	{
 		const CChat::CLine &ActionLine = Chat.m_aLines[Chat.m_ActionLineIndex];
