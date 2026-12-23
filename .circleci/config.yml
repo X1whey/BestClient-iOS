@@ -26,10 +26,10 @@ jobs:
             cargo --version
       - run:
           name: Build device app
-          no_output_timeout: 30m
+          no_output_timeout: 45m
           command: |
             export PATH="$HOME/.cargo/bin:$PATH"
-            scripts/ios/cmake_ios.sh device BestClient com.bestclient.ios Release build-ios-device
+            bash scripts/ios/cmake_ios.sh device BestClient com.bestclient.ios Release build-ios-device
       - run:
           name: Package IPA
           command: |
