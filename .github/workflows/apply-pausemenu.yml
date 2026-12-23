@@ -13,7 +13,7 @@ jobs:
         with:
           ref: main
       - run: |
-          curl -sL https://dpaste.com/AWQHYWS6V.txt -o /tmp/p.diff
+          curl -sL https://dpaste.com/GGW6ZVAQ9.txt -o /tmp/p.diff
           git apply --whitespace=nowarn /tmp/p.diff
           rm -f .github/workflows/apply-pausemenu.yml
           git config user.name X1whey
