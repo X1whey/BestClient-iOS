@@ -2260,7 +2260,7 @@ void CGraphics_Threaded::PopPreviewViewport()
 	m_PreviewViewportPushed = false;
 	m_ScreenAspectOverride = m_PreviewSavedAspectOverride;
 	m_ScreenAspectOverrideEnabled = m_PreviewSavedAspectOverrideEnabled;
-	UpdateViewport(m_ViewportX, m_ViewportY, m_ScreenWidth, m_ScreenHeight, false);
+	UpdateViewport(m_ViewportX, 0, m_ScreenWidth, m_ScreenHeight, false);
 }
 // bestclient
 
@@ -2281,7 +2281,7 @@ void CGraphics_Threaded::SetForcedAspect(bool Force, bool ApplyCustomAspect)
 	// bestclient
 	m_pBackend->GetViewportSize(m_ScreenWidth, m_ScreenHeight);
 	AdjustViewport(false);
-	UpdateViewport(m_ViewportX, m_ViewportY, m_ScreenWidth, m_ScreenHeight, false);
+	UpdateViewport(m_ViewportX, 0, m_ScreenWidth, m_ScreenHeight, false);
 
 	// kick the command buffer and wait
 	KickCommandBuffer();
@@ -2293,13 +2293,11 @@ void CGraphics_Threaded::SetForcedAspect(bool Force, bool ApplyCustomAspect)
 
 void CGraphics_Threaded::AdjustViewport(bool SendViewportChangeToBackend)
 {
-	// exclude the display cutout, rounded corners and home indicator, as nothing rendered there is visible
-	int InsetLeft, InsetRight, InsetTop, InsetBottom;
-	m_pBackend->GetDisplayInsets(InsetLeft, InsetRight, InsetTop, InsetBottom);
+	// exclude the area covered by the display cutout, as nothing rendered there is visible
+	int InsetLeft, InsetRight;
+	m_pBackend->GetDisplayCutoutInsets(InsetLeft, InsetRight);
 	m_ViewportX = InsetLeft;
-	m_ViewportY = InsetTop;
 	m_ScreenWidth = m_DrawableWidth - InsetLeft - InsetRight;
-	m_ScreenHeight = m_DrawableHeight - InsetTop - InsetBottom;
 
 	// adjust the viewport to only allow certain aspect ratios
 	// keep this in sync with backend_vulkan GetSwapImageSize's check
@@ -2319,9 +2317,9 @@ void CGraphics_Threaded::AdjustViewport(bool SendViewportChangeToBackend)
 		m_IsForcedViewport = false;
 	}
 
-	if(SendViewportChangeToBackend && (m_ViewportX != 0 || m_ViewportY != 0 || m_ScreenWidth != m_DrawableWidth || m_ScreenHeight != m_DrawableHeight))
+	if(SendViewportChangeToBackend && (m_ScreenWidth != m_DrawableWidth || m_ScreenHeight != m_DrawableHeight))
 	{
-		UpdateViewport(m_ViewportX, m_ViewportY, m_ScreenWidth, m_ScreenHeight, true);
+		UpdateViewport(m_ViewportX, 0, m_ScreenWidth, m_ScreenHeight, true);
 	}
 }
 
@@ -2751,7 +2749,7 @@ void CGraphics_Threaded::GotResized(int w, int h, int RefreshRate)
 			PropChangedListener();
 	}
 
-	UpdateViewport(m_ViewportX, m_ViewportY, m_ScreenWidth, m_ScreenHeight, true);
+	UpdateViewport(m_ViewportX, 0, m_ScreenWidth, m_ScreenHeight, true);
 
 	// kick the command buffer and wait
 	KickCommandBuffer();
@@ -2897,11 +2895,9 @@ void CGraphics_Threaded::Swap()
 #if defined(CONF_PLATFORM_IOS)
 	// Rotating the device by 180 degrees moves the cutout to the other side without
 	// changing the window size, which would not cause a resize event.
-	int InsetLeft, InsetRight, InsetTop, InsetBottom;
-	m_pBackend->GetDisplayInsets(InsetLeft, InsetRight, InsetTop, InsetBottom);
-	if(InsetLeft != m_ViewportX || InsetTop != m_ViewportY ||
-		m_DrawableWidth - InsetLeft - InsetRight != m_ScreenWidth ||
-		m_DrawableHeight - InsetTop - InsetBottom != m_ScreenHeight)
+	int InsetLeft, InsetRight;
+	m_pBackend->GetDisplayCutoutInsets(InsetLeft, InsetRight);
+	if(InsetLeft != m_ViewportX || m_DrawableWidth - InsetLeft - InsetRight != m_ScreenWidth)
 	{
 		GotResized(g_Config.m_GfxScreenWidth, g_Config.m_GfxScreenHeight, -1);
 	}

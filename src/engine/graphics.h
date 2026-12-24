@@ -269,7 +269,6 @@ protected:
 	int m_ScreenWidth;
 	int m_ScreenHeight;
 	int m_ViewportX = 0;
-	int m_ViewportY = 0;
 	int m_DrawableWidth;
 	int m_DrawableHeight;
 	int m_ScreenRefreshRate;
@@ -322,10 +321,9 @@ public:
 	// The rest of the drawable area is not rendered to.
 	vec2 DrawableSize() const { return vec2(m_DrawableWidth, m_DrawableHeight); }
 
-	// Distance of the rendered image from the left and top edges of the drawable area,
-	// in the same units as ScreenWidth() and ScreenHeight().
+	// Distance of the rendered image from the left edge of the drawable area, in the
+	// same units as ScreenWidth(). The image is always aligned to the top edge.
 	int ViewportX() const { return m_ViewportX; }
-	int ViewportY() const { return m_ViewportY; }
 
 	virtual void WarnPngliteIncompatibleImages(bool Warn) = 0;
 	virtual void SetWindowParams(int FullscreenMode, bool IsBorderless) = 0;

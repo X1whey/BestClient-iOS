@@ -16,21 +16,18 @@ struct SDL_Window;
 
 /**
  * Determines the insets of the drawable area of a window which are covered by
- * the cutout of the display, the rounded screen corners or the home indicator,
- * in pixels.
+ * the cutout of the display, in pixels.
  *
  * @ingroup iOS
  *
- * Rendering in these areas is either invisible, clipped by the rounded corners
- * or covered by the home indicator.
+ * Only the cutout hides content. The home indicator is drawn on top of the
+ * content instead, so the entire height of the display stays usable.
  *
  * @param pWindow The window to determine the insets of.
  * @param pLeft Pointer to variable that will receive the left inset.
  * @param pRight Pointer to variable that will receive the right inset.
- * @param pTop Pointer to variable that will receive the top inset.
- * @param pBottom Pointer to variable that will receive the bottom inset.
  */
-void IosDisplayInsets(SDL_Window *pWindow, int *pLeft, int *pRight, int *pTop, int *pBottom);
+void IosDisplayCutoutInsets(SDL_Window *pWindow, int *pLeft, int *pRight);
 
 /**
  * Determines how far the view of a window has been moved up so the text input

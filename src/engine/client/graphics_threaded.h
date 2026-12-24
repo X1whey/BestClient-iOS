@@ -721,9 +721,8 @@ public:
 	virtual bool ResizeWindow(int w, int h, int RefreshRate) = 0;
 	virtual void GetViewportSize(int &w, int &h) = 0;
 	// Insets of the drawable area which are covered by the cutout of the display,
-	// the rounded screen corners or the home indicator, in pixels.
-	// Only determined on iOS, zero on all other platforms.
-	virtual void GetDisplayInsets(int &Left, int &Right, int &Top, int &Bottom) = 0;
+	// in pixels. Only determined on iOS, zero on all other platforms.
+	virtual void GetDisplayCutoutInsets(int &Left, int &Right) = 0;
 	virtual void NotifyWindow() = 0;
 	virtual bool IsScreenKeyboardShown() = 0;
 	virtual int ScreenKeyboardViewOffset() = 0;

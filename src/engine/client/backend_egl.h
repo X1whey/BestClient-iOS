@@ -130,12 +130,10 @@ public:
 		w = 0;
 		h = 0;
 	}
-	void GetDisplayInsets(int &Left, int &Right, int &Top, int &Bottom) override
+	void GetDisplayCutoutInsets(int &Left, int &Right) override
 	{
 		Left = 0;
 		Right = 0;
-		Top = 0;
-		Bottom = 0;
 	}
 	void NotifyWindow() override {}
 	bool IsScreenKeyboardShown() override { return false; }

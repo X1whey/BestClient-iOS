@@ -1612,15 +1612,13 @@ void CGraphicsBackend_SDL_GL::GetViewportSize(int &w, int &h)
 		SDL_GL_GetDrawableSize(m_pWindow, &w, &h);
 }
 
-void CGraphicsBackend_SDL_GL::GetDisplayInsets(int &Left, int &Right, int &Top, int &Bottom)
+void CGraphicsBackend_SDL_GL::GetDisplayCutoutInsets(int &Left, int &Right)
 {
 #if defined(CONF_PLATFORM_IOS)
-	IosDisplayInsets(m_pWindow, &Left, &Right, &Top, &Bottom);
+	IosDisplayCutoutInsets(m_pWindow, &Left, &Right);
 #else
 	Left = 0;
 	Right = 0;
-	Top = 0;
-	Bottom = 0;
 #endif
 }
 
