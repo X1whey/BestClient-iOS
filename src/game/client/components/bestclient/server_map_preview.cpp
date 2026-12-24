@@ -1036,10 +1036,11 @@ void CServerMapPreview::RenderMap(const CUIRect &Rect)
 	const float XScale = Graphics()->ScreenWidth() / pUiScreen->w;
 	const float YScale = Graphics()->ScreenHeight() / pUiScreen->h;
 	const int Left = (int)std::lround(Visible.x * XScale);
-	const int Y = (int)std::lround(Visible.y * YScale);
+	const int Top = (int)std::lround(Visible.y * YScale);
 	const int X = Left + Graphics()->ViewportX();
+	const int Y = Top + Graphics()->ViewportY();
 	const int W = std::max(1, (int)std::lround((Visible.x + Visible.w) * XScale) - Left);
-	const int H = std::max(1, (int)std::lround((Visible.y + Visible.h) * YScale) - Y);
+	const int H = std::max(1, (int)std::lround((Visible.y + Visible.h) * YScale) - Top);
 	const float FullAspect = std::max(Rect.w / std::max(Rect.h, 0.001f), 0.001f);
 	float FullW = 0.0f;
 	float FullH = 0.0f;

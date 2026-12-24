@@ -2094,7 +2094,7 @@ void CUi::DoBackButton()
 
 	MapScreen();
 	const CUIRect *pScreen = Screen();
-	const float Size = pScreen->h * 0.1f;
+	const float Size = pScreen->h * 0.12f;
 	constexpr float PositionScale = 1000000.0f;
 	// Keep the button on screen while the screen keyboard has moved the image up and covers the bottom.
 	// The saved position is only changed by dragging, so the button returns afterwards.

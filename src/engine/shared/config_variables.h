@@ -47,8 +47,8 @@ MACRO_CONFIG_INT(ClSwipeBack, cl_swipe_back, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_S
 MACRO_CONFIG_INT(ClTouchScroll, cl_touch_scroll, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scroll lists by dragging them with one finger")
 MACRO_CONFIG_INT(ClPinchZoom, cl_pinch_zoom, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Zoom with two fingers while spectating")
 #endif
-MACRO_CONFIG_INT(ClBackButtonX, cl_back_button_x, 5000, 0, 1000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Relative X position of the draggable back button")
-MACRO_CONFIG_INT(ClBackButtonY, cl_back_button_y, 5000, 0, 1000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Relative Y position of the draggable back button")
+MACRO_CONFIG_INT(ClBackButtonX, cl_back_button_x, 50000, 0, 1000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Relative X position of the draggable back button")
+MACRO_CONFIG_INT(ClBackButtonY, cl_back_button_y, 50000, 0, 1000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Relative Y position of the draggable back button")
 
 MACRO_CONFIG_INT(ClNamePlates, cl_nameplates, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show name plates")
 MACRO_CONFIG_INT(ClNamePlatesAlways, cl_nameplates_always, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Always show name plates regardless of distance")
