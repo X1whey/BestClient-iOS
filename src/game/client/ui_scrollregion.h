@@ -127,6 +127,8 @@ private:
 	CUIRect m_LastAddedRect; // saved for ScrollHere()
 	float m_SliderGrabPos; // where did user grab the slider
 	float m_ContentScrollOffset;
+	bool m_FocusVisiblePending;
+	float m_FocusScrollTarget;
 	float m_FlingVelocity; // momentum after a one-finger scroll, units per second
 	uint64_t m_FlingTouchSerial;
 	CScrollRegionParams m_Params;
@@ -151,6 +153,8 @@ public:
 	void ScrollHere(EScrollOption Option = SCROLLHERE_KEEP_IN_VIEW, bool Smooth = false); // bestclient: Smooth
 	void ScrollRelative(EScrollRelative Direction, float SpeedMultiplier = 1.0f);
 	void ScrollRelativeDirect(vec2 ScrollAmount);
+	void EnsureRectVisible(const CUIRect &Rect, float VisibleTop, float VisibleBottom);
+	static CScrollRegion *ActiveRegion();
 	void DoEdgeScrolling();
 	bool RectClipped(const CUIRect &Rect) const;
 	bool ContentOverflows() const;

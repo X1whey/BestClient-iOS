@@ -1161,7 +1161,7 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 	VisualsQoLBlock.HSplitTop(LineSize, &Button, &VisualsQoLBlock);
 	Ui()->DoScrollbarOption(&g_Config.m_BcScoreboardScale, &g_Config.m_BcScoreboardScale, &Button, BcLocalize("Scoreboard scale"), 50, 100, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_DELAYUPDATE, "%");
 	VisualsQoLBlock.HSplitTop(LineSize, &Button, &VisualsQoLBlock);
-	Ui()->DoScrollbarOption(&g_Config.m_UiScale, &g_Config.m_UiScale, &Button, BcLocalize("UI scale"), 50, 110, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_DELAYUPDATE, "%");
+	Ui()->DoScrollbarOption(&g_Config.m_UiScale, &g_Config.m_UiScale, &Button, BcLocalize("UI scale"), 80, 130, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_DELAYUPDATE, "%");
 
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
 
@@ -6107,6 +6107,8 @@ void CMenus::RenderTraining(CUIRect MainView)
 	MainView.HSplitTop(6.0f, nullptr, &MainView);
 	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
 	MainView.h += NeedRestart ? 5.0f : 15.0f;
+	if(Ui()->ScreenKeyboardHeight() > 0.0f || Ui()->ScreenKeyboardOffset() > 0.0f)
+		MainView.h = std::max(0.0f, std::min(MainView.y + MainView.h, Ui()->ScreenVisibleBottom()) - MainView.y);
 	static std::optional<STrainingMenu> s_Menu(std::in_place);
 	auto &Hub = GameClient()->m_Training;
 	auto &Menu = *s_Menu;

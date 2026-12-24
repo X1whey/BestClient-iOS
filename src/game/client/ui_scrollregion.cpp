@@ -12,6 +12,9 @@
 #include <game/client/components/bestclient/ui_theme/style.h> // bestclient
 
 #include <cmath>
+#include <vector>
+
+static std::vector<CScrollRegion *> gs_vActiveScrollRegions;
 
 CScrollRegion::CScrollRegion()
 {
@@ -37,6 +40,8 @@ void CScrollRegion::Reset()
 	m_ContentAreaRect = m_RailRect = m_LastAddedRect = CUIRect{0.0f, 0.0f, 0.0f, 0.0f};
 	m_SliderGrabPos = 0.0f;
 	m_ContentScrollOffset = 0.0f;
+	m_FocusVisiblePending = false;
+	m_FocusScrollTarget = 0.0f;
 	m_FlingVelocity = 0.0f;
 	m_FlingTouchSerial = 0;
 	m_Params = CScrollRegionParams();
@@ -54,6 +59,8 @@ void CScrollRegion::Begin(CUIRect *pClipRect, const CScrollRegionParams *pParams
 	if(!ContentOverflows())
 		m_ContentScrollOffset = 0.0f;
 	m_ContentSize = 0.0f;
+	m_FocusVisiblePending = false;
+	gs_vActiveScrollRegions.push_back(this);
 
 	Ui()->ClipEnable(&m_ContentAreaRect);
 	*pClipRect = m_ContentAreaRect;
@@ -72,6 +79,14 @@ void CScrollRegion::End()
 	// bestclient
 	BestClientSettingsSearch::ClearActiveScrollRegion(this);
 	// bestclient
+	for(int i = (int)gs_vActiveScrollRegions.size() - 1; i >= 0; --i)
+	{
+		if(gs_vActiveScrollRegions[i] == this)
+		{
+			gs_vActiveScrollRegions.erase(gs_vActiveScrollRegions.begin() + i);
+			break;
+		}
+	}
 
 	Ui()->ClipDisable();
 
@@ -83,7 +98,36 @@ void CScrollRegion::End()
 	UpdateHotScrollRegion();
 	DoTouchScroll();
 	AdvanceAnimation();
+	if(m_FocusVisiblePending)
+	{
+		m_AnimTargetScrollPos = std::clamp(m_FocusScrollTarget, 0.0f, std::max(0.0f, MaxScroll()));
+		m_ScrollPos = m_AnimTargetScrollPos;
+		m_AnimTime = 0.0f;
+		m_FlingVelocity = 0.0f;
+		m_ContentScrollOffset = -m_ScrollPos;
+		m_FocusVisiblePending = false;
+	}
 	DoSlider();
+}
+
+void CScrollRegion::EnsureRectVisible(const CUIRect &Rect, float VisibleTop, float VisibleBottom)
+{
+	if(m_Params.m_ScrollHorizontal)
+		return;
+	const float Top = Rect.y;
+	const float Bottom = Rect.y + Rect.h;
+	if(Top < VisibleTop)
+		m_FocusScrollTarget = m_ScrollPos - (VisibleTop - Top);
+	else if(Bottom > VisibleBottom)
+		m_FocusScrollTarget = m_ScrollPos + (Bottom - VisibleBottom);
+	else
+		return;
+	m_FocusVisiblePending = true;
+}
+
+CScrollRegion *CScrollRegion::ActiveRegion()
+{
+	return gs_vActiveScrollRegions.empty() ? nullptr : gs_vActiveScrollRegions.back();
 }
 
 bool CScrollRegion::AddRect(const CUIRect &Rect, bool ShouldScrollHere)

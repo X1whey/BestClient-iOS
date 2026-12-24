@@ -79,7 +79,7 @@ MACRO_CONFIG_INT(BcShowVotePercentage, bc_show_vote_percentage, 0, 0, 1, CFGFLAG
 MACRO_CONFIG_INT(BcDisplayMaxFps, bc_display_max_fps, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show the maximum FPS in the HUD counter instead of the average")
 MACRO_CONFIG_INT(BcScoreboardScale, bc_scoreboard_scale, 100, 50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scoreboard scale in percent, independent of UI scale")
 MACRO_CONFIG_INT(BcWheelScale, bc_wheel_scale, 100, 50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bind/emote wheel scale in percent, independent of UI scale")
-MACRO_CONFIG_INT(UiScale, ui_scale, 100, 50, 110, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Global UI scale in percent")
+MACRO_CONFIG_INT(UiScale, ui_scale, 120, 80, 130, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Global UI scale in percent")
 
 // Discord RPC
 MACRO_CONFIG_INT(BcDiscordRPC, bc_discord_rpc, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable BestClient Discord Rich Presence")

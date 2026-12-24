@@ -208,7 +208,7 @@ void CUi::Update()
 {
 	++m_UpdateCount;
 	// bestclient
-	const int UiScale = std::clamp(g_Config.m_UiScale, 50, 110);
+	const int UiScale = std::clamp(g_Config.m_UiScale, 80, 130);
 	const int ScreenWidth = Graphics()->ScreenWidth();
 	const int ScreenHeight = Graphics()->ScreenHeight();
 	const float ScreenAspect = EffectiveScreenAspect();
@@ -574,7 +574,7 @@ float CUi::ButtonColorMul(const void *pId)
 const CUIRect *CUi::Screen()
 {
 	// bestclient
-	const float Scale = std::clamp(g_Config.m_UiScale / 100.0f, 0.5f, 1.1f);
+	const float Scale = std::clamp(g_Config.m_UiScale / 100.0f, 0.8f, 1.3f);
 	m_Screen.h = 600.0f / Scale;
 	m_Screen.w = EffectiveScreenAspect() * m_Screen.h;
 	// bestclient
@@ -1140,6 +1140,13 @@ bool CUi::DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize
 		pLineInput->Activate(EInputPriority::UI);
 	else
 		pLineInput->Deactivate();
+
+	// Keep the focused edit box above the screen keyboard when it is inside a scrollable menu.
+	if(Active && (ScreenKeyboardHeight() > 0.0f || ScreenKeyboardOffset() > 0.0f))
+	{
+		if(CScrollRegion *pRegion = CScrollRegion::ActiveRegion())
+			pRegion->EnsureRectVisible(*pRect, ScreenVisibleTop(), ScreenVisibleBottom());
+	}
 
 	float ScrollOffset = pLineInput->GetScrollOffset();
 	float ScrollOffsetChange = pLineInput->GetScrollOffsetChange();
