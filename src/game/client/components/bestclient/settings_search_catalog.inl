@@ -98,12 +98,14 @@
 	{"Main menu animation", SETTINGS_NAV_LEAF_BC_VISUALS, "Animations", &g_Config.m_BcMainMenuAnimation, &g_Config.m_BcAnimations},
 	{"Main menu speed", SETTINGS_NAV_LEAF_BC_VISUALS, "Animations", &g_Config.m_BcMainMenuAnimationSpeed, &g_Config.m_BcAnimations},
 
+#if !defined(CONF_PLATFORM_IOS)
 	{"Music Player", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcMusicPlayer, nullptr},
 	{"Show song lyrics", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerShowLyrics, &g_Config.m_BcMusicPlayer},
 	{"Show current time", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerShowCurrentTime, &g_Config.m_BcMusicPlayer},
 	{"Text scale", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerTextScale, &g_Config.m_BcMusicPlayer},
 	{"Columns", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerVisualizerColumns, &g_Config.m_BcMusicPlayer},
 	{"Rounding", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerVisualizerRounding, &g_Config.m_BcMusicPlayer},
+#endif
 
 	{"Keystrokes", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcKeystrokesKeyboard, nullptr},
 	{"Enable mouse", SETTINGS_NAV_LEAF_BC_VISUALS, "Keystrokes", &g_Config.m_BcKeystrokesMouse, nullptr},
@@ -264,8 +266,10 @@
 	{"Edge Info", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Gameplay", &g_Config.m_RiEdgeInfoCords, nullptr},
 	{"Show edge info about jumps", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Edge Info", &g_Config.m_RiEdgeInfoJump, nullptr},
 
+#if defined(CONF_FAMILY_WINDOWS)
 	{"High DDNet Process Priority", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Performance", &g_Config.m_BcHighProcessPriority, nullptr},
 	{"Lower Discords Process Priority", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Performance", &g_Config.m_BcDiscordNormalProcessPriority, nullptr},
+#endif
 
 	{"Automatic update", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Gameplay QoL", &g_Config.m_BcAutoUpdate, nullptr},
 	{"Cinematic camera", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Gameplay QoL", &g_Config.m_BcCinematicCamera, nullptr},
@@ -288,7 +292,9 @@
 
 	{"Focus Mode", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_ClFocusMode, nullptr},
 
+#if !defined(CONF_PLATFORM_IOS)
 	{"Voice", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_BcVoiceChatEnable, nullptr},
+#endif
 
 	{"Client Indicator", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_BcClientIndicatorInNamePlate, nullptr},
 	{"Detect RushieClient", SETTINGS_NAV_LEAF_BC_OTHERS, "Client Indicator", &g_Config.m_BcClientIndicatorDetectOtherClients, nullptr},
@@ -302,11 +308,13 @@
 
 	{"Twitch Chat", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_BcTwitchChatNick, nullptr},
 
+#if !defined(CONF_PLATFORM_IOS)
 	{"Enable Discord RPC", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPC, nullptr},
 	{"Show nickname and skin in Discord", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCShowNick, &g_Config.m_BcDiscordRPC},
 	{"Show map and player count in Discord", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCShowMap, &g_Config.m_BcDiscordRPC},
 	{"Discord logo mode", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCModernLogo, &g_Config.m_BcDiscordRPC},
 	{"Discord logo style", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCLogoStyle, &g_Config.m_BcDiscordRPC},
+#endif
 
 	{"Browser Utils", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_BcAutoServerListRefresh, nullptr},
 	{"Short EGO/KoG server name", SETTINGS_NAV_LEAF_BC_OTHERS, "Browser Utils", &g_Config.m_BcUseShortKogServerName, nullptr},

@@ -196,6 +196,7 @@ public:
 	virtual int GetCandidateCount() const = 0;
 	virtual int GetCandidateSelectedIndex() const = 0;
 	virtual void SetCompositionWindowPosition(float X, float Y, float H) = 0;
+	virtual void SetKeyboardViewShiftSuppressed(bool Suppressed) = 0;
 
 	virtual bool GetDropFile(char *aBuf, int Len) = 0;
 

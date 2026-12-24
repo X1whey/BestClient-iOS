@@ -642,6 +642,9 @@ void CLineInput::SetCompositionWindowPosition(vec2 Anchor, float LineHeight)
 	const vec2 ScreenScale = Graphics()->ScreenSize() / Graphics()->GetScreen().Size();
 	ms_CompositionWindowPosition = Anchor * ScreenScale;
 	ms_CompositionLineHeight = LineHeight * ScreenScale.y;
+#if defined(CONF_PLATFORM_IOS)
+	Input()->SetKeyboardViewShiftSuppressed(ms_ActiveInputPriority == EInputPriority::CHAT || ms_ActiveInputPriority == EInputPriority::CONSOLE);
+#endif
 	Input()->SetCompositionWindowPosition(ms_CompositionWindowPosition.x, ms_CompositionWindowPosition.y, ms_CompositionLineHeight);
 }
 

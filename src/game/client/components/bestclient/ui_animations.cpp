@@ -187,7 +187,8 @@ float CBcUiAnimations::ChatOpenOffsetY(float ScreenHeight, bool ChatOpen) const
 	const float Dur = BCUiAnimations::MsToSeconds(g_Config.m_BcChatOpenAnimationMs);
 	const float Age = (time_get() - m_ChatOpenAnimationStart) / (float)time_freq();
 	const float Progress = Dur > 0.0f ? std::clamp(Age / Dur, 0.0f, 1.0f) : 1.0f;
-	return ScreenHeight * (1.0f - BCUiAnimations::EaseOutCubic(Progress));
+	(void)ScreenHeight;
+	return 12.0f * (1.0f - BCUiAnimations::EaseOutCubic(Progress));
 }
 
 float CBcUiAnimations::ChatMessageYOffset(int64_t LineTime, int64_t Now) const

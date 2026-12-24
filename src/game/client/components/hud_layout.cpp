@@ -495,11 +495,13 @@ namespace HudLayout
 		case MODULE_LOCAL_TIME:
 		case MODULE_FROZEN_HUD:
 		case MODULE_NOTIFY_LAST:
-		case MODULE_MUSIC_PLAYER:
+#if !defined(CONF_PLATFORM_IOS)
 		// bestclient
+		case MODULE_MUSIC_PLAYER:
 		case MODULE_VOICE_TALKERS:
 		case MODULE_VOICE_STATUS:
 		// bestclient
+#endif
 		case MODULE_EDGE_INFO:
 		// bestclient
 		case MODULE_FINISH_PREDICTION:

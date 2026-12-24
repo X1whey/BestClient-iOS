@@ -79,6 +79,7 @@ private:
 	bool m_MouseFocus;
 
 	// IME support
+	bool m_SuppressKeyboardViewShift = false;
 	std::string m_CompositionString;
 	int m_CompositionCursor;
 	std::vector<std::string> m_vCandidates;
@@ -160,6 +161,7 @@ public:
 	int GetCandidateCount() const override { return m_vCandidates.size(); }
 	int GetCandidateSelectedIndex() const override { return m_CandidateSelectedIndex; }
 	void SetCompositionWindowPosition(float X, float Y, float H) override;
+	void SetKeyboardViewShiftSuppressed(bool Suppressed) override { m_SuppressKeyboardViewShift = Suppressed; }
 
 	bool GetDropFile(char *aBuf, int Len) override;
 };

@@ -4815,7 +4815,11 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 	const bool FocusModeEnabled = g_Config.m_ClFocusMode != 0;
 	const bool FocusModeAutoReplyEnabled = g_Config.m_ClFocusModeAutoReply != 0;
 	const float FocusModeHeaderHeight = LineSize + MarginSmall + LineSize;
+#if defined(CONF_PLATFORM_IOS)
+	const float FocusModeExpandedTargetHeight = (8.0f + (FocusModeAutoReplyEnabled ? 1.0f : 0.0f)) * (MarginSmall + LineSize);
+#else
 	const float FocusModeExpandedTargetHeight = (9.0f + (FocusModeAutoReplyEnabled ? 1.0f : 0.0f)) * (MarginSmall + LineSize);
+#endif
 	const float FocusModeExpandedHeight = BC_MODULE_REVEAL(FocusModeEnabled, FocusModeExpandedTargetHeight, Client()->RenderFrameTime());
 	const float FocusModeBlockHeight = FocusModeHeaderHeight + FocusModeExpandedHeight;
 
@@ -4857,9 +4861,11 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 			FocusMain.HSplitTop(LineSize, &Content, &FocusMain);
 			DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClFocusModeHideHud, BcLocalize("Hide HUD"), &g_Config.m_ClFocusModeHideHud, &Content, LineSize);
 
+#if !defined(CONF_PLATFORM_IOS)
 			FocusMain.HSplitTop(MarginSmall, nullptr, &FocusMain);
 			FocusMain.HSplitTop(LineSize, &Content, &FocusMain);
 			DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClFocusModeHideSongPlayer, BcLocalize("Hide Song Player"), &g_Config.m_ClFocusModeHideSongPlayer, &Content, LineSize);
+#endif
 
 			FocusMain.HSplitTop(MarginSmall, nullptr, &FocusMain);
 			FocusMain.HSplitTop(LineSize, &Content, &FocusMain);
@@ -4898,6 +4904,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
 
+#if !defined(CONF_PLATFORM_IOS)
 	const float DiscordLogoStyleHeight = g_Config.m_BcDiscordRPCModernLogo ? LineSize + MarginSmall : 0.0f;
 	const float DiscordExpandedHeight = BC_MODULE_REVEAL(g_Config.m_BcDiscordRPC != 0, 3.0f * LineSize + MarginSmall + DiscordLogoStyleHeight, Client()->RenderFrameTime());
 	CUIRect DiscordBlock;
@@ -4958,6 +4965,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		}
 		Ui()->ClipDisable();
 	}
+#endif
 
 #if !defined(CONF_PLATFORM_IOS)
 	const bool VoiceExpanded = g_Config.m_BcVoiceChatEnable != 0;

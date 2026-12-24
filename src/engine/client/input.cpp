@@ -623,6 +623,17 @@ void CInput::HandleTextEditingEvent(const char *pText, int Start, int Length)
 
 void CInput::SetCompositionWindowPosition(float X, float Y, float H)
 {
+#if defined(CONF_PLATFORM_IOS)
+	// Chat and console lay themselves out above the keyboard. Letting SDL see their
+	// caret position makes it move the whole view first, which looks like the screen
+	// reopening when chat is opened. Keep SDL's rect neutral for those inputs.
+	if(m_SuppressKeyboardViewShift)
+	{
+		SDL_Rect Rect = {0, 0, 0, 0};
+		SDL_SetTextInputRect(&Rect);
+		return;
+	}
+#endif
 	SDL_Rect Rect;
 	Rect.x = X / m_pGraphics->ScreenHiDPIScale();
 	Rect.y = Y / m_pGraphics->ScreenHiDPIScale();

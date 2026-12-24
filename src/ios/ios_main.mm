@@ -35,8 +35,9 @@ void IosDisplayCutoutInsets(SDL_Window *pWindow, int *pLeft, int *pRight)
 	const UIEdgeInsets Insets = pView.safeAreaInsets;
 	const CGFloat Scale = pView.contentScaleFactor;
 
-	// The same inset is reported for both sides so that content stays centered, but
-	// only the side that the cutout is on actually hides content.
+	// BestClient intentionally keeps the safe area on the cutout side only.
+	// UIKit reports matching insets on both sides in landscape; only the side
+	// that actually contains the cutout needs to hide content.
 	if(pUiWindow.windowScene.interfaceOrientation == UIInterfaceOrientationLandscapeRight)
 	{
 		*pLeft = std::ceil(Insets.left * Scale);
@@ -61,6 +62,55 @@ int IosKeyboardViewOffset(SDL_Window *pWindow)
 	return Offset > 0 ? std::ceil(Offset * pView.contentScaleFactor) : 0;
 }
 
+static UIWindow *gs_pIosKeyboardWindow = nil;
+static id gs_pIosKeyboardObserver = nil;
+static CGFloat gs_IosKeyboardHeightPoints = 0.0;
+
+@interface CBcIosKeyboardObserver : NSObject
+- (void)keyboardFrameChanged:(NSNotification *)pNotification;
+@end
+
+@implementation CBcIosKeyboardObserver
+- (void)keyboardFrameChanged:(NSNotification *)pNotification
+{
+	UIWindow *pWindow = gs_pIosKeyboardWindow;
+	if(pWindow == nil)
+	{
+		for(UIWindow *pCandidate in [UIApplication sharedApplication].windows)
+		{
+			if(pCandidate.isKeyWindow)
+			{
+				pWindow = pCandidate;
+				break;
+			}
+		}
+	}
+	UIView *pView = pWindow.rootViewController.view;
+	NSValue *pValue = pNotification.userInfo[UIKeyboardFrameEndUserInfoKey];
+	if(pView == nil || pValue == nil)
+	{
+		gs_IosKeyboardHeightPoints = 0.0;
+		return;
+	}
+
+	const CGRect ViewRect = [pView convertRect:[pValue CGRectValue] fromView:nil];
+	const CGRect Intersection = CGRectIntersection(ViewRect, pView.bounds);
+	gs_IosKeyboardHeightPoints = CGRectIsNull(Intersection) ? 0.0 : Intersection.size.height;
+}
+@end
+
+static void EnsureIosKeyboardObserver()
+{
+	if(gs_pIosKeyboardObserver != nil)
+	{
+		return;
+	}
+	gs_pIosKeyboardObserver = [[CBcIosKeyboardObserver alloc] init];
+	NSNotificationCenter *pCenter = [NSNotificationCenter defaultCenter];
+	[pCenter addObserver:gs_pIosKeyboardObserver selector:@selector(keyboardFrameChanged:) name:UIKeyboardWillChangeFrameNotification object:nil];
+	[pCenter addObserver:gs_pIosKeyboardObserver selector:@selector(keyboardFrameChanged:) name:UIKeyboardWillHideNotification object:nil];
+}
+
 int IosKeyboardHeight(SDL_Window *pWindow)
 {
 	SDL_SysWMinfo Info;
@@ -70,34 +120,15 @@ int IosKeyboardHeight(SDL_Window *pWindow)
 		return 0;
 	}
 
-	UIWindow *pUiWindow = Info.info.uikit.window;
-	UIViewController *pController = pUiWindow.rootViewController;
-	if(pController == nil || ![pController respondsToSelector:NSSelectorFromString(@"keyboardHeight")])
+	EnsureIosKeyboardObserver();
+	gs_pIosKeyboardWindow = Info.info.uikit.window;
+	UIView *pView = gs_pIosKeyboardWindow.rootViewController.view;
+	if(pView == nil || gs_IosKeyboardHeightPoints <= 0.0)
 	{
 		return 0;
 	}
 
-	int Height = 0;
-	@try
-	{
-		id pValue = [pController valueForKey:@"keyboardHeight"];
-		if([pValue isKindOfClass:[NSNumber class]])
-		{
-			Height = [(NSNumber *)pValue intValue];
-		}
-	}
-	@catch(NSException *pException)
-	{
-		(void)pException;
-		Height = 0;
-	}
-	if(Height <= 0)
-	{
-		return 0;
-	}
-
-	UIView *pView = pController.view;
-	return (int)std::ceil(Height * pView.contentScaleFactor);
+	return (int)std::ceil(gs_IosKeyboardHeightPoints * pView.contentScaleFactor);
 }
 
 void IosHapticImpact()
@@ -126,5 +157,6 @@ const char *InitIos()
 		return "Missing data directory in app bundle. Ensure data is packaged into the app.";
 	}
 
+	EnsureIosKeyboardObserver();
 	return nullptr;
 }

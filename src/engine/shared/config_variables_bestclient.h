@@ -82,7 +82,11 @@ MACRO_CONFIG_INT(BcWheelScale, bc_wheel_scale, 100, 50, 100, CFGFLAG_CLIENT | CF
 MACRO_CONFIG_INT(UiScale, ui_scale, 120, 80, 130, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Global UI scale in percent")
 
 // Discord RPC
+#if defined(CONF_PLATFORM_IOS)
+MACRO_CONFIG_INT(BcDiscordRPC, bc_discord_rpc, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable BestClient Discord Rich Presence")
+#else
 MACRO_CONFIG_INT(BcDiscordRPC, bc_discord_rpc, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable BestClient Discord Rich Presence")
+#endif
 MACRO_CONFIG_INT(BcDiscordRPCShowNick, bc_discord_rpc_show_nick, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show nickname and skin in Discord Rich Presence")
 MACRO_CONFIG_INT(BcDiscordRPCShowMap, bc_discord_rpc_show_map, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show map and player count in Discord Rich Presence")
 MACRO_CONFIG_INT(BcDiscordRPCModernLogo, bc_discord_rpc_modern_logo, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Use a Modern logo in Discord Rich Presence")
