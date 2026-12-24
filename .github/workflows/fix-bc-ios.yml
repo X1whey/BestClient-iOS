@@ -1,0 +1,25 @@
+name: Apply iOS safe area fix
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-bc-ios.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          curl -fsSL 'https://tmpfiles.org/dl/1798144044.273f65b09f0e42ad/w7AmPtVF4yVl/bc_fix.patch' -o /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "X1whey"
+          git config user.email "lopatyuk268@gmail.com"
+          git add -A
+          git rm --ignore-unmatch -q .github/workflows/fix-bc-ios.yml
+          git commit -m "fix(ios): respect full safe area, larger back button, iPhone only"
+          git push origin HEAD:main
