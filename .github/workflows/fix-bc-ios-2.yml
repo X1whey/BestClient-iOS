@@ -1,0 +1,25 @@
+name: Apply iOS UI scale and keyboard fixes
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-bc-ios-2.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          curl -fsSL 'https://tmpfiles.org/dl/1798144968.e997ec8b3abf67da/wrAoPZLLIG5m/bc_fix2.patch' -o /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "X1whey"
+          git config user.email "lopatyuk268@gmail.com"
+          git add -A
+          git rm --ignore-unmatch -q .github/workflows/fix-bc-ios-2.yml
+          git commit -m "fix(ios): UI scale 120%, keyboard-aware menus, BestClient Info.plist strings"
+          git push origin HEAD:main
