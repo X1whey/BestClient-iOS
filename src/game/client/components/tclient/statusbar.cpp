@@ -91,9 +91,8 @@ float CStatusBar::PingWidth()
 }
 void CStatusBar::PingRender()
 {
-	const CNetObj_PlayerInfo *pInfo = GameClient()->m_Snap.m_apPlayerInfos[m_PlayerId];
 	char aBuf[32];
-	str_format(aBuf, sizeof(aBuf), "%d", pInfo->m_Latency);
+	str_format(aBuf, sizeof(aBuf), "%d", Client()->GetPredictionTime());
 	TextRender()->Text(m_CursorX, m_CursorY, m_FontSize, aBuf);
 	m_PingActive = true;
 }

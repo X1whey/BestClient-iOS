@@ -324,16 +324,9 @@ namespace BestClientUiTheme
 
 static void LoadSettingsNavExpanded(bool *pExpanded, int CurGroup)
 {
-	int Mask = g_Config.m_BcSettingsNavExpanded;
-	bool AnyExpanded = false;
+	g_Config.m_BcSettingsNavExpanded = 1 << CurGroup;
 	for(int Group = 0; Group < BestClientUiTheme::SETTINGS_NAV_GROUP_COUNT; ++Group)
-	{
-		pExpanded[Group] = (Mask & (1 << Group)) != 0;
-		if(pExpanded[Group])
-			AnyExpanded = true;
-	}
-	if(!AnyExpanded)
-		pExpanded[CurGroup] = true;
+		pExpanded[Group] = Group == CurGroup;
 }
 
 static void SaveSettingsNavExpanded(const bool *pExpanded)
@@ -445,13 +438,10 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 		const ColorRGBA *pGroupHover = NavOnLeft ? &GroupHover : nullptr;
 		if(DoButton_MenuTab(&s_aGroupButtons[Group], apGroupNames[Group], Expanded || CurGroup == Group, &GroupButton, NavCorners, nullptr, pGroupInactive, pGroupActive, pGroupHover, 10.0f, nullptr, true, IGraphics::CORNER_NONE, -1.0f, ExploreLock ? 0.35f : 1.0f) && !ExploreLock)
 		{
-			s_aExpandedGroup[Group] = !s_aExpandedGroup[Group];
-			if(s_aExpandedGroup[Group])
+			if(!s_aExpandedGroup[Group])
 			{
-				if(Group == SETTINGS_NAV_GROUP_DDNET)
-					s_aExpandedGroup[SETTINGS_NAV_GROUP_TCLIENT] = false;
-				else if(Group == SETTINGS_NAV_GROUP_TCLIENT)
-					s_aExpandedGroup[SETTINGS_NAV_GROUP_DDNET] = false;
+				for(int Other = 0; Other < SETTINGS_NAV_GROUP_COUNT; ++Other)
+					s_aExpandedGroup[Other] = Other == Group;
 
 				int aFirstLeaves[SETTINGS_NAV_LEAF_COUNT];
 				int FirstCount = 0;
@@ -464,6 +454,8 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 				if(FirstCount > 0 && GroupForLeaf(CurLeaf) != Group)
 					ApplyLeaf(this, aFirstLeaves[0]);
 			}
+			else
+				s_aExpandedGroup[Group] = false;
 			SaveSettingsNavExpanded(s_aExpandedGroup);
 		}
 		if(Group == SETTINGS_NAV_GROUP_BESTCLIENT)
@@ -505,7 +497,8 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 			const ColorRGBA *pLeafHover = NavOnLeft ? &LeafHover : nullptr;
 			if(DoButton_MenuTab(&s_aLeafButtons[Leaf], LeafName(Leaf), CurLeaf == Leaf, &LeafButton, NavCorners, nullptr, pLeafInactive, pLeafActive, pLeafHover, 10.0f, nullptr, true, IGraphics::CORNER_NONE, -1.0f, ExploreLock && !AssetsLeaf ? 0.35f : 1.0f) && (!ExploreLock || AssetsLeaf))
 			{
-				s_aExpandedGroup[Group] = true;
+				for(int Other = 0; Other < SETTINGS_NAV_GROUP_COUNT; ++Other)
+					s_aExpandedGroup[Other] = Other == Group;
 				SaveSettingsNavExpanded(s_aExpandedGroup);
 				ApplyLeaf(this, Leaf);
 			}

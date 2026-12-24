@@ -510,14 +510,34 @@ void CMenus::RenderSettingsTClientSettings(CUIRect MainView)
 	static CScrollRegion s_FontDropDownScrollRegion;
 	s_FontDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_FontDropDownScrollRegion;
 	s_FontDropDownState.m_SelectionPopupContext.m_SpecialFontRenderMode = true;
-	int FontSelectedOld = -1;
-	for(size_t i = 0; i < TextRender()->GetCustomFaces()->size(); ++i)
+	s_FontDropDownNames.clear();
+	if(std::vector<std::string> *pCustomFaces = TextRender()->GetCustomFaces())
 	{
-		if(s_FontDropDownNames.size() != TextRender()->GetCustomFaces()->size())
-			s_FontDropDownNames.push_back(TextRender()->GetCustomFaces()->at(i).c_str());
-
-		if(str_find_nocase(g_Config.m_TcCustomFont, TextRender()->GetCustomFaces()->at(i).c_str()))
-			FontSelectedOld = i;
+		for(const std::string &Face : *pCustomFaces)
+			s_FontDropDownNames.push_back(Face.c_str());
+	}
+	int FontSelectedOld = -1;
+	if(g_Config.m_TcCustomFont[0] != '\0')
+	{
+		for(size_t i = 0; i < s_FontDropDownNames.size(); ++i)
+		{
+			if(str_comp_nocase(g_Config.m_TcCustomFont, s_FontDropDownNames[i]) == 0)
+			{
+				FontSelectedOld = i;
+				break;
+			}
+		}
+		if(FontSelectedOld == -1)
+		{
+			for(size_t i = 0; i < s_FontDropDownNames.size(); ++i)
+			{
+				if(str_find_nocase(s_FontDropDownNames[i], g_Config.m_TcCustomFont) || str_find_nocase(g_Config.m_TcCustomFont, s_FontDropDownNames[i]))
+				{
+					FontSelectedOld = i;
+					break;
+				}
+			}
+		}
 	}
 	CUIRect FontDropDownRect, FontDirectory;
 	Column.HSplitTop(LineSize, &FontDropDownRect, &Column);
@@ -527,10 +547,11 @@ void CMenus::RenderSettingsTClientSettings(CUIRect MainView)
 
 	Ui()->DoLabel(&Label, TCLocalize("Custom Font: "), FontSize, TEXTALIGN_ML);
 	const int FontSelectedNew = Ui()->DoDropDown(&FontDropDownRect, FontSelectedOld, s_FontDropDownNames.data(), s_FontDropDownNames.size(), s_FontDropDownState);
-	if(FontSelectedOld != FontSelectedNew)
+	if(FontSelectedOld != FontSelectedNew && FontSelectedNew >= 0 && FontSelectedNew < static_cast<int>(s_FontDropDownNames.size()))
 	{
 		str_copy(g_Config.m_TcCustomFont, s_FontDropDownNames[FontSelectedNew]);
 		// bestclient
+		g_Config.m_BcMenuUiBetterFont = 0;
 		BestClientApplyMenuFont(TextRender());
 		// bestclient
 
@@ -1322,6 +1343,20 @@ void CMenus::RenderSettingsTClientBindWheel(CUIRect MainView)
 
 	static CButtonContainer s_AddButton, s_RemoveButton, s_OverrideButton;
 
+	const auto MoveSelectedBind = [&](int Step) {
+		const int Count = static_cast<int>(GameClient()->m_BindWheel.m_vBinds.size());
+		if(Count <= 1 || s_SelectedBindIndex < 0 || s_SelectedBindIndex >= Count)
+			return;
+		const int Other = (s_SelectedBindIndex + Step + Count) % Count;
+		CBindWheel::CBind BindA = GameClient()->m_BindWheel.m_vBinds[s_SelectedBindIndex];
+		CBindWheel::CBind BindB = GameClient()->m_BindWheel.m_vBinds[Other];
+		str_copy(GameClient()->m_BindWheel.m_vBinds[s_SelectedBindIndex].m_aName, BindB.m_aName);
+		str_copy(GameClient()->m_BindWheel.m_vBinds[s_SelectedBindIndex].m_aCommand, BindB.m_aCommand);
+		str_copy(GameClient()->m_BindWheel.m_vBinds[Other].m_aName, BindA.m_aName);
+		str_copy(GameClient()->m_BindWheel.m_vBinds[Other].m_aCommand, BindA.m_aCommand);
+		s_SelectedBindIndex = Other;
+	};
+
 	LeftView.HSplitTop(MarginSmall, nullptr, &LeftView);
 	LeftView.HSplitTop(LineSize, &Button, &LeftView);
 	if(DoButton_Menu(&s_OverrideButton, TCLocalize("Override Selected"), 0, &Button) && s_SelectedBindIndex >= 0 && s_SelectedBindIndex < static_cast<int>(GameClient()->m_BindWheel.m_vBinds.size()))
@@ -1356,15 +1391,36 @@ void CMenus::RenderSettingsTClientBindWheel(CUIRect MainView)
 		s_SelectedBindIndex = -1;
 	}
 
+#if defined(CONF_PLATFORM_IOS)
+	LeftView.HSplitTop(MarginSmall, nullptr, &LeftView);
+	LeftView.HSplitTop(LineSize, &Button, &LeftView);
+	{
+		CUIRect ButtonPrevious, ButtonNext;
+		Button.VSplitMid(&ButtonPrevious, &ButtonNext, MarginSmall);
+		static CButtonContainer s_MovePreviousButton, s_MoveNextButton;
+		if(DoButton_Menu(&s_MovePreviousButton, TCLocalize("Move previous"), 0, &ButtonPrevious))
+			MoveSelectedBind(-1);
+		if(DoButton_Menu(&s_MoveNextButton, TCLocalize("Move next"), 0, &ButtonNext))
+			MoveSelectedBind(1);
+	}
+#endif
+
 	LeftView.HSplitTop(MarginSmall, nullptr, &LeftView);
 	LeftView.HSplitTop(LineSize, &Label, &LeftView);
 	Ui()->DoLabel(&Label, TCLocalize("The command is ran in console not chat"), FontSize, TEXTALIGN_ML);
+#if defined(CONF_PLATFORM_IOS)
+	LeftView.HSplitTop(LineSize * 0.8f, &Label, &LeftView);
+	Ui()->DoLabel(&Label, TCLocalize("Tap a bind to select it"), FontSize * 0.8f, TEXTALIGN_ML);
+	LeftView.HSplitTop(LineSize * 0.8f, &Label, &LeftView);
+	Ui()->DoLabel(&Label, TCLocalize("Use Move previous / Move next to reorder"), FontSize * 0.8f, TEXTALIGN_ML);
+#else
 	LeftView.HSplitTop(LineSize * 0.8f, &Label, &LeftView);
 	Ui()->DoLabel(&Label, TCLocalize("Use left mouse to select"), FontSize * 0.8f, TEXTALIGN_ML);
 	LeftView.HSplitTop(LineSize * 0.8f, &Label, &LeftView);
 	Ui()->DoLabel(&Label, TCLocalize("Use right mouse to swap with selected"), FontSize * 0.8f, TEXTALIGN_ML);
 	LeftView.HSplitTop(LineSize * 0.8f, &Label, &LeftView);
 	Ui()->DoLabel(&Label, TCLocalize("Use middle mouse select without copy"), FontSize * 0.8f, TEXTALIGN_ML);
+#endif
 
 	LeftView.HSplitBottom(LineSize, &LeftView, &Label);
 	static CButtonContainer s_ReaderButtonWheel, s_ClearButtonWheel;
@@ -1925,6 +1981,16 @@ void CMenus::RenderSettingsTClientStatusBar(CUIRect MainView)
 
 	MainView.HSplitBottom(100.0f, &MainView, &StatusBar);
 
+	static CScrollRegion s_ScrollRegion;
+	CScrollRegionParams ScrollParams;
+	ScrollParams.m_ScrollUnit = 60.0f;
+	ScrollParams.m_ForceShowScrollbar = true;
+	ScrollParams.m_ScrollbarMargin = 5.0f;
+	s_ScrollRegion.Begin(&MainView, &ScrollParams);
+
+	MainView.VSplitRight(5.0f, &MainView, nullptr); // Padding for scrollbar
+	MainView.VSplitLeft(5.0f, nullptr, &MainView); // Padding for scrollbar
+
 	MainView.VSplitMid(&LeftView, &RightView, MarginBetweenViews);
 	LeftView.VSplitLeft(MarginSmall, nullptr, &LeftView);
 	RightView.VSplitRight(MarginSmall, &RightView, nullptr);
@@ -1939,14 +2005,10 @@ void CMenus::RenderSettingsTClientStatusBar(CUIRect MainView)
 	Ui()->DoScrollbarOption(&g_Config.m_TcStatusBarHeight, &g_Config.m_TcStatusBarHeight, &Button, TCLocalize("Status bar height"), 1, 16);
 
 	LeftView.HSplitTop(HeadlineHeight, &Label, &LeftView);
-
-	LeftView.HSplitTop(HeadlineHeight, &Label, &LeftView);
 	Ui()->DoLabel(&Label, TCLocalize("Local Time"), HeadlineFontSize, TEXTALIGN_ML);
 	LeftView.HSplitTop(MarginSmall, nullptr, &LeftView);
 	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcStatusBar12HourClock, TCLocalize("Use 12 hour clock"), &g_Config.m_TcStatusBar12HourClock, &LeftView, LineSize);
 	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcStatusBarLocalTimeSeconds, TCLocalize("Show seconds on clock"), &g_Config.m_TcStatusBarLocalTimeSeconds, &LeftView, LineSize);
-	LeftView.HSplitTop(HeadlineHeight, &Label, &LeftView);
-
 	LeftView.HSplitTop(HeadlineHeight, &Label, &LeftView);
 	Ui()->DoLabel(&Label, TCLocalize("Colors"), HeadlineFontSize, TEXTALIGN_ML);
 	LeftView.HSplitTop(MarginSmall, nullptr, &LeftView);
@@ -1982,6 +2044,16 @@ void CMenus::RenderSettingsTClientStatusBar(CUIRect MainView)
 	Ui()->DoLabel(&Label, TCLocalize("z = Zoom"), FontSize, TEXTALIGN_ML);
 	RightView.HSplitTop(LineSize, &Label, &RightView);
 	Ui()->DoLabel(&Label, TCLocalize("_ or ' ' = Space"), FontSize, TEXTALIGN_ML);
+
+	// Scroll
+	CUIRect ScrollRegion;
+	ScrollRegion.x = MainView.x;
+	ScrollRegion.y = std::max(LeftView.y, RightView.y) + MarginSmall * 2.0f;
+	ScrollRegion.w = MainView.w;
+	ScrollRegion.h = 0.0f;
+	s_ScrollRegion.AddRect(ScrollRegion);
+	s_ScrollRegion.End();
+
 	static int s_SelectedItem = -1;
 	static int s_TypeSelectedOld = -1;
 
@@ -2297,11 +2369,12 @@ void CMenus::RenderSettingsTClientInfo(CUIRect MainView)
 		TCLocalize("Chat Binds"),
 		TCLocalize("Status Bar"),
 		TCLocalize("Info")};
-	static int s_aShowTabs[NUMBER_OF_TCLIENT_TABS] = {};
+	static CButtonContainer s_aShowTabButtons[NUMBER_OF_TCLIENT_TABS] = {};
 	for(int i = 0; i < NUMBER_OF_TCLIENT_TABS - 1; ++i)
 	{
-		DoButton_CheckBoxAutoVMarginAndSet(&s_aShowTabs[i], apTabNames[i], &s_aShowTabs[i], i % 2 == 0 ? &LeftSettings : &RightSettings, LineSize);
-		SetFlag(g_Config.m_TcTClientSettingsTabs, i, s_aShowTabs[i]);
+		int Hidden = IsFlagSet(g_Config.m_TcTClientSettingsTabs, i);
+		DoButton_CheckBoxAutoVMarginAndSet(&s_aShowTabButtons[i], apTabNames[i], &Hidden, i % 2 == 0 ? &LeftSettings : &RightSettings, LineSize);
+		SetFlag(g_Config.m_TcTClientSettingsTabs, i, Hidden);
 	}
 
 	// RightView.HSplitTop(HeadlineHeight, &Label, &RightView);

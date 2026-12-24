@@ -472,8 +472,9 @@ int CBestClient::HudFramesPerSecond(float FrameTimeAverage)
 		m_HudMaxFps = std::clamp(round_to_int(1.0f / m_HudMaxFpsShortest), 1, 99999);
 		m_HudMaxFpsWindow = 0.0f;
 		m_HudMaxFpsShortest = 1.0f;
+		return m_HudMaxFps;
 	}
-	return m_HudMaxFps;
+	return round_to_int(1.0f / std::max(FrameTimeAverage, 0.00001f));
 }
 
 void CBestClient::UpdateGoresMode()

@@ -71,9 +71,8 @@ namespace
 		if(g_Config.m_BcWatermarkShowPing)
 		{
 			const int LocalId = GameClient.m_Snap.m_LocalClientId;
-			const auto *pInfo = GameClient.Client()->State() == IClient::STATE_ONLINE && LocalId >= 0 && LocalId < MAX_CLIENTS ? GameClient.m_Snap.m_apPlayerInfos[LocalId] : nullptr;
-			if(pInfo)
-				str_format(Content.m_aPing, sizeof(Content.m_aPing), "%dms", std::clamp(pInfo->m_Latency, 0, 999));
+			if(GameClient.Client()->State() == IClient::STATE_ONLINE && LocalId >= 0 && LocalId < MAX_CLIENTS)
+				str_format(Content.m_aPing, sizeof(Content.m_aPing), "%dms", std::clamp(GameClient.Client()->GetPredictionTime(), 0, 999));
 			else
 				str_copy(Content.m_aPing, "-- ms");
 		}
@@ -167,7 +166,7 @@ namespace
 		if(IVideo::Current())
 			return false;
 #endif
-		return !CHudModules::WatermarkReplacesCounter(true) && (g_Config.m_ClShowfps || g_Config.m_BcWatermark) && HudLayout::IsEnabled(HudLayout::MODULE_FPS);
+		return !CHudModules::WatermarkReplacesCounter(true) && g_Config.m_ClShowfps && HudLayout::IsEnabled(HudLayout::MODULE_FPS);
 	}
 }
 
@@ -178,7 +177,7 @@ bool CHudModules::WatermarkReplacesCounter(bool Fps)
 
 bool CHudModules::ShowPing(const CHud &Hud)
 {
-	return !WatermarkReplacesCounter(false) && (g_Config.m_ClShowpred || g_Config.m_BcWatermark) && HudLayout::IsEnabled(HudLayout::MODULE_PING) && Hud.Client()->State() != IClient::STATE_DEMOPLAYBACK;
+	return !WatermarkReplacesCounter(false) && g_Config.m_ClShowpred && HudLayout::IsEnabled(HudLayout::MODULE_PING) && Hud.Client()->State() != IClient::STATE_DEMOPLAYBACK;
 }
 
 CUIRect CHudModules::GetWatermarkRect(const CHud &Hud)

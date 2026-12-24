@@ -232,6 +232,10 @@ bool CHudEditor::IsEditableModule(HudLayout::EModule Module) const
 
 bool CHudEditor::IsModuleEnabled(HudLayout::EModule Module) const
 {
+	if(Module == HudLayout::MODULE_FPS)
+		return HudLayout::IsEnabled(Module) && g_Config.m_ClShowfps;
+	if(Module == HudLayout::MODULE_PING)
+		return HudLayout::IsEnabled(Module) && g_Config.m_ClShowpred;
 	return HudLayout::IsEnabled(Module);
 }
 
@@ -399,9 +403,9 @@ void CHudEditor::CollectModuleVisuals(SModuleVisual *pOut, int &Count) const
 	AddModule(HudLayout::MODULE_MUSIC_PLAYER);
 #endif
 	AddModule(HudLayout::MODULE_WATERMARK);
-	if(!CHudModules::WatermarkReplacesCounter(true))
+	if(!CHudModules::WatermarkReplacesCounter(true) && g_Config.m_ClShowfps)
 		AddModule(HudLayout::MODULE_FPS);
-	if(!CHudModules::WatermarkReplacesCounter(false))
+	if(!CHudModules::WatermarkReplacesCounter(false) && g_Config.m_ClShowpred)
 		AddModule(HudLayout::MODULE_PING);
 #if !defined(CONF_PLATFORM_IOS)
 	AddModule(HudLayout::MODULE_VOICE_TALKERS);
@@ -1032,9 +1036,9 @@ void CHudEditor::RenderOverlay(vec2 MousePos)
 	CHudModules::RenderPlayerStateHudPreview(GameClient()->m_Hud);
 	if(g_Config.m_BcWatermark)
 		CHudModules::RenderWatermark(GameClient()->m_Hud, true);
-	if(!CHudModules::WatermarkReplacesCounter(true))
+	if(!CHudModules::WatermarkReplacesCounter(true) && g_Config.m_ClShowfps)
 		CHudModules::RenderCounterHudPreview(GameClient()->m_Hud, true);
-	if(!CHudModules::WatermarkReplacesCounter(false))
+	if(!CHudModules::WatermarkReplacesCounter(false) && g_Config.m_ClShowpred)
 		CHudModules::RenderCounterHudPreview(GameClient()->m_Hud, false);
 
 	int HoveredCorner = RESIZE_CORNER_NONE;
