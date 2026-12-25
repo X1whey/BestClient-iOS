@@ -26,6 +26,11 @@
 #include <memory>
 #include <vector>
 
+bool IsInterrupted()
+{
+	return false;
+}
+
 static CServer *s_pEmbeddedServer = nullptr;
 static std::mutex s_EmbeddedServerMutex;
 
