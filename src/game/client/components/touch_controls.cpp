@@ -440,6 +440,7 @@ void CTouchControls::CIngameMenuTouchButtonBehavior::OnDeactivate(bool ByFinger)
 	if(!ByFinger)
 		return;
 	m_pTouchControls->GameClient()->m_Menus.SetActive(true);
+	m_pTouchControls->Ui()->SuppressTouchUntilRelease();
 }
 
 // Extra menu button:
@@ -483,6 +484,7 @@ void CTouchControls::CExtraMenuTouchButtonBehavior::OnUpdate()
 		// Holding the extra menu button opens the pause menu immediately, just like Esc.
 		m_LongPressOpened = true;
 		m_pTouchControls->GameClient()->m_Menus.SetActive(true);
+		m_pTouchControls->Ui()->SuppressTouchUntilRelease();
 	}
 }
 
@@ -494,6 +496,7 @@ void CTouchControls::CExtraMenuTouchButtonBehavior::OnDeactivate(bool ByFinger)
 	{
 		m_LongPressOpened = false;
 		m_pTouchControls->GameClient()->m_Menus.SetActive(true);
+		m_pTouchControls->Ui()->SuppressTouchUntilRelease();
 	}
 	else
 	{

@@ -2538,12 +2538,17 @@ void CMenus::PopupConfirmDemoReplaceVideo()
 
 void CMenus::SetActive(bool Active)
 {
+	const bool WasActive = m_MenuActive;
 	if(Active != m_MenuActive)
 	{
 		Ui()->SetHotItem(nullptr);
 		Ui()->SetActiveItem(nullptr);
 	}
 	m_MenuActive = Active;
+	// bestclient
+	if(Active && !WasActive && m_MenuPage >= PAGE_INTERNET && m_MenuPage <= PAGE_FAVORITE_COMMUNITY_5)
+		ServerBrowser()->RefreshLatency();
+	// bestclient
 	if(!m_MenuActive)
 	{
 		GameClient()->m_BestClient.UpdateAbsoluteMenuCursor(false); // bestclient
@@ -2968,6 +2973,10 @@ void CMenus::SetMenuPage(int NewPage)
 		{
 			RefreshBrowserTab(ForceRefresh);
 		}
+		// bestclient
+		if(OldPage != NewPage)
+			ServerBrowser()->RefreshLatency();
+		// bestclient
 	}
 }
 
