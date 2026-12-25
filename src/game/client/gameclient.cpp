@@ -2615,11 +2615,6 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 		}
 	}
 
-	if(Client()->State() == IClient::STATE_ONLINE)
-	{
-		m_pDiscord->UpdatePlayerCount(m_Snap.m_NumPlayers);
-	}
-
 	for(int i = 0; i < MAX_CLIENTS; ++i)
 	{
 		// update friend state

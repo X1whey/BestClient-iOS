@@ -265,6 +265,7 @@ public:
 	CDemoTeeEditor m_DemoTeeEditor; // bestclient
 	CBcAutoMargin m_BcAutoMargin; // bestclient
 	COptimizer m_Optimizer; // bestclient
+	CProcessPriority m_ProcessPriority; // bestclient
 	CBrowserUtils m_BrowserUtils; // bestclient
 	CTwitchChat m_TwitchChat; // bestclient
 	CEgoFinishedMaps m_EgoFinishedMaps; // bestclient
