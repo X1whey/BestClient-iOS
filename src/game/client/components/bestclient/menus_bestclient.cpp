@@ -7073,10 +7073,13 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Row.VSplitMid(&Label, &Edit);
 		Ui()->DoLabel(&Label, BcLocalize("Port (0 = auto)"), 13.0f, TEXTALIGN_ML);
 		static char s_aPortBuf[16];
-		str_format(s_aPortBuf, sizeof(s_aPortBuf), "%d", g_Config.m_SvPort);
+		static bool s_PortInit = false;
+		if(!s_PortInit)
+		{
+			str_format(s_aPortBuf, sizeof(s_aPortBuf), "%d", g_Config.m_SvPort);
+			s_PortInit = true;
+		}
 		static CLineInput s_PortInput2(s_aPortBuf, sizeof(s_aPortBuf));
-		// keep in sync
-		g_Config.m_SvPort = str_toint(s_aPortBuf);
 		Ui()->DoEditBox(&s_PortInput2, &Edit, 13.0f);
 		g_Config.m_SvPort = str_toint(s_aPortBuf);
 	}
@@ -7134,7 +7137,12 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Row.VSplitMid(&Label, &Edit);
 		Ui()->DoLabel(&Label, BcLocalize("Freeze delay"), 13.0f, TEXTALIGN_ML);
 		static char s_aFreezeBuf[16];
-		str_format(s_aFreezeBuf, sizeof(s_aFreezeBuf), "%d", g_Config.m_SvFreezeDelay);
+		static bool s_FreezeInit = false;
+		if(!s_FreezeInit)
+		{
+			str_format(s_aFreezeBuf, sizeof(s_aFreezeBuf), "%d", g_Config.m_SvFreezeDelay);
+			s_FreezeInit = true;
+		}
 		static CLineInput s_FreezeInput(s_aFreezeBuf, sizeof(s_aFreezeBuf));
 		Ui()->DoEditBox(&s_FreezeInput, &Edit, 13.0f);
 		g_Config.m_SvFreezeDelay = str_toint(s_aFreezeBuf);
@@ -7147,7 +7155,12 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Row.VSplitMid(&Label, &Edit);
 		Ui()->DoLabel(&Label, BcLocalize("Warmup (s)"), 13.0f, TEXTALIGN_ML);
 		static char s_aWarmupBuf[16];
-		str_format(s_aWarmupBuf, sizeof(s_aWarmupBuf), "%d", g_Config.m_SvWarmup);
+		static bool s_WarmupInit = false;
+		if(!s_WarmupInit)
+		{
+			str_format(s_aWarmupBuf, sizeof(s_aWarmupBuf), "%d", g_Config.m_SvWarmup);
+			s_WarmupInit = true;
+		}
 		static CLineInput s_WarmupInput(s_aWarmupBuf, sizeof(s_aWarmupBuf));
 		Ui()->DoEditBox(&s_WarmupInput, &Edit, 13.0f);
 		g_Config.m_SvWarmup = str_toint(s_aWarmupBuf);
