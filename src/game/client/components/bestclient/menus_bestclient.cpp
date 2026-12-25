@@ -6829,3 +6829,356 @@ void CMenus::RenderTraining(CUIRect MainView)
 #endif
 	}
 }
+
+void CMenus::RenderSettingsLocalServer(CUIRect MainView)
+{
+	MainView.HSplitTop(6.0f, nullptr, &MainView);
+	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
+	MainView.h += NeedRestart ? 5.0f : 15.0f;
+	if(Ui()->ScreenKeyboardHeight() > 0.0f || Ui()->ScreenKeyboardOffset() > 0.0f)
+		MainView.h = std::max(0.0f, std::min(MainView.y + MainView.h, Ui()->ScreenVisibleBottom()) - MainView.y);
+
+	CUIRect View = MainView;
+	View.Margin(10.0f, &View);
+
+	const bool Running = GameClient()->m_LocalServer.IsServerRunning();
+	char aBuf[512];
+
+	Ui()->DoLabel(&View, BcLocalize("Local server"), 20.0f, TEXTALIGN_ML);
+	View.HSplitTop(24.0f, nullptr, &View);
+
+	// Status
+	CUIRect Row;
+	View.HSplitTop(20.0f, &Row, &View);
+	str_format(aBuf, sizeof(aBuf), "%s: %s", BcLocalize("Status"), Running ? BcLocalize("Running") : BcLocalize("Stopped"));
+	Ui()->DoLabel(&Row, aBuf, 14.0f, TEXTALIGN_ML);
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	str_format(aBuf, sizeof(aBuf), "%s: 127.0.0.1:%d", BcLocalize("Address"), Running ? GameClient()->m_LocalServer.Port() : g_Config.m_SvPort);
+	Ui()->DoLabel(&Row, aBuf, 14.0f, TEXTALIGN_ML);
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	str_format(aBuf, sizeof(aBuf), "%s: %s", BcLocalize("Map"), g_Config.m_SvMap);
+	Ui()->DoLabel(&Row, aBuf, 14.0f, TEXTALIGN_ML);
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	if(Running)
+	{
+		const int Seconds = (int)((time_get_nanoseconds() - GameClient()->m_LocalServer.StartTime()).count() / (double)time_freq());
+		str_format(aBuf, sizeof(aBuf), "%s: %d s", BcLocalize("Uptime"), Seconds);
+	}
+	else
+	{
+		str_format(aBuf, sizeof(aBuf), "%s: -", BcLocalize("Uptime"));
+	}
+	Ui()->DoLabel(&Row, aBuf, 14.0f, TEXTALIGN_ML);
+
+	// Buttons
+	View.HSplitTop(8.0f, nullptr, &View);
+	CUIRect Buttons;
+	View.HSplitTop(24.0f, &Buttons, &View);
+	CUIRect B1, B2, B3;
+	Buttons.VSplitMid(&B1, &B2);
+	B2.VSplitMid(&B2, &B3);
+
+	static CButtonContainer s_StartButton, s_StopButton, s_RestartButton;
+	if(!Running)
+	{
+		if(DoButton_Menu(&s_StartButton, BcLocalize("Start"), 0, &B1))
+		{
+			std::vector<std::string> vArgs;
+			char aCmd[512];
+			str_format(aCmd, sizeof(aCmd), "sv_name \"%s\"", g_Config.m_SvName);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "password \"%s\"", g_Config.m_Password);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_map \"%s\"", g_Config.m_SvMap);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_max_clients %d", g_Config.m_SvMaxClients);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_max_clients_per_ip %d", g_Config.m_SvMaxClientsPerIp);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_register %s", g_Config.m_SvRegister);
+			vArgs.emplace_back(aCmd);
+			if(g_Config.m_SvPort > 0)
+			{
+				str_format(aCmd, sizeof(aCmd), "sv_port %d", g_Config.m_SvPort);
+				vArgs.emplace_back(aCmd);
+			}
+			str_format(aCmd, sizeof(aCmd), "sv_team %d", g_Config.m_SvTeam);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_hit %d", g_Config.m_SvHit);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_deepfly %d", g_Config.m_SvDeepfly);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_freeze_delay %d", g_Config.m_SvFreezeDelay);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_pauseable %d", g_Config.m_SvPauseable);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_solo_server %d", g_Config.m_SvSoloServer);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_warmup %d", g_Config.m_SvWarmup);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_tournament_mode %d", g_Config.m_SvTournamentMode);
+			vArgs.emplace_back(aCmd);
+			std::vector<const char *> vPtrs;
+			for(std::string &s : vArgs)
+				vPtrs.push_back(s.c_str());
+			GameClient()->m_LocalServer.RunServer(vPtrs);
+		}
+	}
+	else
+	{
+		if(DoButton_Menu(&s_StopButton, BcLocalize("Stop"), 0, &B1))
+			GameClient()->m_LocalServer.KillServer();
+	}
+	if(Running)
+	{
+		if(DoButton_Menu(&s_RestartButton, BcLocalize("Restart"), 0, &B2))
+		{
+			GameClient()->m_LocalServer.KillServer();
+			// rebuild args same as start
+			std::vector<std::string> vArgs;
+			char aCmd[512];
+			str_format(aCmd, sizeof(aCmd), "sv_name \"%s\"", g_Config.m_SvName);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "password \"%s\"", g_Config.m_Password);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_map \"%s\"", g_Config.m_SvMap);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_max_clients %d", g_Config.m_SvMaxClients);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_register %s", g_Config.m_SvRegister);
+			vArgs.emplace_back(aCmd);
+			if(g_Config.m_SvPort > 0)
+			{
+				str_format(aCmd, sizeof(aCmd), "sv_port %d", g_Config.m_SvPort);
+				vArgs.emplace_back(aCmd);
+			}
+			str_format(aCmd, sizeof(aCmd), "sv_team %d", g_Config.m_SvTeam);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_hit %d", g_Config.m_SvHit);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_deepfly %d", g_Config.m_SvDeepfly);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_freeze_delay %d", g_Config.m_SvFreezeDelay);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_pauseable %d", g_Config.m_SvPauseable);
+			vArgs.emplace_back(aCmd);
+			str_format(aCmd, sizeof(aCmd), "sv_solo_server %d", g_Config.m_SvSoloServer);
+			vArgs.emplace_back(aCmd);
+			std::vector<const char *> vPtrs;
+			for(std::string &s : vArgs)
+				vPtrs.push_back(s.c_str());
+			GameClient()->m_LocalServer.RunServer(vPtrs);
+		}
+	}
+
+	View.HSplitTop(8.0f, nullptr, &View);
+
+	// Settings
+	CUIRect Section;
+	View.HSplitTop(20.0f, &Section, &View);
+	Ui()->DoLabel(&Section, BcLocalize("Server settings"), 16.0f, TEXTALIGN_ML);
+
+	// Server name
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit;
+		Row.VSplitMid(&Label, &Edit);
+		Ui()->DoLabel(&Label, BcLocalize("Server name"), 13.0f, TEXTALIGN_ML);
+		static CLineInput s_NameInput(g_Config.m_SvName, sizeof(g_Config.m_SvName));
+		Ui()->DoEditBox(&s_NameInput, &Edit, 13.0f);
+	}
+
+	// Map
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit, Button;
+		Row.VSplitLeft(Row.w * 0.35f, &Label, &Edit);
+		Edit.VSplitRight(80.0f, &Edit, &Button);
+		Ui()->DoLabel(&Label, BcLocalize("Map"), 13.0f, TEXTALIGN_ML);
+		static CLineInput s_MapInput(g_Config.m_SvMap, sizeof(g_Config.m_SvMap));
+		Ui()->DoEditBox(&s_MapInput, &Edit, 13.0f);
+		static CButtonContainer s_MapButton;
+		static std::vector<std::string> s_vMaps;
+		if(DoButton_Menu(&s_MapButton, BcLocalize("Pick"), 0, &Button))
+		{
+			s_vMaps.clear();
+			Storage()->ListDirectory(IStorage::TYPE_ALL, "maps", [](const char *pName, int IsDir, int StorageType, void *pUser) -> int {
+				if(IsDir)
+					return 0;
+				if(!str_endswith(pName, ".map"))
+					return 0;
+				auto *pMaps = static_cast<std::vector<std::string> *>(pUser);
+				std::string Name(pName);
+				Name.resize(Name.size() - 4);
+				pMaps->push_back(Name);
+				return 0;
+			}, &s_vMaps);
+			if(!s_vMaps.empty())
+			{
+				auto It = std::find(s_vMaps.begin(), s_vMaps.end(), std::string(g_Config.m_SvMap));
+				size_t Index = (It == s_vMaps.end()) ? 0 : (It - s_vMaps.begin() + 1) % s_vMaps.size();
+				str_copy(g_Config.m_SvMap, s_vMaps[Index].c_str());
+			}
+		}
+	}
+
+	// Join password
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit;
+		Row.VSplitMid(&Label, &Edit);
+		Ui()->DoLabel(&Label, BcLocalize("Join password"), 13.0f, TEXTALIGN_ML);
+		static CLineInput s_PasswordInput(g_Config.m_Password, sizeof(g_Config.m_Password));
+		s_PasswordInput.SetHidden(true);
+		Ui()->DoEditBox(&s_PasswordInput, &Edit, 13.0f);
+	}
+
+	// Rcon password
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit;
+		Row.VSplitMid(&Label, &Edit);
+		Ui()->DoLabel(&Label, BcLocalize("Rcon password"), 13.0f, TEXTALIGN_ML);
+		static CLineInput s_RconInput(g_Config.m_SvRconPassword, sizeof(g_Config.m_SvRconPassword));
+		Ui()->DoEditBox(&s_RconInput, &Edit, 13.0f);
+	}
+
+	// Max players
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit;
+		Row.VSplitMid(&Label, &Edit);
+		Ui()->DoLabel(&Label, BcLocalize("Max players"), 13.0f, TEXTALIGN_ML);
+		static int s_MaxPlayers = g_Config.m_SvMaxClients;
+		s_MaxPlayers = g_Config.m_SvMaxClients;
+		DoSliderWithScaledValue(&g_Config.m_SvMaxClients, &g_Config.m_SvMaxClients, &Edit, "", 1, SERVER_MAX_CLIENTS, 1, nullptr);
+	}
+
+	// Port
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit;
+		Row.VSplitMid(&Label, &Edit);
+		Ui()->DoLabel(&Label, BcLocalize("Port (0 = auto)"), 13.0f, TEXTALIGN_ML);
+		static char s_aPortBuf[16];
+		str_format(s_aPortBuf, sizeof(s_aPortBuf), "%d", g_Config.m_SvPort);
+		static CLineInput s_PortInput2(s_aPortBuf, sizeof(s_aPortBuf));
+		// keep in sync
+		g_Config.m_SvPort = str_toint(s_aPortBuf);
+		Ui()->DoEditBox(&s_PortInput2, &Edit, 13.0f);
+		g_Config.m_SvPort = str_toint(s_aPortBuf);
+	}
+
+	// Registration
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		static int s_Register = 0;
+		s_Register = str_comp(g_Config.m_SvRegister, "0") != 0;
+		CUIRect Label;
+		Row.VSplitMid(&Label, &Row);
+		Ui()->DoLabel(&Label, BcLocalize("Register on master server"), 13.0f, TEXTALIGN_ML);
+		if(DoButton_CheckBox(&s_Register, "", s_Register, &Row))
+		{
+			s_Register ^= 1;
+			str_copy(g_Config.m_SvRegister, s_Register ? "1" : "0");
+		}
+	}
+
+	// Game settings
+	View.HSplitTop(8.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Section, &View);
+	Ui()->DoLabel(&Section, BcLocalize("Game settings"), 16.0f, TEXTALIGN_ML);
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	if(DoButton_CheckBox(&g_Config.m_SvTeam, BcLocalize("Teams enabled"), g_Config.m_SvTeam != 0, &Row))
+		g_Config.m_SvTeam = g_Config.m_SvTeam ? 0 : 1;
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	if(DoButton_CheckBox(&g_Config.m_SvHit, BcLocalize("Weapons hit"), g_Config.m_SvHit != 0, &Row))
+		g_Config.m_SvHit ^= 1;
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	if(DoButton_CheckBox(&g_Config.m_SvDeepfly, BcLocalize("Deep fly"), g_Config.m_SvDeepfly != 0, &Row))
+		g_Config.m_SvDeepfly ^= 1;
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	if(DoButton_CheckBox(&g_Config.m_SvPauseable, BcLocalize("Pauseable"), g_Config.m_SvPauseable != 0, &Row))
+		g_Config.m_SvPauseable ^= 1;
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	if(DoButton_CheckBox(&g_Config.m_SvSoloServer, BcLocalize("Solo server"), g_Config.m_SvSoloServer != 0, &Row))
+		g_Config.m_SvSoloServer ^= 1;
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit;
+		Row.VSplitMid(&Label, &Edit);
+		Ui()->DoLabel(&Label, BcLocalize("Freeze delay"), 13.0f, TEXTALIGN_ML);
+		static char s_aFreezeBuf[16];
+		str_format(s_aFreezeBuf, sizeof(s_aFreezeBuf), "%d", g_Config.m_SvFreezeDelay);
+		static CLineInput s_FreezeInput(s_aFreezeBuf, sizeof(s_aFreezeBuf));
+		Ui()->DoEditBox(&s_FreezeInput, &Edit, 13.0f);
+		g_Config.m_SvFreezeDelay = str_toint(s_aFreezeBuf);
+	}
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	{
+		CUIRect Label, Edit;
+		Row.VSplitMid(&Label, &Edit);
+		Ui()->DoLabel(&Label, BcLocalize("Warmup (s)"), 13.0f, TEXTALIGN_ML);
+		static char s_aWarmupBuf[16];
+		str_format(s_aWarmupBuf, sizeof(s_aWarmupBuf), "%d", g_Config.m_SvWarmup);
+		static CLineInput s_WarmupInput(s_aWarmupBuf, sizeof(s_aWarmupBuf));
+		Ui()->DoEditBox(&s_WarmupInput, &Edit, 13.0f);
+		g_Config.m_SvWarmup = str_toint(s_aWarmupBuf);
+	}
+
+	View.HSplitTop(4.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Row, &View);
+	if(DoButton_CheckBox(&g_Config.m_SvTournamentMode, BcLocalize("Tournament mode"), g_Config.m_SvTournamentMode != 0, &Row))
+		g_Config.m_SvTournamentMode ^= 1;
+
+	// Log
+	View.HSplitTop(8.0f, nullptr, &View);
+	View.HSplitTop(20.0f, &Section, &View);
+	Ui()->DoLabel(&Section, BcLocalize("Server log"), 16.0f, TEXTALIGN_ML);
+	View.HSplitTop(4.0f, nullptr, &View);
+	CUIRect LogView = View;
+	LogView.h = std::min(LogView.h, 180.0f);
+	char *pLog = Storage()->ReadFileStr("autoexec_server.log", IStorage::TYPE_SAVE);
+	if(pLog)
+	{
+		static char s_aLog[16384];
+		str_copy(s_aLog, pLog, sizeof(s_aLog));
+		// show last lines
+		CUIRect LogRect = LogView;
+		LogRect.Draw(ColorRGBA(0,0,0,0.3f), IGraphics::CORNER_ALL, 4.0f);
+		LogRect.Margin(4.0f, &LogRect);
+		Ui()->DoLabel(&LogRect, s_aLog, 10.0f, TEXTALIGN_TL);
+		free(pLog);
+	}
+	else
+	{
+		Ui()->DoLabel(&LogView, BcLocalize("No log available"), 12.0f, TEXTALIGN_ML);
+	}
+}

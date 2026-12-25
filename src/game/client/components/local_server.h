@@ -23,6 +23,8 @@ public:
 	// bestclient
 	void KillServer();
 	bool IsServerRunning();
+	int Port() const { return m_Port; }
+	std::chrono::nanoseconds StartTime() const { return m_StartTime; }
 	bool IsStarting() const { return m_WaitingForPort; }
 	void Update();
 	void RconAuthIfPossible();

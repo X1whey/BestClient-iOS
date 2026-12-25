@@ -768,6 +768,7 @@ public:
 	// bestclient
 	void ReturnToTraining();
 	void RenderTraining(CUIRect MainView);
+	void RenderSettingsLocalServer(CUIRect MainView);
 	// bestclient
 
 	void OnInterfacesInit(CGameClient *pClient) override;
@@ -839,6 +840,7 @@ public:
 		SETTINGS_CREDITS,
 		// bestclient
 		SETTINGS_TRAINING,
+		SETTINGS_LOCAL_SERVER, // bestclient
 		// bestclient
 		SETTINGS_LENGTH,
 	};

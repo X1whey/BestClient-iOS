@@ -209,5 +209,10 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 		s_pEmbeddedServer = nullptr;
 	}
 
+	if(!Training)
+	{
+		g_Config = SavedConfig;
+	}
+
 	return Ret;
 }

@@ -61,6 +61,7 @@ namespace BestClientUiTheme
 		SETTINGS_NAV_LEAF_BC_OTHERS,
 		SETTINGS_NAV_LEAF_BC_CONFIGS,
 		SETTINGS_NAV_LEAF_BC_TRAINING,
+		SETTINGS_NAV_LEAF_BC_LOCAL_SERVER,
 		SETTINGS_NAV_LEAF_BC_INFO,
 	};
 
@@ -170,6 +171,9 @@ namespace BestClientUiTheme
 		case SETTINGS_NAV_LEAF_BC_TRAINING:
 			Target.m_SettingsPage = CMenus::SETTINGS_TRAINING;
 			break;
+		case SETTINGS_NAV_LEAF_BC_LOCAL_SERVER:
+			Target.m_SettingsPage = CMenus::SETTINGS_LOCAL_SERVER;
+			break;
 		case SETTINGS_NAV_LEAF_BC_INFO:
 			Target.m_SettingsPage = CMenus::SETTINGS_BESTCLIENT;
 			Target.m_BestClientTab = BC_TAB_INFO;
@@ -233,6 +237,7 @@ namespace BestClientUiTheme
 			default: return SETTINGS_NAV_LEAF_TC_SETTINGS;
 			}
 		case CMenus::SETTINGS_TRAINING: return SETTINGS_NAV_LEAF_BC_TRAINING;
+		case CMenus::SETTINGS_LOCAL_SERVER: return SETTINGS_NAV_LEAF_BC_LOCAL_SERVER;
 		case CMenus::SETTINGS_BESTCLIENT:
 			switch(BestClientTab)
 			{
@@ -405,6 +410,7 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 		case SETTINGS_NAV_LEAF_BC_OTHERS: return BcLocalize("Others");
 		case SETTINGS_NAV_LEAF_BC_CONFIGS: return BcLocalize("Configs");
 		case SETTINGS_NAV_LEAF_BC_TRAINING: return BcLocalize("Training");
+		case SETTINGS_NAV_LEAF_BC_LOCAL_SERVER: return BcLocalize("Local server");
 		case SETTINGS_NAV_LEAF_BC_INFO: return BcLocalize("Info");
 		default: return "";
 		}
@@ -593,6 +599,11 @@ void CMenus::RenderSettingsPage(CUIRect MainView)
 	{
 		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_RESERVED0);
 		RenderTraining(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_LOCAL_SERVER)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_RESERVED0);
+		RenderSettingsLocalServer(MainView);
 	}
 	else if(g_Config.m_UiSettingsPage == SETTINGS_CREDITS)
 	{

@@ -62,13 +62,17 @@ void CLocalServer::OnServerStarted()
 
 bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 {
+	m_Training = false;
 	Reset();
 
 	char aPortFile[IO_MAX_PATH_LENGTH];
 	char aPortFileCommand[IO_MAX_PATH_LENGTH + 16];
 	str_format(aPortFileCommand, sizeof(aPortFileCommand), "sv_port_file %s", PortFile(aPortFile, sizeof(aPortFile)));
 
-	secure_random_password(m_aRconPassword, sizeof(m_aRconPassword), 16);
+	if(g_Config.m_SvRconPassword[0] != '\0')
+		str_copy(m_aRconPassword, g_Config.m_SvRconPassword);
+	else
+		secure_random_password(m_aRconPassword, sizeof(m_aRconPassword), 16);
 	char aAuthCommand[64 + sizeof(m_aRconPassword)];
 	str_format(aAuthCommand, sizeof(aAuthCommand), "auth_add %s admin %s", DEFAULT_SAVED_RCON_USER, m_aRconPassword);
 
@@ -76,7 +80,28 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	vpArgumentsWithAuth.push_back(aPortFileCommand);
 	vpArgumentsWithAuth.push_back(aAuthCommand);
 	// bestclient
+#if defined(CONF_PLATFORM_IOS)
+	std::vector<std::string> vArguments;
+	vArguments.emplace_back("BestClient");
+	for(const char *pArgument : vpArgumentsWithAuth)
+	{
+		vArguments.emplace_back(pArgument != nullptr ? pArgument : "");
+	}
+	m_ServerRunning.store(true);
+	m_ServerThread = std::thread([this, vArguments]() mutable {
+		std::vector<const char *> vpThreadArguments;
+		for(std::string &Argument : vArguments)
+		{
+			vpThreadArguments.push_back(Argument.c_str());
+		}
+		IosRunEmbeddedServer((int)vpThreadArguments.size(), vpThreadArguments.data());
+		m_ServerRunning.store(false);
+	});
+	OnServerStarted();
+	return true;
+#else
 	return Launch(vpArgumentsWithAuth);
+#endif
 }
 
 bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
