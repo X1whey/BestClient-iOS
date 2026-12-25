@@ -324,6 +324,13 @@ void CUi::UpdateGestures(bool ProcessInput)
 	m_TouchScrollDelta = 0.0f;
 	m_TouchFlingVelocity = 0.0f;
 
+	// bestclient
+	if(m_SuppressTouchUntilRelease)
+	{
+		ResetGestures();
+		return;
+	}
+	// bestclient
 	if(!ProcessInput || (!m_SwipeBackAllowed && !g_Config.m_ClTouchScroll))
 	{
 		m_Gestures.Reset();
@@ -426,6 +433,23 @@ void CUi::UpdateTouchState(CTouchState &State) const
 {
 	const std::vector<IInput::CTouchFingerState> &vTouchFingerStates = Input()->TouchFingerStates();
 
+	// bestclient
+	if(m_SuppressTouchUntilRelease)
+	{
+		if(vTouchFingerStates.empty())
+		{
+			m_SuppressTouchUntilRelease = false;
+		}
+		else
+		{
+			State.m_AnyPressed = false;
+			State.m_PrimaryPressed = false;
+			State.m_SecondaryPressed = false;
+			State.m_SecondaryPressedNext = false;
+			return;
+		}
+	}
+	// bestclient
 	// Updated touch position as long as any finger is beinged pressed.
 	const bool WasAnyPressed = State.m_AnyPressed;
 	State.m_AnyPressed = !vTouchFingerStates.empty();
@@ -2256,6 +2280,24 @@ void CUi::ResetGestures()
 	m_TouchScrollDelta = 0.0f;
 	m_TouchFlingVelocity = 0.0f;
 }
+
+// bestclient
+void CUi::SuppressTouchUntilRelease()
+{
+	m_SuppressTouchUntilRelease = true;
+	m_TouchState.m_AnyPressed = false;
+	m_TouchState.m_PrimaryPressed = false;
+	m_TouchState.m_SecondaryPressed = false;
+	m_TouchState.m_SecondaryPressedNext = false;
+	m_TouchState.m_SecondaryActivationDelta = vec2(0.0f, 0.0f);
+	ResetGestures();
+	m_pHotItem = nullptr;
+	m_pBecomingHotItem = nullptr;
+	SetActiveItem(nullptr);
+	m_ActiveButtonLogicButton = -1;
+	m_ActiveDraggableButtonLogicButton = -1;
+}
+// bestclient
 
 void CUi::RenderBackButton()
 {

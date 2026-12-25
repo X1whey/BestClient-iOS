@@ -456,6 +456,9 @@ private:
 	unsigned m_MouseButtons = 0;
 	unsigned m_LastMouseButtons = 0;
 	CTouchState m_TouchState;
+	// bestclient
+	mutable bool m_SuppressTouchUntilRelease = false;
+	// bestclient
 	bool m_MouseSlow = false;
 	bool m_MouseLock = false;
 	const void *m_pMouseLockId = nullptr;
@@ -663,6 +666,11 @@ public:
 	bool MouseHovered(const CUIRect *pRect) const { return MouseInside(pRect) && MouseInsideClip(); }
 	void ConvertMouseMove(float *pX, float *pY, IInput::ECursorType CursorType) const;
 	void UpdateTouchState(CTouchState &State) const;
+	// bestclient
+	// Ignore the current touch gesture until all fingers are released, so opening an
+	// overlay with a held touch does not click through to the overlay underneath it.
+	void SuppressTouchUntilRelease();
+	// bestclient
 	void SetMouseSlow(bool MouseSlow) { m_MouseSlow = MouseSlow; }
 
 	bool ConsumeHotkey(EHotkey Hotkey);
