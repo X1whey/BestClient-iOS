@@ -3887,6 +3887,8 @@ if(SERVER)
       ${DEPS}
       ${SERVER_SRC}
   )
+  # Avoid duplicate global symbol with client data on iOS (client_data vs server_data).
+  target_compile_definitions(game-server-without-main PRIVATE g_pData=g_pServerData)
   # tidy-alphabetical-start
   add_dependencies(game-server-without-main generate_content_types)
   add_dependencies(game-server-without-main generate_protocol)
