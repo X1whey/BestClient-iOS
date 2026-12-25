@@ -4264,8 +4264,18 @@ void CMusicPlayer::OnUpdate()
 {
 #if defined(CONF_PLATFORM_IOS)
 	// iOS does not let third-party apps read the system Now Playing session.
-	// The desktop music player therefore stays disabled on iPhone.
-	g_Config.m_BcMusicPlayer = 0;
+	// The desktop music player therefore stays disabled on iPhone. Reset the flag
+	// once and explain it, instead of silently overwriting it every frame.
+	if(g_Config.m_BcMusicPlayer != 0)
+	{
+		g_Config.m_BcMusicPlayer = 0;
+		static bool s_Notified = false;
+		if(!s_Notified)
+		{
+			s_Notified = true;
+			GameClient()->m_Chat.Echo(Localize("The music player is not available on iOS"));
+		}
+	}
 #endif
 	EnsureImpl();
 	if(g_Config.m_BcMusicPlayer == 0)

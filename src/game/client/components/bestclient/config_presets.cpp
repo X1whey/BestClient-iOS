@@ -148,7 +148,9 @@ bool CBcConfigPresets::Exists(const char *pName) const
 {
 	for(const CBcConfigPreset &Preset : m_vPresets)
 	{
-		if(str_comp(Preset.m_aName, pName) == 0)
+		// Compare without case: iOS uses a case-insensitive file system, so "MyCfg" and
+		// "mycfg" are the same file and a second preset would silently overwrite the first.
+		if(str_comp_nocase(Preset.m_aName, pName) == 0)
 			return true;
 	}
 	return false;

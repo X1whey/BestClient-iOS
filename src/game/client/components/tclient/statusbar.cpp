@@ -334,9 +334,10 @@ void CStatusBar::OnRender()
 	UsedWidth += m_Margin * (ItemCount + 1);
 	AvailableWidth -= UsedWidth;
 	// AvailableWidth can be negative so might as well not make it even worse
-	float SpaceWidth = std::max((AvailableWidth) / (float)SpaceCount, 0.0f);
+	float SpaceWidth = SpaceCount > 0 ? std::max(AvailableWidth / (float)SpaceCount, 0.0f) : 0.0f;
 
-	float SpaceBetweenItems = std::max(AvailableWidth / (float)(ItemCount - 1), 0.0f);
+	// Guard the division: a layout with a single item used to divide by zero here.
+	float SpaceBetweenItems = ItemCount > 1 ? std::max(AvailableWidth / (float)(ItemCount - 1), 0.0f) : 0.0f;
 	if(SpaceCount > 0)
 		SpaceBetweenItems = 0;
 

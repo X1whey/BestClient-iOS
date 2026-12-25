@@ -153,7 +153,7 @@ void CTClient::OnMessage(int MsgType, void *pRawMsg)
 		CNetMsg_Sv_Chat *pMsg = (CNetMsg_Sv_Chat *)pRawMsg;
 		int ClientId = pMsg->m_ClientId;
 
-		if(ClientId < 0 || ClientId > MAX_CLIENTS)
+		if(ClientId < 0 || ClientId >= MAX_CLIENTS)
 			return;
 		int LocalId = GameClient()->m_Snap.m_LocalClientId;
 		if(ClientId == LocalId)
@@ -341,7 +341,7 @@ void CTClient::SpecId(int ClientId)
 		return;
 	}
 
-	if(ClientId < 0 || ClientId > (int)std::size(GameClient()->m_aClients))
+	if(ClientId < 0 || ClientId >= (int)std::size(GameClient()->m_aClients))
 		return;
 	const auto &Player = GameClient()->m_aClients[ClientId];
 	if(!Player.m_Active)
@@ -476,6 +476,8 @@ void CTClient::RandomSkin(void *pUserData)
 {
 	CTClient *pThis = static_cast<CTClient *>(pUserData);
 	const auto &Skins = pThis->GameClient()->m_Skins.SkinList().Skins();
+	if(Skins.empty())
+		return;
 	str_copy(g_Config.m_ClPlayerSkin, Skins[std::rand() % (int)Skins.size()].SkinContainer()->Name());
 }
 
@@ -484,6 +486,8 @@ void CTClient::RandomFlag(void *pUserData)
 	CTClient *pThis = static_cast<CTClient *>(pUserData);
 	// get the flag count
 	int FlagCount = pThis->GameClient()->m_CountryFlags.Num();
+	if(FlagCount <= 0)
+		return;
 
 	// get a random flag number
 	int FlagNumber = std::rand() % FlagCount;

@@ -685,6 +685,7 @@ void CMenus::RenderSettingsTClientSettings(CUIRect MainView)
 	}
 	else
 		Column.HSplitTop(LineSize * 2, nullptr, &Column);
+
 	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcUnpredOthersInFreeze, TCLocalize("Dont predict other players if you are frozen"), &g_Config.m_TcUnpredOthersInFreeze, &Column, LineSize);
 	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcPredMarginInFreeze, TCLocalize("Adjust your prediction margin while frozen"), &g_Config.m_TcPredMarginInFreeze, &Column, LineSize);
 	Column.HSplitTop(LineSize, &Button, &Column);

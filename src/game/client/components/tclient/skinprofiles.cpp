@@ -112,7 +112,8 @@ void CSkinProfiles::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUs
 {
 	CSkinProfiles *pThis = (CSkinProfiles *)pUserData;
 	// bestclient
-	char aBuf[1024];
+	// Nine asset paths plus name, clan and skin: 1024 bytes could truncate long paths.
+	char aBuf[8192];
 	// bestclient
 	char aBufTemp[128];
 	char aEscapeBuf[256];

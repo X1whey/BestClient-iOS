@@ -90,7 +90,16 @@ namespace
 	{
 		constexpr float ButtonWidth = 66.0f;
 		constexpr float ButtonHeight = 16.0f;
-		return {(Width - ButtonWidth) * 0.5f, Height - ButtonHeight - 8.0f, ButtonWidth, ButtonHeight};
+		// Shifted left so the Done button fits next to it.
+		return {(Width - ButtonWidth) * 0.5f - 32.0f, Height - ButtonHeight - 8.0f, ButtonWidth, ButtonHeight};
+	}
+
+	// Leaves the HUD editor without a keyboard, which an iPhone does not have.
+	CUIRect DoneButtonRect(float Width, float Height)
+	{
+		constexpr float ButtonWidth = 56.0f;
+		const CUIRect Reset = ResetAllRect(Width, Height);
+		return {Reset.x + Reset.w + 8.0f, Reset.y, ButtonWidth, Reset.h};
 	}
 
 	bool PointInRect(vec2 Point, const CUIRect &Rect)
@@ -212,6 +221,10 @@ bool CHudEditor::OnInput(const IInput::CEvent &Event)
 		Deactivate();
 		return true;
 	}
+	// Do not swallow keys while the game menu is open, otherwise its hotkeys and
+	// the back gesture stop working behind the overlay.
+	if(GameClient()->m_Menus.IsActive())
+		return false;
 	return true;
 }
 
@@ -1068,6 +1081,16 @@ void CHudEditor::RenderOverlay(vec2 MousePos)
 	Graphics()->DrawRect(ResetRect.x, ResetRect.y, ResetRect.w, ResetRect.h, ResetColor, IGraphics::CORNER_ALL, 4.0f);
 	Ui()->DoLabel(&ResetRect, BcLocalize("Reset All"), 6.5f, TEXTALIGN_MC);
 
+	const CUIRect DoneRect = DoneButtonRect(HudWidth(), HudHeight());
+	const bool DoneHovered = PointInRect(MousePos, DoneRect);
+	const ColorRGBA DoneColor = DoneHovered ? ColorRGBA(0.42f, 0.86f, 0.52f, 0.80f) : ColorRGBA(0.42f, 0.86f, 0.52f, 0.40f);
+	Graphics()->DrawRect(DoneRect.x, DoneRect.y, DoneRect.w, DoneRect.h, DoneColor, IGraphics::CORNER_ALL, 4.0f);
+	Ui()->DoLabel(&DoneRect, BcLocalize("Done"), 6.5f, TEXTALIGN_MC);
+#if defined(CONF_PLATFORM_IOS)
+	CUIRect HintRect{0.0f, DoneRect.y - 12.0f, Width, 10.0f};
+	Ui()->DoLabel(&HintRect, BcLocalize("Hold a module to open its settings"), 6.0f, TEXTALIGN_MC);
+#endif
+
 	Ui()->MapScreen();
 	Ui()->RenderPopupMenus();
 	if(m_PopupClosing)
@@ -1116,6 +1139,18 @@ void CHudEditor::OnRender()
 
 	const CUIRect ResetRect = ResetAllRect(HudWidth(), HudHeight());
 	const bool ResetHovered = PointInRect(MousePos, ResetRect);
+	const CUIRect DoneRect = DoneButtonRect(HudWidth(), HudHeight());
+	const bool DoneHovered = PointInRect(MousePos, DoneRect);
+
+	if(LeftClicked && DoneHovered)
+	{
+		// Leave the HUD editor from the screen, so iPhone players are not trapped here.
+		Ui()->ClosePopupMenus();
+		Deactivate();
+		Ui()->FinishCheck();
+		Ui()->ClearHotkeys();
+		return;
+	}
 
 	if(RightClicked && !ResetHovered && m_HoveredModule != HudLayout::MODULE_COUNT && IsEditableModule(m_HoveredModule))
 	{

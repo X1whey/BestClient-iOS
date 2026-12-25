@@ -27,7 +27,7 @@ namespace BestClientChatMessageActions
 		bool m_ReplyEnabled = false;
 	};
 
-	SLayout BuildLayout(vec2 AnchorPos, float FontSize, bool ReplyEnabled);
+	SLayout BuildLayout(vec2 AnchorPos, float FontSize, bool ReplyEnabled, float ScreenWidth);
 	void Render(ITextRender *pTextRender, const SLayout &Layout, vec2 MousePos, float Alpha);
 	EAction HitTest(const SLayout &Layout, vec2 MousePos);
 	bool PanelContains(const SLayout &Layout, vec2 MousePos);

@@ -382,6 +382,20 @@ void CChatScroll::UpdateScrollbar(CChat &Chat, float X, float Y, float Width, fl
 			TouchScrolling = true;
 		}
 	}
+	else if(vTouchFingers.size() == 1 && g_Config.m_ClTouchScroll)
+	{
+		// One finger scrolls when the drag starts on the wide touch strip at the right
+		// edge of the chat, so normal taps and the action menu keep working.
+		const vec2 ChatSize(Height * pClient->Graphics()->ScreenAspect(), Height);
+		const vec2 FingerPos = vTouchFingers[0].m_Position * ChatSize;
+		const bool OnStrip = FingerPos.x >= X + Width - 24.0f && FingerPos.x <= X + Width + 8.0f &&
+				     FingerPos.y >= HeightLimit && FingerPos.y <= Y;
+		if(OnStrip && vTouchFingers[0].m_Delta.y != 0.0f)
+		{
+			TouchOffset = std::clamp(Chat.m_BacklogScrollOffset + vTouchFingers[0].m_Delta.y * 300.0f, 0.0f, MaxScroll);
+			TouchScrolling = true;
+		}
+	}
 
 	BestClientScrollBar::SDragState ScrollState;
 	ScrollState.m_Dragging = Chat.m_ScrollbarDragging;
@@ -393,7 +407,11 @@ void CChatScroll::UpdateScrollbar(CChat &Chat, float X, float Y, float Width, fl
 	if(NewOffset != PrevOffset || ScrollState.m_Dragging)
 		Chat.m_BacklogScrollOffsetChange = 0.0f;
 	if(NewOffset != PrevOffset)
+	{
 		Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineClientId = -1;
+		Chat.m_ActionLineText.clear();
+	}
 	Chat.m_BacklogScrollOffset = NewOffset;
 	Chat.m_ScrollbarDragging = ScrollState.m_Dragging;
 	Chat.m_ScrollbarDragOffset = ScrollState.m_DragOffset;
@@ -422,8 +440,8 @@ CChatScroll::SActionFrame CChatScroll::BeginActions(CChat &Chat)
 	Frame.m_RightClicked = !Chat.m_ScrollbarDragging && pClient->Ui()->MouseButtonClicked(1);
 	if(Chat.m_Mode != CChat::MODE_NONE && Chat.m_ActionLineIndex >= 0)
 	{
-		const CChat::CLine &ActionLine = Chat.m_aLines[Chat.m_ActionLineIndex];
-		Frame.m_Layout = BestClientChatMessageActions::BuildLayout(Chat.m_ActionMenuPos, Chat.FontSize(), ActionLine.m_ClientId >= 0);
+		Frame.m_Layout = BestClientChatMessageActions::BuildLayout(Chat.m_ActionMenuPos, Chat.FontSize(), Chat.m_ActionLineClientId >= 0,
+			Chat.BcGameClient()->Ui()->Screen()->w);
 		Frame.m_LayoutValid = true;
 	}
 	Frame.m_MouseOverMenu = Frame.m_LayoutValid && BestClientChatMessageActions::PanelContains(Frame.m_Layout, Frame.m_MousePos);
@@ -470,16 +488,26 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 		if(Frame.m_HotLineIndex >= 0)
 		{
 			if(Chat.m_ActionLineIndex == Frame.m_HotLineIndex)
+			{
 				Chat.m_ActionLineIndex = -1;
+				Chat.m_ActionLineClientId = -1;
+				Chat.m_ActionLineText.clear();
+			}
 			else
 			{
 				Chat.m_ActionLineIndex = Frame.m_HotLineIndex;
+				// Capture the target once: the ring buffer index becomes stale as soon as
+				// a new message arrives, but the client id and the text stay correct.
+				Chat.m_ActionLineClientId = Chat.m_aLines[Frame.m_HotLineIndex].m_ClientId;
+				Chat.m_ActionLineText = BuildPlainTextLine(Chat, Frame.m_HotLineIndex);
 				Chat.m_ActionMenuPos = Frame.m_MousePos;
 			}
 		}
 		else if(!(Frame.m_LayoutValid && BestClientChatMessageActions::PanelContains(Frame.m_Layout, Frame.m_MousePos)))
 		{
 			Chat.m_ActionLineIndex = -1;
+			Chat.m_ActionLineClientId = -1;
+			Chat.m_ActionLineText.clear();
 		}
 	}
 	else if(Frame.m_LeftClicked && Frame.m_LayoutValid)
@@ -487,17 +515,18 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 		const auto Action = BestClientChatMessageActions::HitTest(Frame.m_Layout, Frame.m_MousePos);
 		if(Action == BestClientChatMessageActions::EAction::Copy && Chat.m_ActionLineIndex >= 0)
 		{
-			const std::string PlainText = BuildPlainTextLine(Chat, Chat.m_ActionLineIndex);
-			pClient->Input()->SetClipboardText(PlainText.c_str());
+			pClient->Input()->SetClipboardText(Chat.m_ActionLineText.c_str());
 			Chat.m_ActionLineIndex = -1;
+			Chat.m_ActionLineClientId = -1;
+			Chat.m_ActionLineText.clear();
 		}
 		else if(Action == BestClientChatMessageActions::EAction::Reply && Chat.m_ActionLineIndex >= 0)
 		{
-			const CChat::CLine &Line = Chat.m_aLines[Chat.m_ActionLineIndex];
-			if(Line.m_ClientId >= 0 && Line.m_ClientId < MAX_CLIENTS)
+			const int ReplyClientId = Chat.m_ActionLineClientId;
+			if(ReplyClientId >= 0 && ReplyClientId < MAX_CLIENTS)
 			{
 				char aPrefix[MAX_NAME_LENGTH + 2];
-				str_format(aPrefix, sizeof(aPrefix), "%s: ", pClient->m_aClients[Line.m_ClientId].m_aName);
+				str_format(aPrefix, sizeof(aPrefix), "%s: ", pClient->m_aClients[ReplyClientId].m_aName);
 				const size_t PrefixLength = str_length(aPrefix);
 				if(!str_startswith(Chat.m_Input.GetString(), aPrefix) && Chat.m_Input.GetLength() + PrefixLength < Chat.m_Input.GetMaxSize())
 				{
@@ -507,10 +536,14 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 				}
 			}
 			Chat.m_ActionLineIndex = -1;
+			Chat.m_ActionLineClientId = -1;
+			Chat.m_ActionLineText.clear();
 		}
 		else if(!BestClientChatMessageActions::PanelContains(Frame.m_Layout, Frame.m_MousePos))
 		{
 			Chat.m_ActionLineIndex = -1;
+			Chat.m_ActionLineClientId = -1;
+			Chat.m_ActionLineText.clear();
 		}
 	}
 }

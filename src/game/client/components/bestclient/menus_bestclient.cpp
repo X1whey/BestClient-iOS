@@ -1873,7 +1873,13 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 		auto *pContext = static_cast<SMenuMediaFileListContext *>(pUser);
 		const std::string Ext = MediaDecoder::ExtractExtensionLower(pName);
 		const bool SupportedImage = Ext == "png" || Ext == "jpg" || Ext == "jpeg" || Ext == "webp" || Ext == "bmp" || Ext == "avif" || Ext == "gif";
+		// Only list videos in builds that can decode them, so the list never offers a file
+		// that would fail with "Video backgrounds are unavailable in this build".
+#if defined(CONF_VIDEORECORDER)
 		const bool SupportedVideo = Ext == "mp4" || Ext == "webm" || Ext == "mov" || Ext == "m4v" || Ext == "mkv" || Ext == "avi";
+#else
+		const bool SupportedVideo = false;
+#endif
 		if(!SupportedImage && !SupportedVideo)
 			return 0;
 
@@ -1885,19 +1891,30 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 	Storage()->CreateFolder("BestClient", IStorage::TYPE_SAVE);
 	Storage()->CreateFolder("BestClient/backgrounds", IStorage::TYPE_SAVE);
 
+	// The list used to be rebuilt every frame, which caused disk I/O inside rendering.
+	// Rescan at most once per second so files copied in via the Files app still show up.
 	static std::vector<std::string> s_vMenuMediaFileLabels;
 	static std::vector<std::string> s_vMenuMediaFilePaths;
-	s_vMenuMediaFileLabels.clear();
-	s_vMenuMediaFilePaths.clear();
-	SMenuMediaFileListContext MenuMediaContext{&s_vMenuMediaFileLabels, &s_vMenuMediaFilePaths};
-	Storage()->ListDirectory(IStorage::TYPE_SAVE, "BestClient/backgrounds", MenuMediaFileListScan, &MenuMediaContext);
+	static std::vector<int> s_vMenuMediaSortedIndices;
+	static int64_t s_MenuMediaLastScan = 0;
+	const int64_t ScanNow = time_get();
+	if(s_MenuMediaLastScan == 0 || ScanNow - s_MenuMediaLastScan >= time_freq())
+	{
+		s_MenuMediaLastScan = ScanNow;
+		s_vMenuMediaFileLabels.clear();
+		s_vMenuMediaFilePaths.clear();
+		SMenuMediaFileListContext MenuMediaContext{&s_vMenuMediaFileLabels, &s_vMenuMediaFilePaths};
+		Storage()->ListDirectory(IStorage::TYPE_SAVE, "BestClient/backgrounds", MenuMediaFileListScan, &MenuMediaContext);
 
-	std::vector<int> vSortedIndices(s_vMenuMediaFileLabels.size());
-	for(size_t i = 0; i < vSortedIndices.size(); ++i)
-		vSortedIndices[i] = (int)i;
-	std::sort(vSortedIndices.begin(), vSortedIndices.end(), [&](int Left, int Right) {
-		return str_comp_nocase(s_vMenuMediaFileLabels[Left].c_str(), s_vMenuMediaFileLabels[Right].c_str()) < 0;
-	});
+		s_vMenuMediaSortedIndices.resize(s_vMenuMediaFileLabels.size());
+		for(size_t i = 0; i < s_vMenuMediaSortedIndices.size(); ++i)
+			s_vMenuMediaSortedIndices[i] = (int)i;
+		std::sort(s_vMenuMediaSortedIndices.begin(), s_vMenuMediaSortedIndices.end(), [&](int Left, int Right) {
+			return str_comp_nocase(s_vMenuMediaFileLabels[Left].c_str(), s_vMenuMediaFileLabels[Right].c_str()) < 0;
+		});
+	}
+
+	std::vector<int> vSortedIndices = s_vMenuMediaSortedIndices;
 
 	static std::vector<std::string> s_vMenuMediaDropDownLabels;
 	static std::vector<const char *> s_vMenuMediaDropDownLabelPtrs;
@@ -6436,11 +6453,16 @@ void CMenus::RenderTraining(CUIRect MainView)
 		}
 		else if(Dialog == D::SWITCH)
 		{
+#if !defined(CONF_PLATFORM_IOS)
 			if(Button(5, MainAction, BcLocalize("Play"), false, FontIcon::PLAY))
 			{
 				Dialog = D::CLOSED;
 				Hub.Start();
 			}
+#else
+			if(Button(5, MainAction, BcLocalize("Close")))
+				Dialog = D::CLOSED;
+#endif
 		}
 		else
 		{
@@ -7423,6 +7445,10 @@ void CMenus::RenderTraining(CUIRect MainView)
 		Text(Status, pDraftStatus, Font - 1, StatusColor, TEXTALIGN_MC);
 		if(Button(39, SaveButton, BcLocalize("Save"), false, FontIcon::FLOPPY_DISK, White, !pReason))
 			Save();
+#if defined(CONF_PLATFORM_IOS)
+		// The iOS build has no local server, so the play button is not offered.
+		Hint(Actions, BcLocalize("Play needs a desktop build"), Muted);
+#else
 		if(Button(40, Actions, BcLocalize("Play"), false, FontIcon::PLAY, White, !pReason))
 		{
 			if(Client()->State() == IClient::STATE_ONLINE && !Hub.Active())
@@ -7430,5 +7456,6 @@ void CMenus::RenderTraining(CUIRect MainView)
 			else
 				Hub.Start();
 		}
+#endif
 	}
 }

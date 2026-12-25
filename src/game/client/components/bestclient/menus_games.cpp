@@ -583,9 +583,16 @@ void CMenus::RenderSettingsBestClientFun(CUIRect MainView)
 		GameContent.HSplitTop(LINE_SIZE * 1.2f, &TopBarMines, &BoardArea);
 		BoardArea.HSplitTop(MARGIN_SMALL, nullptr, &BoardArea);
 
-		CUIRect Stats, BtnArea, RestartButton;
+		CUIRect Stats, BtnArea, RestartButton, FlagModeButton;
 		TopBarMines.VSplitLeft(280.0f, &Stats, &BtnArea);
 		BtnArea.VSplitRight(110.0f, &BtnArea, &RestartButton);
+		BtnArea.VSplitRight(6.0f, &BtnArea, nullptr);
+		BtnArea.VSplitRight(110.0f, &BtnArea, &FlagModeButton);
+		// Explicit flag mode for touch screens, where a right click is a long press.
+		static CButtonContainer s_MinesFlagModeButton;
+		static bool s_MinesFlagMode = false;
+		if(DoButton_Menu(&s_MinesFlagModeButton, s_MinesFlagMode ? BcLocalize("Flag mode: on") : BcLocalize("Flag mode: off"), 0, &FlagModeButton))
+			s_MinesFlagMode = !s_MinesFlagMode;
 
 		char aStats[128];
 		str_format(aStats, sizeof(aStats), "Bombs: %d   Flags: %d", s_Mines.m_Bombs, s_Mines.m_Flags);
@@ -616,12 +623,13 @@ void CMenus::RenderSettingsBestClientFun(CUIRect MainView)
 		if(!s_Mines.m_GameOver && !s_Mines.m_Won && HoverX >= 0 && HoverY >= 0)
 		{
 			const int HoverIdx = Idx(HoverX, HoverY);
-			if(Ui()->MouseButtonClicked(1) && !s_Mines.m_vRevealed[HoverIdx])
+			const bool FlagClick = Ui()->MouseButtonClicked(1) || (s_MinesFlagMode && Ui()->MouseButtonClicked(0));
+			if(FlagClick && !s_Mines.m_vRevealed[HoverIdx])
 			{
 				s_Mines.m_vFlagged[HoverIdx] = !s_Mines.m_vFlagged[HoverIdx];
 				s_Mines.m_Flags += s_Mines.m_vFlagged[HoverIdx] ? 1 : -1;
 			}
-			if(Ui()->MouseButtonClicked(0))
+			if(!s_MinesFlagMode && Ui()->MouseButtonClicked(0))
 			{
 				if(s_Mines.m_vRevealed[HoverIdx] && s_Mines.m_vBoard[HoverIdx] > 0)
 				{

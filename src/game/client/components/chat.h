@@ -22,6 +22,7 @@
 #include <algorithm> // bestclient
 #include <memory>
 #include <optional> // bestclient
+#include <string>
 #include <vector>
 
 class CTranslateResponse
@@ -102,6 +103,10 @@ class CChat : public CComponent
 	bool m_ScrollbarDragging = false;
 	float m_ScrollbarDragOffset = 0.0f;
 	int m_ActionLineIndex = -1;
+	// bestclient: stable reply target and text, captured when the menu opens, so new
+	// chat lines that shift the ring buffer cannot change the action target.
+	int m_ActionLineClientId = -1;
+	std::string m_ActionLineText;
 	vec2 m_ActionMenuPos = vec2(0.0f, 0.0f);
 	// bestclient
 

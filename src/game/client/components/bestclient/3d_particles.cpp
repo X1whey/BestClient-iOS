@@ -451,16 +451,15 @@ void C3DParticles::RenderParticles(float CullMinX, float CullMaxX, float CullMin
 	const vec3 GlowOffsetVec(-GLOW_OFFSET, -GLOW_OFFSET, 0.0f);
 	const vec2 CameraCenter = GameClient()->m_Camera.m_Center;
 
-	auto DrawCube = [&](const SParticle &Part, const vec3 &RenderPos, float RenderSize, float FinalAlpha) {
+	// The glow pass and the normal pass share the same rotation and size, so the rotated
+	// cube vertices are built once per particle. Both passes still get their own
+	// perspective projection, which keeps the exact same look as before.
+	auto DrawCube = [&](const SParticle &Part, const std::array<vec3, 8> &aRotated, const vec3 &RenderPos, float FinalAlpha) {
 		Graphics()->SetColor(ColorRGBA(Part.m_Color.r, Part.m_Color.g, Part.m_Color.b, Part.m_Color.a * FinalAlpha));
 
-		const SRotation Rot = MakeRotation(Part.m_Rot);
 		std::array<vec2, g_aCubeVertices.size()> aProjected;
 		for(size_t i = 0; i < g_aCubeVertices.size(); i++)
-		{
-			const vec3 Local = g_aCubeVertices[i] * RenderSize;
-			aProjected[i] = ProjectPoint(RotateVec3(Local, Rot) + RenderPos, CameraCenter);
-		}
+			aProjected[i] = ProjectPoint(aRotated[i] + RenderPos, CameraCenter);
 
 		std::array<IGraphics::CLineItem, g_aCubeEdges.size()> aLines;
 		for(size_t i = 0; i < g_aCubeEdges.size(); i++)
@@ -471,24 +470,13 @@ void C3DParticles::RenderParticles(float CullMinX, float CullMaxX, float CullMin
 		Graphics()->LinesDraw(aLines.data(), aLines.size());
 	};
 
-	auto DrawHeart = [&](const SParticle &Part, const vec3 &RenderPos, float RenderSize, float FinalAlpha) {
+	auto DrawHeart = [&](const SParticle &Part, const std::array<std::array<vec3, HEART_POINTS>, HEART_LAYERS> &aRotated, const vec3 &RenderPos, float FinalAlpha) {
 		Graphics()->SetColor(ColorRGBA(Part.m_Color.r, Part.m_Color.g, Part.m_Color.b, Part.m_Color.a * FinalAlpha));
 
-		const SRotation Rot = MakeRotation(Part.m_Rot);
-		const auto &Verts = HeartVertices();
-		const float Scale = RenderSize * HEART_SIZE_SCALE;
 		std::array<std::array<vec2, HEART_POINTS>, HEART_LAYERS> aProjected;
 		for(int L = 0; L < HEART_LAYERS; L++)
-		{
-			const float LayerT = L == 0 ? -1.0f : 1.0f;
-			const float Z = LayerT * (RenderSize * HEART_THICKNESS);
-			const float LayerScale = 1.0f - std::abs(LayerT) * 0.06f;
 			for(int i = 0; i < HEART_POINTS; i++)
-			{
-				const vec3 Local = vec3(Verts[i].x * Scale * LayerScale, Verts[i].y * Scale * LayerScale, Z);
-				aProjected[L][i] = ProjectPoint(RotateVec3(Local, Rot) + RenderPos, CameraCenter);
-			}
-		}
+				aProjected[L][i] = ProjectPoint(aRotated[L][i] + RenderPos, CameraCenter);
 
 		std::array<IGraphics::CLineItem, HEART_POINTS * 3> aLines;
 		size_t LineCount = 0;
@@ -505,27 +493,47 @@ void C3DParticles::RenderParticles(float CullMinX, float CullMaxX, float CullMin
 		Graphics()->LinesDraw(aLines.data(), LineCount);
 	};
 
-	auto DrawParticle = [&](const SParticle &Part, const vec3 &ExtraOffset, float AlphaMul) {
-		if(Part.m_Pos.x < CullMinX || Part.m_Pos.x > CullMaxX || Part.m_Pos.y < CullMinY || Part.m_Pos.y > CullMaxY)
-			return;
-
-		const float FinalAlpha = BaseAlpha * AlphaMul;
-		if(FinalAlpha <= 0.0f)
-			return;
-
-		const vec3 RenderPos = Part.m_Pos + ExtraOffset;
-		if(Part.m_Type == SHAPE_CUBE)
-			DrawCube(Part, RenderPos, Part.m_Size, FinalAlpha);
-		else
-			DrawHeart(Part, RenderPos, Part.m_Size, FinalAlpha);
-	};
-
 	Graphics()->LinesBegin();
 	for(const auto &Part : m_vParticles)
 	{
-		if(GlowEnabled)
-			DrawParticle(Part, GlowOffsetVec, GLOW_ALPHA);
-		DrawParticle(Part, vec3(0.0f, 0.0f, 0.0f), 1.0f);
+		if(Part.m_Pos.x < CullMinX || Part.m_Pos.x > CullMaxX || Part.m_Pos.y < CullMinY || Part.m_Pos.y > CullMaxY)
+			continue;
+		if(BaseAlpha <= 0.0f)
+			continue;
+
+		if(Part.m_Type == SHAPE_CUBE)
+		{
+			const SRotation Rot = MakeRotation(Part.m_Rot);
+			std::array<vec3, 8> aRotated;
+			for(size_t i = 0; i < g_aCubeVertices.size(); i++)
+				aRotated[i] = RotateVec3(g_aCubeVertices[i] * Part.m_Size, Rot);
+
+			if(GlowEnabled)
+				DrawCube(Part, aRotated, Part.m_Pos + GlowOffsetVec, BaseAlpha * GLOW_ALPHA);
+			DrawCube(Part, aRotated, Part.m_Pos, BaseAlpha);
+		}
+		else
+		{
+			const SRotation Rot = MakeRotation(Part.m_Rot);
+			const auto &Verts = HeartVertices();
+			const float Scale = Part.m_Size * HEART_SIZE_SCALE;
+			std::array<std::array<vec3, HEART_POINTS>, HEART_LAYERS> aRotated;
+			for(int L = 0; L < HEART_LAYERS; L++)
+			{
+				const float LayerT = L == 0 ? -1.0f : 1.0f;
+				const float Z = LayerT * (Part.m_Size * HEART_THICKNESS);
+				const float LayerScale = 1.0f - std::abs(LayerT) * 0.06f;
+				for(int i = 0; i < HEART_POINTS; i++)
+				{
+					const vec3 Local = vec3(Verts[i].x * Scale * LayerScale, Verts[i].y * Scale * LayerScale, Z);
+					aRotated[L][i] = RotateVec3(Local, Rot);
+				}
+			}
+
+			if(GlowEnabled)
+				DrawHeart(Part, aRotated, Part.m_Pos + GlowOffsetVec, BaseAlpha * GLOW_ALPHA);
+			DrawHeart(Part, aRotated, Part.m_Pos, BaseAlpha);
+		}
 	}
 	Graphics()->LinesEnd();
 }

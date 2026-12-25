@@ -352,6 +352,16 @@ void CShowPoints::ProcessInFlight()
 
 		m_aCache[ProviderIndex(Job.m_Provider)][Job.m_Name] = Entry;
 		m_vInFlight.erase(m_vInFlight.begin() + i);
+
+		// Drop expired cache entries, so the cache does not grow for the whole session.
+		auto &Cache = m_aCache[ProviderIndex(Job.m_Provider)];
+		for(auto It = Cache.begin(); It != Cache.end();)
+		{
+			if(!IsCacheFresh(It->second) && !IsQueuedOrInFlight(It->first))
+				It = Cache.erase(It);
+			else
+				++It;
+		}
 	}
 }
 

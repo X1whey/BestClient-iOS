@@ -76,7 +76,11 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 
 bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 {
-#if defined(CONF_PLATFORM_ANDROID)
+#if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS)
+	// iOS cannot spawn the server binary: the sandbox blocks exec and the iOS build
+	// is compiled without the server (-DSERVER=OFF). Report it instead of failing later.
+	(void)vpArguments;
+	Client()->AddWarning(SWarning(Localize("Training play is not available on iOS. You can still edit, export and share training maps.")));
 	return false;
 #else
 	m_Training = true;

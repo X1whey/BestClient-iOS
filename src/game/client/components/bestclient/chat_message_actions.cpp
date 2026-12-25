@@ -6,6 +6,8 @@
 #include <engine/graphics.h>
 #include <engine/textrender.h>
 
+#include <game/localization.h>
+
 #include <algorithm>
 
 namespace BestClientChatMessageActions
@@ -16,7 +18,7 @@ namespace BestClientChatMessageActions
 		return Pos.x >= Rect.x && Pos.x <= Rect.x + Rect.w && Pos.y >= Rect.y && Pos.y <= Rect.y + Rect.h;
 	}
 
-	SLayout BuildLayout(vec2 AnchorPos, float FontSize, bool ReplyEnabled)
+	SLayout BuildLayout(vec2 AnchorPos, float FontSize, bool ReplyEnabled, float ScreenWidth)
 	{
 		SLayout Layout;
 		Layout.m_ReplyEnabled = ReplyEnabled;
@@ -31,6 +33,8 @@ namespace BestClientChatMessageActions
 		Layout.m_Panel.h = PanelH;
 		Layout.m_Panel.x = AnchorPos.x;
 		Layout.m_Panel.y = AnchorPos.y;
+		// Keep the panel on screen, also when the message is near the right edge.
+		Layout.m_Panel.x = std::clamp(Layout.m_Panel.x, 0.0f, std::max(0.0f, ScreenWidth - PanelW));
 		if(Layout.m_Panel.y < 0.0f)
 			Layout.m_Panel.y = 0.0f;
 
@@ -67,8 +71,8 @@ namespace BestClientChatMessageActions
 		Inner.Draw(ColorRGBA(0.17f, 0.17f, 0.17f, 0.96f * Alpha), IGraphics::CORNER_ALL, std::max(1.0f, Rounding - 0.75f));
 
 		const float ItemFont = std::max(7.5f, Layout.m_Reply.h - 3.0f);
-		DrawMenuItem(pTextRender, Layout.m_Reply, "Reply", Layout.m_ReplyEnabled, Inside(Layout.m_Reply, MousePos), Alpha, ItemFont);
-		DrawMenuItem(pTextRender, Layout.m_Copy, "Copy", true, Inside(Layout.m_Copy, MousePos), Alpha, ItemFont);
+		DrawMenuItem(pTextRender, Layout.m_Reply, Localize("Reply"), Layout.m_ReplyEnabled, Inside(Layout.m_Reply, MousePos), Alpha, ItemFont);
+		DrawMenuItem(pTextRender, Layout.m_Copy, Localize("Copy"), true, Inside(Layout.m_Copy, MousePos), Alpha, ItemFont);
 	}
 
 	EAction HitTest(const SLayout &Layout, vec2 MousePos)

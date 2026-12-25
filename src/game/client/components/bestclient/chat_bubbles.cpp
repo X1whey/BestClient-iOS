@@ -171,7 +171,16 @@ void CChatBubbles::AddBubble(int ClientId, int Team, const char *pText)
 	CBcChatBubble Bubble(pText, Cursor, time_get(), Color);
 	TextRender()->CreateOrAppendTextContainer(Bubble.m_TextContainerIndex, &Cursor, pText);
 
-	m_aChatBubbles[ClientId].insert(m_aChatBubbles[ClientId].begin(), Bubble);
+	// Hard limit per player: a message flood must not grow memory without bound.
+	constexpr size_t MAX_BUBBLES_PER_CLIENT = 8;
+	auto &Bubbles = m_aChatBubbles[ClientId];
+	while(Bubbles.size() >= MAX_BUBBLES_PER_CLIENT)
+	{
+		if(Bubbles.back().m_TextContainerIndex.Valid())
+			TextRender()->DeleteTextContainer(Bubbles.back().m_TextContainerIndex);
+		Bubbles.pop_back();
+	}
+	Bubbles.insert(Bubbles.begin(), Bubble);
 	UpdateBubbleOffsets(ClientId);
 	Graphics()->MapScreen(ScreenRect);
 }

@@ -2,6 +2,8 @@
 #include "ui_animations.h"
 
 #include <base/str.h>
+
+#include <cmath>
 #include <base/time.h>
 
 #include <engine/graphics.h>
@@ -199,7 +201,19 @@ float CBcUiAnimations::ChatMessageYOffset(int64_t LineTime, int64_t Now) const
 	const float Dur = BCUiAnimations::MsToSeconds(g_Config.m_BcChatAnimationMs);
 	const float Age = (Now - LineTime) / (float)time_freq();
 	const float Progress = Dur > 0.0f ? std::clamp(Age / Dur, 0.0f, 1.0f) : 1.0f;
-	return 42.0f * (1.0f - BCUiAnimations::EaseOutCubic(Progress));
+	// m_BcChatAnimationType selects the motion: 1 subtle, 2 medium, 3 default, 4 slow start.
+	switch(std::clamp(g_Config.m_BcChatAnimationType, 1, 4))
+	{
+	case 1: return 16.0f * (1.0f - BCUiAnimations::EaseOutCubic(Progress));
+	case 2: return 30.0f * (1.0f - BCUiAnimations::EaseOutCubic(Progress));
+	case 4:
+	{
+		const float Eased = Progress < 0.5f ? 4.0f * Progress * Progress * Progress : 1.0f - std::pow(-2.0f * Progress + 2.0f, 3.0f) / 2.0f;
+		return 42.0f * (1.0f - Eased);
+	}
+	case 3:
+	default: return 42.0f * (1.0f - BCUiAnimations::EaseOutCubic(Progress));
+	}
 }
 
 CUIRect CBcUiAnimations::ChatInputClipRect(const CUIRect &ClippingRect, float ScreenWidth) const

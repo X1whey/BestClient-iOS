@@ -5747,7 +5747,12 @@ int CClient::MaxLatencyTicks() const
 
 int CClient::PredictionMargin() const
 {
-	return m_ServerCapabilities.m_SyncWeaponInput ? g_Config.m_ClPredictionMargin : 10;
+	int Margin = m_ServerCapabilities.m_SyncWeaponInput ? g_Config.m_ClPredictionMargin : 10;
+	// bestclient: use a separate margin while the local player is frozen, so the
+	// TClient option "Adjust your prediction margin while frozen" has an effect.
+	if(g_Config.m_TcPredMarginInFreeze && m_IsLocalFrozen)
+		Margin = std::clamp(g_Config.m_TcPredMarginInFreezeAmount, 0, 2000);
+	return Margin;
 }
 
 IClient::EConnectivity CClient::UdpConnectivity(int NetType)

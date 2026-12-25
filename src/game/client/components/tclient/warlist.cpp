@@ -6,6 +6,8 @@
 #include <engine/shared/jobs.h>
 
 #include <game/client/animstate.h>
+
+#include <algorithm>
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
 
@@ -589,7 +591,21 @@ CWarDataCache &CWarList::GetWarData(int ClientId)
 
 void CWarList::SortWarEntries()
 {
-	// TODO
+	// Sorts the entries of the "none" type first, then by type index, name and clan.
+	// This keeps the saved config stable and the war list readable.
+	std::stable_sort(m_vWarEntries.begin(), m_vWarEntries.end(), [](const CWarEntry &Left, const CWarEntry &Right) {
+		const int LeftIndex = Left.m_pWarType ? Left.m_pWarType->m_Index : 0;
+		const int RightIndex = Right.m_pWarType ? Right.m_pWarType->m_Index : 0;
+		if(LeftIndex != RightIndex)
+			return LeftIndex < RightIndex;
+		const int NameOrder = str_comp_nocase(Left.m_aName, Right.m_aName);
+		if(NameOrder != 0)
+			return NameOrder < 0;
+		const int ClanOrder = str_comp_nocase(Left.m_aClan, Right.m_aClan);
+		if(ClanOrder != 0)
+			return ClanOrder < 0;
+		return str_comp_nocase(Left.m_aReason, Right.m_aReason) < 0;
+	});
 }
 
 void CWarList::UpdateWarPlayers()
@@ -705,6 +721,8 @@ CWarList::CWarList()
 {
 	str_copy(m_WarTypes[0]->m_aWarName, "none");
 	m_WarTypes[0]->m_Color = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
+	// The default group cannot be removed: every entry without a type falls back to it.
+	m_WarTypes[0]->m_Removable = false;
 }
 
 static inline void EscapeParam(char *pDst, const char *pSrc, int Size)
@@ -716,6 +734,7 @@ void CWarList::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUserDat
 {
 	CWarList *pThis = (CWarList *)pUserData;
 
+	pThis->SortWarEntries();
 	char aBuf[1024];
 	for(int i = 0; i < static_cast<int>(pThis->m_WarTypes.size()); i++)
 	{

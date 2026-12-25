@@ -830,6 +830,17 @@ void CVoiceChat::OnUpdate()
 #if defined(CONF_PLATFORM_IOS)
 	if(m_Socket)
 		StopVoice();
+	if(g_Config.m_BcVoiceChatEnable != 0)
+	{
+		// Never keep the flag enabled on iOS and tell the player why once.
+		g_Config.m_BcVoiceChatEnable = 0;
+		static bool s_Notified = false;
+		if(!s_Notified)
+		{
+			s_Notified = true;
+			GameClient()->m_Chat.Echo(Localize("Voice chat is not available on iOS"));
+		}
+	}
 	return;
 #endif
 	FinishServerList();
@@ -4155,6 +4166,12 @@ void CVoiceChat::StartServerListPings()
 void CVoiceChat::ConVoiceConnect(IConsole::IResult *pResult, void *pUserData)
 {
 	CVoiceChat *pSelf = static_cast<CVoiceChat *>(pUserData);
+#if defined(CONF_PLATFORM_IOS)
+	// Voice chat is not built for iOS: never store the flag as enabled.
+	g_Config.m_BcVoiceChatEnable = 0;
+	pSelf->GameClient()->m_Chat.Echo(Localize("Voice chat is not available on iOS"));
+	return;
+#endif
 	if(pResult->NumArguments() > 0)
 		str_copy(g_Config.m_BcVoiceChatServerAddress, pResult->GetString(0), sizeof(g_Config.m_BcVoiceChatServerAddress));
 	g_Config.m_BcVoiceChatEnable = 1;

@@ -470,6 +470,8 @@ void CAnimatedSkin::RefreshFiles(bool ReloadSelected)
 		if(!IsDir && ValidFilename(pName))
 			vFiles.emplace_back(pName);
 		return vFiles.size() >= MAX_FILES ? 1 : 0; }, &m_vFiles);
+	// Do not list formats this build cannot decode (gif/mp4 need the media decoders).
+	m_vFiles.erase(std::remove_if(m_vFiles.begin(), m_vFiles.end(), [this](const std::string &File) { return !Available(File); }), m_vFiles.end());
 	std::sort(m_vFiles.begin(), m_vFiles.end(), [](const auto &Left, const auto &Right) {
 		const int Order = str_comp_nocase(Left.c_str(), Right.c_str());
 		return Order != 0 ? Order < 0 : Left < Right;

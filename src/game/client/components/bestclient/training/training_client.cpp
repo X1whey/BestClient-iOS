@@ -44,6 +44,11 @@ bool CTrainingClient::ConnectingToTraining() const
 
 void CTrainingClient::Start()
 {
+#if defined(CONF_PLATFORM_IOS)
+	// No local server on iOS: the sandbox blocks exec and the build has -DSERVER=OFF.
+	m_Error = "Training play is not available on iOS";
+	return;
+#endif
 	if(Waiting())
 		return;
 	m_Error.clear();

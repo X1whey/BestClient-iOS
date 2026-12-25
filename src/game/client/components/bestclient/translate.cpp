@@ -996,7 +996,12 @@ bool CTranslate::ChatDoTranslateOutgoing(int Team, const char *pText)
 
 void CTranslate::ToggleShiftClick()
 {
-	g_Config.m_TcTranslateAutoOutgoing ^= 1;
+	// bc_translate_shift_click_target: 0 = others, 1 = yours, 2 = both.
+	const int Target = std::clamp(g_Config.m_BcTranslateShiftClickTarget, 0, 2);
+	if(Target != 1)
+		g_Config.m_TcTranslateAutoIncoming ^= 1;
+	if(Target != 0)
+		g_Config.m_TcTranslateAutoOutgoing ^= 1;
 }
 
 void CTranslate::OnRender()
