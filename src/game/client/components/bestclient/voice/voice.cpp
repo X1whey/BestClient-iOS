@@ -1768,11 +1768,6 @@ void CVoiceChat::RenderMicButton()
 		g_Config.m_BcVoiceChatMicButtonY / PositionScale * pScreen->h});
 	CUIRect ButtonRect{ButtonPos.x, ButtonPos.y, Size, Size};
 
-	if(m_MicButtonUpdateCount != Ui()->UpdateCount())
-	{
-		m_MicButtonUpdateCount = Ui()->UpdateCount();
-	}
-
 	bool Clicked = false;
 	bool Abrupted = false;
 	void *pId = &m_MicButtonOp;
@@ -1842,7 +1837,10 @@ void CVoiceChat::RenderMicButton()
 		ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING |
 		ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
 	TextRender()->TextColor(IconColor.r, IconColor.g, IconColor.b, IconColor.a);
-	DoLabel(&ButtonRect, FontIcon::MICROPHONE, Size * 0.5f, TEXTALIGN_MC);
+	const float MicIconSize = Size * 0.5f;
+	const float MicIconWidth = TextRender()->TextWidth(MicIconSize, FontIcon::MICROPHONE, -1, -1.0f);
+	TextRender()->Text(ButtonRect.x + (ButtonRect.w - MicIconWidth) * 0.5f,
+		ButtonRect.y + (ButtonRect.h - MicIconSize) * 0.5f, MicIconSize, FontIcon::MICROPHONE, -1.0f);
 	TextRender()->SetRenderFlags(0);
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 	TextRender()->TextColor(TextRender()->DefaultTextColor());

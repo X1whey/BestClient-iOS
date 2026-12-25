@@ -9,6 +9,7 @@
 struct SBcMotionBlurOpenGLState
 {
 	TWGLuint m_aTexture[2] = {0, 0};
+	TWGLuint m_Framebuffer = 0;
 	uint32_t m_TexWidth = 0;
 	uint32_t m_TexHeight = 0;
 	int m_ReadIndex = 0;

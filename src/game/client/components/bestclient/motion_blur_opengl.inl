@@ -25,6 +25,12 @@ void CCommandProcessorFragment_OpenGL3_3::EnsureMotionBlurTexture()
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, State.m_TexWidth, State.m_TexHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
 	}
 	glBindTexture(GL_TEXTURE_2D, 0);
+
+#if defined(CONF_PLATFORM_IOS)
+	if(State.m_Framebuffer == 0)
+		glGenFramebuffers(1, &State.m_Framebuffer);
+#endif
+
 	State.m_ReadIndex = 0;
 }
 
@@ -37,6 +43,13 @@ void CCommandProcessorFragment_OpenGL3_3::DestroyMotionBlurTexture()
 			glDeleteTextures(1, &Texture);
 		Texture = 0;
 	}
+#if defined(CONF_PLATFORM_IOS)
+	if(State.m_Framebuffer != 0)
+	{
+		glDeleteFramebuffers(1, &State.m_Framebuffer);
+		State.m_Framebuffer = 0;
+	}
+#endif
 	State.m_TexWidth = 0;
 	State.m_TexHeight = 0;
 	State.m_ReadIndex = 0;
@@ -55,11 +68,22 @@ void CCommandProcessorFragment_OpenGL3_3::RenderMotionBlurGL()
 
 	if(!State.m_HistoryValid)
 	{
+#if defined(CONF_PLATFORM_IOS)
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, State.m_Framebuffer);
+		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, State.m_aTexture[ReadIndex], 0);
+		glDisable(GL_SCISSOR_TEST);
+		glBlitFramebuffer(0, 0, State.m_TexWidth, State.m_TexHeight, 0, 0, State.m_TexWidth, State.m_TexHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, State.m_aTexture[WriteIndex], 0);
+		glBlitFramebuffer(0, 0, State.m_TexWidth, State.m_TexHeight, 0, 0, State.m_TexWidth, State.m_TexHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#else
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, State.m_TexWidth, State.m_TexHeight);
 		glBindTexture(GL_TEXTURE_2D, State.m_aTexture[WriteIndex]);
 		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, State.m_TexWidth, State.m_TexHeight);
 		glBindTexture(GL_TEXTURE_2D, 0);
+#endif
 		State.m_HistoryValid = true;
 		return;
 	}
@@ -122,9 +146,18 @@ void CCommandProcessorFragment_OpenGL3_3::RenderMotionBlurGL()
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
 	m_LastStreamBuffer = (m_LastStreamBuffer + 1 >= MAX_STREAM_BUFFER_COUNT ? 0 : m_LastStreamBuffer + 1);
 
+#if defined(CONF_PLATFORM_IOS)
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, State.m_Framebuffer);
+	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, State.m_aTexture[WriteIndex], 0);
+	glDisable(GL_SCISSOR_TEST);
+	glBlitFramebuffer(0, 0, State.m_TexWidth, State.m_TexHeight, 0, 0, State.m_TexWidth, State.m_TexHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#else
 	glBindTexture(GL_TEXTURE_2D, State.m_aTexture[WriteIndex]);
 	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, State.m_TexWidth, State.m_TexHeight);
 	glBindTexture(GL_TEXTURE_2D, 0);
+#endif
 	State.m_ReadIndex = WriteIndex;
 
 	m_LastBlendMode = EBlendMode::NONE;
