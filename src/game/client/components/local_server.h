@@ -11,8 +11,11 @@
 
 #if defined(CONF_PLATFORM_IOS)
 #include <atomic>
+#include <memory>
+#include <mutex>
 #include <pthread.h>
 #include <thread>
+#include "../../../ios/ios_server.h"
 #endif
 
 class CLocalServer : public CComponentInterfaces
@@ -55,8 +58,10 @@ private:
 
 #if defined(CONF_PLATFORM_IOS)
 	pthread_t m_ServerThread{};
-	bool m_ServerThreadStarted = false;
+	std::atomic<bool> m_ServerThreadStarted{false};
 	std::atomic<bool> m_ServerRunning{false};
+	std::shared_ptr<SIosEmbeddedServerControl> m_pServerControl;
+	std::mutex m_ControlMutex;
 	static void *ServerThreadEntry(void *pArg);
 #endif
 };

@@ -1717,12 +1717,10 @@ class CAssetCatalog::CImpl
 			return true;
 		case HUD:
 			str_copy(g_Config.m_ClAssetHud, Name.c_str());
-			Game.LoadHudSkin(g_Config.m_ClAssetHud);
-			return true;
+			return Game.LoadHudSkin(g_Config.m_ClAssetHud);
 		case EXTRAS:
 			str_copy(g_Config.m_ClAssetExtras, Name.c_str());
-			Game.LoadExtrasSkin(g_Config.m_ClAssetExtras);
-			return true;
+			return Game.LoadExtrasSkin(g_Config.m_ClAssetExtras);
 		}
 		return false;
 	}

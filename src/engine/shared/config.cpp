@@ -13,12 +13,8 @@
 #include <engine/shared/protocol.h>
 #include <engine/storage.h>
 
-CConfig g_Config;
-
-#if defined(CONF_PLATFORM_IOS)
-extern "C" bool IosEmbeddedServerConfigMutationInProgress();
-extern "C" bool IosEmbeddedServerIsRunningFlag();
-#endif
+CConfig g_ConfigMain;
+thread_local CConfig *g_pConfig = &g_ConfigMain;
 
 // ----------------------- Config Variables
 
@@ -390,10 +386,6 @@ void CConfigManager::SetGameSettingsReadOnly(bool ReadOnly)
 
 bool CConfigManager::Save()
 {
-#if defined(CONF_PLATFORM_IOS)
-	if(IosEmbeddedServerConfigMutationInProgress())
-		return true;
-#endif
 	if(!m_pStorage || !g_Config.m_ClSaveSettings)
 		return true;
 
@@ -431,12 +423,6 @@ bool CConfigManager::Save()
 		{
 			if(pVariable->m_ConfigDomain != ConfigDomain || (pVariable->m_Flags & CFGFLAG_SAVE) == 0 || pVariable->IsDefault())
 				continue;
-#if defined(CONF_PLATFORM_IOS)
-			// While an embedded server is running, do not persist its temporary
-			// server values into the client's settings files.
-			if(IosEmbeddedServerIsRunningFlag() && (pVariable->m_Flags & CFGFLAG_SERVER) != 0)
-				continue;
-#endif
 			pVariable->Serialize(aLineBuf, sizeof(aLineBuf));
 			WriteLine(aLineBuf, ConfigDomain);
 		}

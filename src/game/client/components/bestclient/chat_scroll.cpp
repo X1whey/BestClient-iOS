@@ -86,6 +86,7 @@ void CChatScroll::Reset(CChat &Chat)
 	Chat.m_ScrollbarDragging = false;
 	Chat.m_ScrollbarDragOffset = 0.0f;
 	Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 	Chat.m_PrevModeActive = false;
 }
 
@@ -95,6 +96,7 @@ void CChatScroll::OnDisableMode(CChat &Chat)
 	Chat.m_BacklogScrollOffsetChange = 0.0f;
 	Chat.m_ScrollbarDragging = false;
 	Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 }
 
 void CChatScroll::OnLineAdded(CChat &Chat)
@@ -119,12 +121,14 @@ bool CChatScroll::OnInput(CChat &Chat, const IInput::CEvent &Event)
 			{
 				Chat.m_BacklogScrollOffsetChange += CHAT_WHEEL_SCROLL_UNIT;
 				Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 				return true;
 			}
 			if(Event.m_Key == KEY_MOUSE_WHEEL_DOWN)
 			{
 				Chat.m_BacklogScrollOffsetChange -= CHAT_WHEEL_SCROLL_UNIT;
 				Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 				return true;
 			}
 		}
@@ -357,6 +361,7 @@ void CChatScroll::UpdateScrollbar(CChat &Chat, float X, float Y, float Width, fl
 		if(!Chat.m_ScrollbarDragging)
 			pClient->Ui()->DoSmoothScrollLogic(&Chat.m_BacklogScrollOffset, &Chat.m_BacklogScrollOffsetChange, ViewportHeight, SmoothScrollTotal, true);
 		Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 		return;
 	}
 
@@ -409,6 +414,7 @@ void CChatScroll::UpdateScrollbar(CChat &Chat, float X, float Y, float Width, fl
 	if(NewOffset != PrevOffset)
 	{
 		Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 		Chat.m_ActionLineClientId = -1;
 		Chat.m_ActionLineText.clear();
 	}
@@ -426,6 +432,7 @@ CChatScroll::SActionFrame CChatScroll::BeginActions(CChat &Chat)
 	if(!g_Config.m_BcChatMessageActions)
 	{
 		Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 		return Frame;
 	}
 
@@ -433,6 +440,7 @@ CChatScroll::SActionFrame CChatScroll::BeginActions(CChat &Chat)
 	if(pClient->Ui()->IsPopupOpen())
 	{
 		Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 		return Frame;
 	}
 	Frame.m_MousePos = MousePos(Chat);
@@ -460,7 +468,11 @@ void CChatScroll::NoteLineHover(SActionFrame &Frame, CChat &Chat, int ArrayIndex
 
 bool CChatScroll::ShouldHighlight(const SActionFrame &Frame, const CChat &Chat, int ArrayIndex)
 {
-	return g_Config.m_BcChatMessageActions && Chat.m_Mode != CChat::MODE_NONE && (ArrayIndex == Frame.m_HotLineIndex || ArrayIndex == Chat.m_ActionLineIndex);
+	const bool Hot = ArrayIndex == Frame.m_HotLineIndex;
+	const bool ActionTarget = Chat.m_ActionLineTime >= 0 && ArrayIndex >= 0 && ArrayIndex < CChat::MAX_LINES &&
+		Chat.m_aLines[ArrayIndex].m_Time == Chat.m_ActionLineTime &&
+		Chat.m_aLines[ArrayIndex].m_ClientId == Chat.m_ActionLineClientId;
+	return g_Config.m_BcChatMessageActions && Chat.m_Mode != CChat::MODE_NONE && (Hot || ActionTarget);
 }
 
 void CChatScroll::DrawHighlight(CChat &Chat, float X, float LineRenderY, float LineW, float LineH, float Blend)
@@ -473,6 +485,7 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 	if(!g_Config.m_BcChatMessageActions)
 	{
 		Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 		return;
 	}
 
@@ -490,6 +503,7 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 			if(Chat.m_ActionLineIndex == Frame.m_HotLineIndex)
 			{
 				Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 				Chat.m_ActionLineClientId = -1;
 				Chat.m_ActionLineText.clear();
 			}
@@ -498,6 +512,7 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 				Chat.m_ActionLineIndex = Frame.m_HotLineIndex;
 				// Capture the target once: the ring buffer index becomes stale as soon as
 				// a new message arrives, but the client id and the text stay correct.
+				Chat.m_ActionLineTime = Chat.m_aLines[Frame.m_HotLineIndex].m_Time;
 				Chat.m_ActionLineClientId = Chat.m_aLines[Frame.m_HotLineIndex].m_ClientId;
 				Chat.m_ActionLineText = BuildPlainTextLine(Chat, Frame.m_HotLineIndex);
 				Chat.m_ActionMenuPos = Frame.m_MousePos;
@@ -506,6 +521,7 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 		else if(!(Frame.m_LayoutValid && BestClientChatMessageActions::PanelContains(Frame.m_Layout, Frame.m_MousePos)))
 		{
 			Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 			Chat.m_ActionLineClientId = -1;
 			Chat.m_ActionLineText.clear();
 		}
@@ -517,6 +533,7 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 		{
 			pClient->Input()->SetClipboardText(Chat.m_ActionLineText.c_str());
 			Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 			Chat.m_ActionLineClientId = -1;
 			Chat.m_ActionLineText.clear();
 		}
@@ -536,12 +553,14 @@ void CChatScroll::EndActions(CChat &Chat, SActionFrame &Frame, float ModuleAlpha
 				}
 			}
 			Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 			Chat.m_ActionLineClientId = -1;
 			Chat.m_ActionLineText.clear();
 		}
 		else if(!BestClientChatMessageActions::PanelContains(Frame.m_Layout, Frame.m_MousePos))
 		{
 			Chat.m_ActionLineIndex = -1;
+		Chat.m_ActionLineTime = -1;
 			Chat.m_ActionLineClientId = -1;
 			Chat.m_ActionLineText.clear();
 		}

@@ -5718,6 +5718,14 @@ int CClient::MaxLatencyTicks() const
 int CClient::PredictionMargin() const
 {
 	int Margin = m_ServerCapabilities.m_SyncWeaponInput ? g_Config.m_ClPredictionMargin : 10;
+	// bestclient: Auto margin stores its result in a separate runtime variable and
+	// must never overwrite the user's saved cl_prediction_margin.
+	if(m_pGameClient)
+	{
+		const int Override = m_pGameClient->BcPredictionMarginOverride();
+		if(Override >= 0)
+			Margin = Override;
+	}
 	// bestclient: use a separate margin while the local player is frozen, so the
 	// TClient option "Adjust your prediction margin while frozen" has an effect.
 	if(g_Config.m_TcPredMarginInFreeze && m_IsLocalFrozen)

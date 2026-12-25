@@ -34,7 +34,6 @@ bool IsInterrupted()
 	return false;
 }
 
-static CServer *s_pEmbeddedServer = nullptr;
 
 static void IosServerDiag(const char *pMessage)
 {
@@ -55,51 +54,38 @@ static void IosServerDiag(const char *pMessage)
 		io_close(File);
 	}
 }
-static std::atomic<bool> s_ConfigMutationInProgress{false};
-static std::atomic<bool> s_EmbeddedServerRunning{false};
-
-extern "C" bool IosEmbeddedServerConfigMutationInProgress()
-{
-	return s_ConfigMutationInProgress.load();
-}
-
-extern "C" bool IosEmbeddedServerIsRunningFlag()
-{
-	return s_EmbeddedServerRunning.load();
-}
 static std::mutex s_EmbeddedServerMutex;
 
-extern "C" void IosStopEmbeddedServer()
-{
-	IosServerDiag("IosStopEmbeddedServer: requested");
-	std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
-	if(s_pEmbeddedServer != nullptr)
-	{
-		s_pEmbeddedServer->RequestStop();
-	}
-}
-
-extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
+extern "C" int IosRunEmbeddedServer(SIosEmbeddedServerControl *pControl, int argc, const char **argv)
 {
 	IosServerDiag("IosRunEmbeddedServer: start");
-	static std::shared_ptr<ILogger> s_pLogger = log_logger_noop();
-	log_set_scope_logger(s_pLogger.get());
-	IosServerDiag("IosRunEmbeddedServer: scope logger set");
+	if(pControl && pControl->StopRequested())
+	{
+		IosServerDiag("IosRunEmbeddedServer: stop requested before start");
+		return -1;
+	}
 
 	CConfig SavedConfig = g_Config;
 
+	std::vector<std::shared_ptr<ILogger>> vpLoggers;
+	std::shared_ptr<CFutureLogger> pFutureFileLogger = std::make_shared<CFutureLogger>();
+	vpLoggers.push_back(pFutureFileLogger);
+	std::shared_ptr<CFutureLogger> pFutureConsoleLogger = std::make_shared<CFutureLogger>();
+	vpLoggers.push_back(pFutureConsoleLogger);
+	std::shared_ptr<CFutureLogger> pFutureAssertionLogger = std::make_shared<CFutureLogger>();
+	vpLoggers.push_back(pFutureAssertionLogger);
+	log_set_scope_logger(log_logger_collection(std::move(vpLoggers)).release());
+	IosServerDiag("IosRunEmbeddedServer: scope logger set");
+
 	CServer *pServer = CreateServer();
-	pServer->SetLoggers(std::shared_ptr<ILogger>(log_logger_noop()), std::shared_ptr<ILogger>(log_logger_noop()));
+	pServer->SetLoggers(pFutureFileLogger, std::shared_ptr<ILogger>(log_logger_noop()));
 	IosServerDiag("IosRunEmbeddedServer: server created");
-	{
-		std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
-		s_pEmbeddedServer = pServer;
-	}
+	if(pControl)
+		pControl->SetServer(pServer);
 
 	IKernel *pKernel = IKernel::Create();
 	pKernel->RegisterInterface(pServer);
 
-	std::shared_ptr<CFutureLogger> pFutureConsoleLogger = std::make_shared<CFutureLogger>();
 	IEngine *pEngine = CreateEngine(GAME_NAME, pFutureConsoleLogger);
 	pKernel->RegisterInterface(pEngine);
 
@@ -107,18 +93,15 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	if(pStorage == nullptr)
 	{
 		IosServerDiag("IosRunEmbeddedServer: storage null");
+		if(pControl)
+			pControl->ClearServer();
 		delete pKernel;
-		{
-			std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
-			s_pEmbeddedServer = nullptr;
-		}
 		return -1;
 	}
 	IosServerDiag("IosRunEmbeddedServer: storage created");
 	pKernel->RegisterInterface(pStorage);
 
-	std::shared_ptr<CFutureLogger> pFutureFileLogger = std::make_shared<CFutureLogger>();
-	std::shared_ptr<CFutureLogger> pFutureAssertionLogger = std::make_shared<CFutureLogger>();
+	pFutureAssertionLogger->Set(CreateAssertionLogger(pStorage, GAME_NAME));
 
 	IConsole *pConsole = CreateConsole(CFGFLAG_SERVER | CFGFLAG_ECON).release();
 	pKernel->RegisterInterface(pConsole);
@@ -137,15 +120,9 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	IGameServer *pGameServer = CreateGameServer();
 	pKernel->RegisterInterface(pGameServer);
 
-	s_ConfigMutationInProgress.store(true);
 	pEngine->Init();
 	pConsole->Init();
 	pConfigManager->Init();
-	// Server initialization above resets the shared g_Config to defaults.
-	// Restore the client's config immediately so the client thread never
-	// observes default values while the embedded server is running.
-	g_Config = SavedConfig;
-	s_ConfigMutationInProgress.store(false);
 
 	pServer->RegisterCommands();
 
@@ -156,11 +133,9 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 		if(argc != 4 || !TrainingServer().Configure(pStorage, argv[2], argv[3]))
 		{
 			IosServerDiag("IosRunEmbeddedServer: training config failed");
+			if(pControl)
+				pControl->ClearServer();
 			delete pKernel;
-			{
-				std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
-				s_pEmbeddedServer = nullptr;
-			}
 			return -1;
 		}
 	}
@@ -230,51 +205,50 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 		g_Config.m_SvMaxClientsPerIp = SvMaxClientsPerIp;
 	}
 
-	pFutureFileLogger->Set(log_logger_noop());
-	pFutureAssertionLogger->Set(log_logger_noop());
+	if(g_Config.m_Logfile[0] == '\0')
+		str_copy(g_Config.m_Logfile, "autoexec_server.log", sizeof(g_Config.m_Logfile));
+
+	if(g_Config.m_Logfile[0])
+	{
+		const int Mode = g_Config.m_Logappend ? IOFLAG_APPEND : IOFLAG_WRITE;
+		IOHANDLE Logfile = pStorage->OpenFile(g_Config.m_Logfile, Mode, IStorage::TYPE_SAVE_OR_ABSOLUTE);
+		if(Logfile)
+		{
+			auto pFileLogger = log_logger_file(Logfile);
+			pFileLogger->SetFilter(CLogFilter{IConsole::ToLogLevelFilter(g_Config.m_Loglevel)});
+			pFutureFileLogger->Set(std::move(pFileLogger));
+		}
+		else
+		{
+			log_error("server", "failed to open '%s' for logging", g_Config.m_Logfile);
+			pFutureFileLogger->Set(log_logger_noop());
+		}
+	}
+	else
+	{
+		pFutureFileLogger->Set(log_logger_noop());
+	}
 
 	auto pServerLogger = std::make_shared<CServerLogger>(pServer);
 	pEngine->SetAdditionalLogger(pServerLogger);
 
+	if(pControl && pControl->StopRequested())
+	{
+		IosServerDiag("IosRunEmbeddedServer: stop requested before Run");
+		if(pControl)
+			pControl->ClearServer();
+		delete pKernel;
+		return -1;
+	}
+
 	IosServerDiag("IosRunEmbeddedServer: starting Run");
-	s_EmbeddedServerRunning.store(true);
 	int Ret = pServer->Run();
-	s_EmbeddedServerRunning.store(false);
 	IosServerDiag("IosRunEmbeddedServer: Run returned");
 
 	pServerLogger->OnServerDeletion();
 
-	// Restore only server-flagged variables from the captured client config.
-	// This reverts temporary server values (ports, maps, passwords, ...) while
-	// preserving any client settings changed during the run.
-	pConfigManager->VisitVariables([](SConfigVariable *pVar, void *pUserData) {
-		const CConfig *pSaved = static_cast<const CConfig *>(pUserData);
-		if(!(pVar->m_Flags & CFGFLAG_SERVER))
-			return;
-		if(pVar->m_Type == SConfigVariable::VAR_INT)
-		{
-			auto *p = static_cast<SIntConfigVariable *>(pVar);
-			const size_t Offset = reinterpret_cast<const char *>(p->m_pVariable) - reinterpret_cast<const char *>(&g_Config);
-			*p->m_pVariable = *reinterpret_cast<const int *>(reinterpret_cast<const char *>(pSaved) + Offset);
-		}
-		else if(pVar->m_Type == SConfigVariable::VAR_COLOR)
-		{
-			auto *p = static_cast<SColorConfigVariable *>(pVar);
-			const size_t Offset = reinterpret_cast<const char *>(p->m_pVariable) - reinterpret_cast<const char *>(&g_Config);
-			*p->m_pVariable = *reinterpret_cast<const unsigned *>(reinterpret_cast<const char *>(pSaved) + Offset);
-		}
-		else if(pVar->m_Type == SConfigVariable::VAR_STRING)
-		{
-			auto *p = static_cast<SStringConfigVariable *>(pVar);
-			const size_t Offset = reinterpret_cast<const char *>(p->m_pStr) - reinterpret_cast<const char *>(&g_Config);
-			str_copy(p->m_pStr, reinterpret_cast<const char *>(pSaved) + Offset, p->m_MaxSize);
-		}
-	}, &SavedConfig);
-
-	{
-		std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
-		s_pEmbeddedServer = nullptr;
-	}
+	if(pControl)
+		pControl->ClearServer();
 
 	delete pKernel;
 

@@ -77,25 +77,17 @@ void CBcAutoMargin::OnUpdate()
 {
 	if(!g_Config.m_BcAutoMargin)
 	{
-		if(m_WasEnabled)
-		{
-			if(m_SavedMargin >= 0)
-				g_Config.m_ClPredictionMargin = m_SavedMargin;
-			m_WasEnabled = false;
-			m_SavedMargin = -1;
-		}
+		m_RuntimeMargin = -1;
+		m_WasEnabled = false;
 		ResetState();
 		return;
 	}
 
-	if(!m_WasEnabled)
-	{
-		m_SavedMargin = g_Config.m_ClPredictionMargin;
-		m_WasEnabled = true;
-	}
+	m_WasEnabled = true;
 
 	if(Client()->State() != IClient::STATE_ONLINE || !GameClient()->m_Snap.m_pLocalInfo)
 	{
+		m_RuntimeMargin = -1;
 		ResetState();
 		return;
 	}
@@ -149,7 +141,9 @@ void CBcAutoMargin::OnUpdate()
 		TargetMargin = std::clamp((int)std::round(StableMargin + JitterMargin), BASE_MARGIN, MAX_MARGIN);
 	}
 
-	int CurrentMargin = std::clamp(g_Config.m_ClPredictionMargin, BASE_MARGIN, MAX_MARGIN);
+	if(m_RuntimeMargin < 0)
+		m_RuntimeMargin = std::clamp(g_Config.m_ClPredictionMargin, BASE_MARGIN, MAX_MARGIN);
+	int CurrentMargin = std::clamp(m_RuntimeMargin, BASE_MARGIN, MAX_MARGIN);
 	const int MarginDelta = TargetMargin - CurrentMargin;
 	if(std::abs(MarginDelta) <= MARGIN_DEADZONE)
 		return;
@@ -160,6 +154,5 @@ void CBcAutoMargin::OnUpdate()
 		CurrentMargin -= std::min(-MarginDelta, MARGIN_STEP_DOWN);
 
 	CurrentMargin = std::clamp(CurrentMargin, BASE_MARGIN, MAX_MARGIN);
-	if(g_Config.m_ClPredictionMargin != CurrentMargin)
-		g_Config.m_ClPredictionMargin = CurrentMargin;
+	m_RuntimeMargin = CurrentMargin;
 }

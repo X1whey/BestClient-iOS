@@ -5863,6 +5863,11 @@ const char *CGameClient::LocalPlayerSkinName() const
 }
 // bestclient
 
+int CGameClient::BcPredictionMarginOverride() const
+{
+	return m_BcAutoMargin.RuntimeMargin();
+}
+
 CNetObjHandler *CGameClient::GetNetObjHandler()
 {
 	return &m_NetObjHandler;

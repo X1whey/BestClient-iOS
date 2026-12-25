@@ -26,9 +26,13 @@
 #endif
 
 #if defined(CONF_PLATFORM_IOS)
+static std::atomic<bool> s_EmbeddedServerBusy{false};
+
 struct SIosServerThreadContext
 {
 	CLocalServer *m_pSelf;
+	std::shared_ptr<SIosEmbeddedServerControl> m_pControl;
+	CConfig m_Config;
 	std::vector<std::string> m_vArguments;
 };
 #endif
@@ -72,13 +76,22 @@ void CLocalServer::OnServerStarted()
 void *CLocalServer::ServerThreadEntry(void *pArg)
 {
 	auto *pContext = static_cast<SIosServerThreadContext *>(pArg);
+	pthread_detach(pthread_self());
+	g_pConfig = &pContext->m_Config;
 	std::vector<const char *> vpThreadArguments;
 	for(const std::string &Argument : pContext->m_vArguments)
 	{
 		vpThreadArguments.push_back(Argument.c_str());
 	}
-	IosRunEmbeddedServer((int)vpThreadArguments.size(), vpThreadArguments.data());
+	if(pContext->m_pControl)
+		IosRunEmbeddedServer(pContext->m_pControl.get(), (int)vpThreadArguments.size(), vpThreadArguments.data());
 	pContext->m_pSelf->m_ServerRunning.store(false);
+	pContext->m_pSelf->m_ServerThreadStarted.store(false);
+	{
+		std::lock_guard<std::mutex> Lock(pContext->m_pSelf->m_ControlMutex);
+		pContext->m_pSelf->m_pServerControl.reset();
+	}
+	s_EmbeddedServerBusy.store(false);
 	delete pContext;
 	return nullptr;
 }
@@ -105,14 +118,25 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	vpArgumentsWithAuth.push_back(aAuthCommand);
 	// bestclient
 #if defined(CONF_PLATFORM_IOS)
+	if(s_EmbeddedServerBusy.exchange(true))
+	{
+		Client()->AddWarning(SWarning(Localize("Another embedded server is already running")));
+		Reset();
+		return false;
+	}
 	std::vector<std::string> vArguments;
 	vArguments.emplace_back("BestClient");
 	for(const char *pArgument : vpArgumentsWithAuth)
 	{
 		vArguments.emplace_back(pArgument != nullptr ? pArgument : "");
 	}
+	auto pControl = std::make_shared<SIosEmbeddedServerControl>();
+	{
+		std::lock_guard<std::mutex> Lock(m_ControlMutex);
+		m_pServerControl = pControl;
+	}
 	m_ServerRunning.store(true);
-	auto *pContext = new SIosServerThreadContext{this, std::move(vArguments)};
+	auto *pContext = new SIosServerThreadContext{this, pControl, g_Config, std::move(vArguments)};
 	pthread_attr_t ThreadAttr;
 	pthread_attr_init(&ThreadAttr);
 	pthread_attr_setstacksize(&ThreadAttr, 8 * 1024 * 1024);
@@ -121,12 +145,17 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	if(ThreadResult != 0)
 	{
 		delete pContext;
+		{
+			std::lock_guard<std::mutex> Lock(m_ControlMutex);
+			m_pServerControl.reset();
+		}
 		m_ServerRunning.store(false);
+		s_EmbeddedServerBusy.store(false);
 		Client()->AddWarning(SWarning(Localize("Server could not be started")));
 		Reset();
 		return false;
 	}
-	m_ServerThreadStarted = true;
+	m_ServerThreadStarted.store(true);
 	OnServerStarted();
 	return true;
 #else
@@ -137,6 +166,12 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 {
 #if defined(CONF_PLATFORM_IOS)
+	if(s_EmbeddedServerBusy.exchange(true))
+	{
+		Client()->AddWarning(SWarning(Localize("Another embedded server is already running")));
+		Reset();
+		return false;
+	}
 	m_Training = true;
 	Reset();
 	std::vector<std::string> vArguments;
@@ -145,8 +180,13 @@ bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 	{
 		vArguments.emplace_back(pArgument != nullptr ? pArgument : "");
 	}
+	auto pControl = std::make_shared<SIosEmbeddedServerControl>();
+	{
+		std::lock_guard<std::mutex> Lock(m_ControlMutex);
+		m_pServerControl = pControl;
+	}
 	m_ServerRunning.store(true);
-	auto *pContext = new SIosServerThreadContext{this, std::move(vArguments)};
+	auto *pContext = new SIosServerThreadContext{this, pControl, g_Config, std::move(vArguments)};
 	pthread_attr_t ThreadAttr;
 	pthread_attr_init(&ThreadAttr);
 	pthread_attr_setstacksize(&ThreadAttr, 8 * 1024 * 1024);
@@ -155,11 +195,16 @@ bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 	if(ThreadResult != 0)
 	{
 		delete pContext;
+		{
+			std::lock_guard<std::mutex> Lock(m_ControlMutex);
+			m_pServerControl.reset();
+		}
 		m_ServerRunning.store(false);
+		s_EmbeddedServerBusy.store(false);
 		Reset();
 		return false;
 	}
-	m_ServerThreadStarted = true;
+	m_ServerThreadStarted.store(true);
 	OnServerStarted();
 	return true;
 #elif defined(CONF_PLATFORM_ANDROID)
@@ -230,16 +275,23 @@ bool CLocalServer::Launch(std::vector<const char *> vpArgumentsWithAuth)
 void CLocalServer::KillServer()
 {
 #if defined(CONF_PLATFORM_IOS)
+	{
+		std::shared_ptr<SIosEmbeddedServerControl> pControl;
+		{
+			std::lock_guard<std::mutex> Lock(m_ControlMutex);
+			pControl = m_pServerControl;
+		}
+		if(pControl)
+			pControl->RequestStop();
+	}
+	for(int i = 0; i < 100 && m_ServerRunning.load(); ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	if(m_ServerRunning.load())
 	{
-		IosStopEmbeddedServer();
+		Client()->AddWarning(SWarning(Localize("Server is still stopping")));
+		return;
 	}
-	if(m_ServerThreadStarted)
-	{
-		pthread_join(m_ServerThread, nullptr);
-		m_ServerThreadStarted = false;
-	}
-	m_ServerRunning.store(false);
+	m_ServerThreadStarted.store(false);
 	GameClient()->m_Menus.ForceRefreshLanPage();
 #elif defined(CONF_PLATFORM_ANDROID)
 	ExecuteAndroidServerCommand("shutdown");
@@ -257,7 +309,7 @@ void CLocalServer::KillServer()
 bool CLocalServer::IsServerRunning()
 {
 #if defined(CONF_PLATFORM_IOS)
-	if(!m_ServerThreadStarted)
+	if(!m_ServerThreadStarted.load())
 	{
 		return false;
 	}
@@ -265,8 +317,7 @@ bool CLocalServer::IsServerRunning()
 	{
 		return true;
 	}
-	pthread_join(m_ServerThread, nullptr);
-	m_ServerThreadStarted = false;
+	m_ServerThreadStarted.store(false);
 	if(m_ConnectRequested)
 	{
 		Client()->AddWarning(SWarning(Localize("Server could not be started")));

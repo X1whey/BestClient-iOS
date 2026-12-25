@@ -460,7 +460,7 @@ bool BestClientOpenDemoInNewClient(IStorage *pStorage, const char *pAbsoluteDemo
 int CBestClient::HudFramesPerSecond(float FrameTimeAverage)
 {
 	if(!g_Config.m_BcDisplayMaxFps)
-		return round_to_int(1.0f / FrameTimeAverage);
+		return round_to_int(1.0f / std::max(FrameTimeAverage, 0.00001f));
 
 	constexpr float Window = 0.5f;
 	const float FrameTime = std::max(Client()->RenderFrameTime(), 0.000001f);

@@ -450,6 +450,7 @@ public:
 	// bestclient
 	virtual const char *LocalPlayerSkinName() const = 0;
 	virtual bool IsSnapshotMapReady() const = 0;
+	virtual int BcPredictionMarginOverride() const = 0;
 	// bestclient
 	virtual void RenderShutdownMessage() = 0;
 

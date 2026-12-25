@@ -77,6 +77,7 @@ namespace BestClientSettingsSearch
 		case SETTINGS_NAV_LEAF_BC_OTHERS: return BcLocalize("Others");
 		case SETTINGS_NAV_LEAF_BC_CONFIGS: return BcLocalize("Configs");
 		case SETTINGS_NAV_LEAF_BC_TRAINING: return BcLocalize("Training");
+		case SETTINGS_NAV_LEAF_BC_LOCAL_SERVER: return BcLocalize("Local server");
 		case SETTINGS_NAV_LEAF_BC_INFO: return BcLocalize("Info");
 		default: return Localize("Settings");
 		}

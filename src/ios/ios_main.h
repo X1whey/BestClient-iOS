@@ -76,7 +76,7 @@ void IosHapticImpact();
 const char *InitIos();
 
 /**
- * Deactivates the iOS audio session after voice chat stops.
+ * Deactivates the iOS audio session when audio playback stops.
  *
  * @ingroup iOS
  */

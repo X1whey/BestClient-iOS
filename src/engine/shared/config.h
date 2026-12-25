@@ -58,7 +58,9 @@ public:
 #undef SET_CONFIG_DOMAIN
 };
 
-extern CConfig g_Config;
+extern CConfig g_ConfigMain;
+extern thread_local CConfig *g_pConfig;
+#define g_Config (*g_pConfig)
 
 // bestclient
 enum

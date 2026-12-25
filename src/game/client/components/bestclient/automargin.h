@@ -16,11 +16,13 @@ class CBcAutoMargin : public CComponent
 	float m_SmoothedJitter = 0.0f;
 	bool m_HighPing = false;
 	bool m_WasEnabled = false;
-	int m_SavedMargin = -1;
+	int m_RuntimeMargin = -1;
 
 	void ResetState();
 
 public:
+	int RuntimeMargin() const { return m_RuntimeMargin; }
+
 	int Sizeof() const override { return sizeof(*this); }
 	void OnReset() override;
 	void OnStateChange(int NewState, int OldState) override;

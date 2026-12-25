@@ -105,6 +105,7 @@ class CChat : public CComponent
 	int m_ActionLineIndex = -1;
 	// bestclient: stable reply target and text, captured when the menu opens, so new
 	// chat lines that shift the ring buffer cannot change the action target.
+	int64_t m_ActionLineTime = -1;
 	int m_ActionLineClientId = -1;
 	std::string m_ActionLineText;
 	vec2 m_ActionMenuPos = vec2(0.0f, 0.0f);

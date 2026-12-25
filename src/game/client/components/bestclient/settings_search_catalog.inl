@@ -1,5 +1,6 @@
 	{"Client-side skin", SETTINGS_NAV_LEAF_TEE, "Tee", &g_Config.m_BcPlayerClientSideSkin, nullptr},
 	{"Training", SETTINGS_NAV_LEAF_BC_TRAINING, "Training", &g_Config.m_UiSettingsPage, nullptr},
+	{"Local server", SETTINGS_NAV_LEAF_BC_LOCAL_SERVER, "Local server", &g_Config.m_UiSettingsPage, nullptr},
 
 	{"Enchantment", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcEnchantment, nullptr},
 	{"Enable enchantment", SETTINGS_NAV_LEAF_BC_VISUALS, "Enchantment", &g_Config.m_BcEnchantment, nullptr},

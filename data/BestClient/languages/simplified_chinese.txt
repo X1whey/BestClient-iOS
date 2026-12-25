@@ -2249,3 +2249,119 @@ Others
 [Gradient]
 All
 == 全部
+
+[BestClient]
+Address
+== 地址
+
+[BestClient]
+Deep fly
+== 深度飞行
+
+[BestClient]
+Freeze delay
+== 冻结延迟
+
+[BestClient]
+Game settings
+== 游戏设置
+
+[BestClient]
+Join password
+== 加入密码
+
+[BestClient]
+Local server
+== 本地服务器
+
+[BestClient]
+Map
+== 地图
+
+[BestClient]
+Max players
+== 最大玩家数
+
+[BestClient]
+Pauseable
+== 可暂停
+
+[BestClient]
+Pick
+== 选择
+
+[BestClient]
+Port (0 = auto)
+== 端口（0=自动）
+
+[BestClient]
+Rcon password
+== Rcon 密码
+
+[BestClient]
+Register on master server
+== 注册到主服务器
+
+[BestClient]
+Restart
+== 重启
+
+[BestClient]
+Running
+== 运行中
+
+[BestClient]
+Server could not be started
+== 无法启动服务器
+
+[BestClient]
+Server log
+== 服务器日志
+
+[BestClient]
+Server name
+== 服务器名称
+
+[BestClient]
+Server settings
+== 服务器设置
+
+[BestClient]
+Solo server
+== 单人服务器
+
+[BestClient]
+Start
+== 启动
+
+[BestClient]
+Status
+== 状态
+
+[BestClient]
+Stop
+== 停止
+
+[BestClient]
+Stopped
+== 已停止
+
+[BestClient]
+Teams enabled
+== 启用队伍
+
+[BestClient]
+Tournament mode
+== 比赛模式
+
+[BestClient]
+Uptime
+== 运行时间
+
+[BestClient]
+Warmup (s)
+== 热身（秒）
+
+[BestClient]
+Weapons hit
+== 武器命中

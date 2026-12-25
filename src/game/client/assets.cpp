@@ -364,8 +364,9 @@ void CGameClient::LoadParticlesSkin(const char *pPath, bool AsDir)
 		FallbackImgInfo.value().Free();
 }
 
-void CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
+bool CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
 {
+	bool LoadedRequested = false;
 	if(m_HudSkin.m_Loaded)
 	{
 		Graphics()->UnloadTexture(&m_HudSkin.m_SpriteHudAirjump);
@@ -411,6 +412,7 @@ void CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
 			LoadHudSkin("default");
 		else
 			LoadHudSkin(pPath, true);
+		return false;
 	}
 	else if(LoadedAsset.IsLoaded() && Graphics()->CheckImageDivisibility(LoadedAsset.m_aPath, ImgInfo, g_pData->m_aSprites[SPRITE_HUD_AIRJUMP].m_pSet->m_Gridx, g_pData->m_aSprites[SPRITE_HUD_AIRJUMP].m_pSet->m_Gridy, true) && Graphics()->IsImageFormatRgba(LoadedAsset.m_aPath, ImgInfo))
 	{
@@ -447,14 +449,17 @@ void CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
 		m_HudSkin.m_SpriteHudDummyCopy = Graphics()->LoadSpriteTexture(ImgInfo, FallbackImgInfo, &g_pData->m_aSprites[SPRITE_HUD_DUMMY_COPY]);
 
 		m_HudSkin.m_Loaded = true;
+		LoadedRequested = true;
 	}
 	ImgInfo.Free();
 	if(FallbackImgInfo.has_value())
 		FallbackImgInfo.value().Free();
+	return LoadedRequested || (m_HudSkin.m_Loaded && str_comp(pPath, "default") == 0);
 }
 
-void CGameClient::LoadExtrasSkin(const char *pPath, bool AsDir)
+bool CGameClient::LoadExtrasSkin(const char *pPath, bool AsDir)
 {
+	bool LoadedRequested = false;
 	if(m_ExtrasSkin.m_Loaded)
 	{
 		Graphics()->UnloadTexture(&m_ExtrasSkin.m_SpriteParticleSnowflake);
@@ -476,6 +481,7 @@ void CGameClient::LoadExtrasSkin(const char *pPath, bool AsDir)
 			LoadExtrasSkin("default");
 		else
 			LoadExtrasSkin(pPath, true);
+		return false;
 	}
 	else if(LoadedAsset.IsLoaded() && Graphics()->CheckImageDivisibility(LoadedAsset.m_aPath, ImgInfo, g_pData->m_aSprites[SPRITE_PART_SNOWFLAKE].m_pSet->m_Gridx, g_pData->m_aSprites[SPRITE_PART_SNOWFLAKE].m_pSet->m_Gridy, true) && Graphics()->IsImageFormatRgba(LoadedAsset.m_aPath, ImgInfo))
 	{
@@ -490,8 +496,10 @@ void CGameClient::LoadExtrasSkin(const char *pPath, bool AsDir)
 		m_ExtrasSkin.m_aSpriteParticles[3] = m_ExtrasSkin.m_SpriteHectagon;
 
 		m_ExtrasSkin.m_Loaded = true;
+		LoadedRequested = true;
 	}
 	ImgInfo.Free();
 	if(FallbackImgInfo.has_value())
 		FallbackImgInfo.value().Free();
+	return LoadedRequested || (m_ExtrasSkin.m_Loaded && str_comp(pPath, "default") == 0);
 }

@@ -942,6 +942,7 @@ public:
 	// bestclient
 	const char *LocalPlayerSkinName() const override;
 	bool IsSnapshotMapReady() const override;
+	int BcPredictionMarginOverride() const override;
 	// bestclient
 
 	IMap *Map() override { return m_pMap.get(); }
@@ -952,8 +953,8 @@ public:
 	void LoadGameSkin(const char *pPath, bool AsDir = false);
 	void LoadEmoticonsSkin(const char *pPath, bool AsDir = false);
 	void LoadParticlesSkin(const char *pPath, bool AsDir = false);
-	void LoadHudSkin(const char *pPath, bool AsDir = false);
-	void LoadExtrasSkin(const char *pPath, bool AsDir = false);
+	bool LoadHudSkin(const char *pPath, bool AsDir = false);
+	bool LoadExtrasSkin(const char *pPath, bool AsDir = false);
 	void LoadCursorAsset(const char *pPath, bool AsDir = false);
 	void LoadArrowAsset(const char *pPath, bool AsDir = false);
 	IGraphics::CTextureHandle CursorTexture() const;

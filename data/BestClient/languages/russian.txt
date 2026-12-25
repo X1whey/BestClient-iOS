@@ -3316,3 +3316,119 @@ Skip MotD
 [BestClient]
 Hides the server welcome popup when joining. You can still read it in the Info tab.
 == Скрывает приветственное окно сервера при входе. Сообщение можно прочитать во вкладке «Информация».
+
+[BestClient]
+Address
+== Адрес
+
+[BestClient]
+Deep fly
+== Глубокий флай
+
+[BestClient]
+Freeze delay
+== Задержка заморозки
+
+[BestClient]
+Game settings
+== Игровые настройки
+
+[BestClient]
+Join password
+== Пароль входа
+
+[BestClient]
+Local server
+== Локальный сервер
+
+[BestClient]
+Map
+== Карта
+
+[BestClient]
+Max players
+== Макс. игроков
+
+[BestClient]
+Pauseable
+== Можно ставить на паузу
+
+[BestClient]
+Pick
+== Выбрать
+
+[BestClient]
+Port (0 = auto)
+== Порт (0 = авто)
+
+[BestClient]
+Rcon password
+== Rcon-пароль
+
+[BestClient]
+Register on master server
+== Регистрировать на мастер-сервере
+
+[BestClient]
+Restart
+== Перезапуск
+
+[BestClient]
+Running
+== Запущен
+
+[BestClient]
+Server could not be started
+== Не удалось запустить сервер
+
+[BestClient]
+Server log
+== Лог сервера
+
+[BestClient]
+Server name
+== Имя сервера
+
+[BestClient]
+Server settings
+== Настройки сервера
+
+[BestClient]
+Solo server
+== Одиночный сервер
+
+[BestClient]
+Start
+== Запустить
+
+[BestClient]
+Status
+== Статус
+
+[BestClient]
+Stop
+== Остановить
+
+[BestClient]
+Stopped
+== Остановлен
+
+[BestClient]
+Teams enabled
+== Команды включены
+
+[BestClient]
+Tournament mode
+== Турнирный режим
+
+[BestClient]
+Uptime
+== Время работы
+
+[BestClient]
+Warmup (s)
+== Разминка (с)
+
+[BestClient]
+Weapons hit
+== Урон оружия

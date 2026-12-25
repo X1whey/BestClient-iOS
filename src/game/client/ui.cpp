@@ -487,12 +487,15 @@ void CUi::UpdateTouchState(CTouchState &State) const
 	}
 	else if(State.m_PrimaryPressed)
 	{
-		// Activate secondary by pressing and holding roughly on the same position for some time.
-		const float SecondaryActivationDelay = 0.5f;
-		const float SecondaryActivationMaxDistance = 0.001f;
-		State.m_SecondaryActivationDelta += State.m_PrimaryDelta;
-		if(Client()->GlobalTime() - State.m_SecondaryActivationTime >= SecondaryActivationDelay &&
-			length(State.m_SecondaryActivationDelta) <= SecondaryActivationMaxDistance)
+					// Activate secondary by pressing and holding roughly on the same position for some time.
+			const float SecondaryActivationDelay = 0.5f;
+			// Touch deltas are normalized to the viewport, so convert them to logical screen
+			// points before comparing with the allowed finger movement.
+			const float SecondaryActivationMaxDistance = 10.0f;
+			State.m_SecondaryActivationDelta += State.m_PrimaryDelta;
+			const vec2 ActivationDeltaPoints = State.m_SecondaryActivationDelta * vec2(Graphics()->WindowWidth(), Graphics()->WindowHeight());
+			if(Client()->GlobalTime() - State.m_SecondaryActivationTime >= SecondaryActivationDelay &&
+				length(ActivationDeltaPoints) <= SecondaryActivationMaxDistance)
 		{
 			State.m_PrimaryPressed = false;
 			State.m_SecondaryPressedNext = true;

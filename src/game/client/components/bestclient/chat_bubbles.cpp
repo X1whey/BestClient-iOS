@@ -191,11 +191,13 @@ void CChatBubbles::RenderCurInput(float Y)
 		return;
 
 	const char *pText = Chat()->m_Input.GetString();
-	if(!pText || pText[0] == '\0')
-	{
-		UpdateBubbleOffsets(GameClient()->m_Snap.m_LocalClientId);
-		return;
-	}
+			if(!pText || pText[0] == '\0')
+		{
+			const int LocalId = GameClient()->m_Snap.m_LocalClientId;
+			if(LocalId >= 0 && LocalId < MAX_CLIENTS)
+				UpdateBubbleOffsets(LocalId);
+			return;
+		}
 
 	const int FontSize = g_Config.m_BcChatBubbleSize;
 	const int LocalId = GameClient()->m_Snap.m_LocalClientId;
