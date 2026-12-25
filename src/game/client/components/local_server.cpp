@@ -9,6 +9,7 @@
 #include <base/time.h>
 
 #include <engine/serverbrowser.h>
+#include <engine/shared/binary_names.h>
 #include <engine/storage.h>
 
 #include <game/client/gameclient.h>

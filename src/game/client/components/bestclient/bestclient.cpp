@@ -20,6 +20,7 @@
 #include <engine/http.h>
 #include <engine/input.h>
 #include <engine/shared/bestclient_client_marker.h>
+#include <engine/shared/binary_names.h>
 #include <engine/shared/config.h>
 #include <engine/shared/json.h>
 #include <engine/shared/protocol.h>

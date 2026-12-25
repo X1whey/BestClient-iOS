@@ -2606,6 +2606,7 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   bestclient_client_marker.h # bestclient
   bestclient_indicator_protocol.cpp
   bestclient_indicator_protocol.h
+  binary_names.h
   compression.cpp
   compression.h
   config.cpp

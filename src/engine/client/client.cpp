@@ -41,6 +41,7 @@
 #include <engine/notifications.h>
 #include <engine/serverbrowser.h>
 #include <engine/shared/assertion_logger.h>
+#include <engine/shared/binary_names.h>
 #include <engine/shared/compression.h>
 #include <engine/shared/config.h>
 #include <engine/shared/demo.h>
