@@ -21,6 +21,10 @@
 #include <android/android_main.h>
 #endif
 
+#if defined(CONF_PLATFORM_IOS)
+#include "../../../ios/ios_server.h"
+#endif
+
 // File that the server writes its port to, unique per client process
 static const char *PortFile(char *pBuf, unsigned BufSize)
 {
@@ -77,11 +81,31 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 
 bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 {
-#if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS)
-	// iOS cannot spawn the server binary: the sandbox blocks exec and the iOS build
-	// is compiled without the server (-DSERVER=OFF). Report it instead of failing later.
+#if defined(CONF_PLATFORM_IOS)
+	m_Training = true;
+	Reset();
+	std::vector<std::string> vArguments;
+	vArguments.emplace_back("BestClient");
+	for(const char *pArgument : vpArguments)
+	{
+		vArguments.emplace_back(pArgument != nullptr ? pArgument : "");
+	}
+	m_ServerRunning.store(true);
+	m_ServerThread = std::thread([this, vArguments]() mutable {
+		std::vector<const char *> vpThreadArguments;
+		for(std::string &Argument : vArguments)
+		{
+			vpThreadArguments.push_back(Argument.c_str());
+		}
+		IosRunEmbeddedServer((int)vpThreadArguments.size(), vpThreadArguments.data());
+		m_ServerRunning.store(false);
+	});
+	OnServerStarted();
+	return true;
+#elif defined(CONF_PLATFORM_ANDROID)
 	(void)vpArguments;
-	Client()->AddWarning(SWarning(Localize("Training play is not available on iOS. You can still edit, export and share training maps.")));
+	Client()->AddWarning(SWarning(Localize("Server could not be started. Make sure to grant the notification permission in the app settings so the server can run in the background.")));
+	Reset();
 	return false;
 #else
 	m_Training = true;
@@ -145,7 +169,18 @@ bool CLocalServer::Launch(std::vector<const char *> vpArgumentsWithAuth)
 
 void CLocalServer::KillServer()
 {
-#if defined(CONF_PLATFORM_ANDROID)
+#if defined(CONF_PLATFORM_IOS)
+	if(m_ServerRunning.load())
+	{
+		IosStopEmbeddedServer();
+	}
+	if(m_ServerThread.joinable())
+	{
+		m_ServerThread.join();
+	}
+	m_ServerRunning.store(false);
+	GameClient()->m_Menus.ForceRefreshLanPage();
+#elif defined(CONF_PLATFORM_ANDROID)
 	ExecuteAndroidServerCommand("shutdown");
 	GameClient()->m_Menus.ForceRefreshLanPage();
 #else
@@ -160,7 +195,22 @@ void CLocalServer::KillServer()
 
 bool CLocalServer::IsServerRunning()
 {
-#if defined(CONF_PLATFORM_ANDROID)
+#if defined(CONF_PLATFORM_IOS)
+	if(m_ServerThread.joinable())
+	{
+		if(m_ServerRunning.load())
+		{
+			return true;
+		}
+		m_ServerThread.join();
+		if(m_ConnectRequested)
+		{
+			Client()->AddWarning(SWarning(Localize("Server could not be started")));
+		}
+		Reset();
+	}
+	return false;
+#elif defined(CONF_PLATFORM_ANDROID)
 	return IsAndroidServerRunning();
 #else
 	if(m_Process != INVALID_PROCESS && !process_is_alive(m_Process))

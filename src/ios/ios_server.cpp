@@ -1,0 +1,213 @@
+#include "ios_server.h"
+
+#include <base/log.h>
+#include <base/logger.h>
+#include <base/mem.h>
+#include <base/str.h>
+#include <base/time.h>
+
+#include <engine/console.h>
+#include <engine/engine.h>
+#include <engine/http.h>
+#include <engine/map.h>
+#include <engine/server.h>
+#include <engine/server/antibot.h>
+#include <engine/server/databases/connection.h>
+#include <engine/server/server.h>
+#include <engine/server/server_logger.h>
+#include <engine/shared/assertion_logger.h>
+#include <engine/shared/config.h>
+#include <engine/storage.h>
+
+#include <game/server/bestclient/training_server.h>
+#include <game/version.h>
+
+#include <mutex>
+#include <memory>
+#include <vector>
+
+static CServer *s_pEmbeddedServer = nullptr;
+static std::mutex s_EmbeddedServerMutex;
+
+extern "C" void IosStopEmbeddedServer()
+{
+	std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
+	if(s_pEmbeddedServer != nullptr)
+	{
+		s_pEmbeddedServer->RequestStop();
+	}
+}
+
+extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
+{
+	static std::shared_ptr<ILogger> s_pLogger = log_logger_noop();
+	log_set_scope_logger(s_pLogger.get());
+
+	CConfig SavedConfig = g_Config;
+
+	CServer *pServer = CreateServer();
+	{
+		std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
+		s_pEmbeddedServer = pServer;
+	}
+
+	IKernel *pKernel = IKernel::Create();
+	pKernel->RegisterInterface(pServer);
+
+	std::shared_ptr<CFutureLogger> pFutureConsoleLogger = std::make_shared<CFutureLogger>();
+	IEngine *pEngine = CreateEngine(GAME_NAME, pFutureConsoleLogger);
+	pKernel->RegisterInterface(pEngine);
+
+	IStorage *pStorage = CreateStorage(IStorage::EInitializationType::SERVER, argc, argv);
+	if(pStorage == nullptr)
+	{
+		delete pKernel;
+		{
+			std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
+			s_pEmbeddedServer = nullptr;
+		}
+		return -1;
+	}
+	pKernel->RegisterInterface(pStorage);
+
+	std::shared_ptr<CFutureLogger> pFutureFileLogger = std::make_shared<CFutureLogger>();
+	std::shared_ptr<CFutureLogger> pFutureAssertionLogger = std::make_shared<CFutureLogger>();
+
+	IConsole *pConsole = CreateConsole(CFGFLAG_SERVER | CFGFLAG_ECON).release();
+	pKernel->RegisterInterface(pConsole);
+
+	IConfigManager *pConfigManager = CreateConfigManager();
+	pKernel->RegisterInterface(pConfigManager);
+
+	IEngineHttp *pEngineHttp = CreateEngineHttp();
+	pKernel->RegisterInterface(pEngineHttp);
+	pKernel->RegisterInterface(static_cast<IHttp *>(pEngineHttp), false);
+
+	IEngineAntibot *pEngineAntibot = CreateEngineAntibot();
+	pKernel->RegisterInterface(pEngineAntibot);
+	pKernel->RegisterInterface(static_cast<IAntibot *>(pEngineAntibot), false);
+
+	IGameServer *pGameServer = CreateGameServer();
+	pKernel->RegisterInterface(pGameServer);
+
+	pEngine->Init();
+	pConsole->Init();
+	pConfigManager->Init();
+
+	pServer->RegisterCommands();
+
+	const bool Training = argc > 1 && str_comp(argv[1], "--bc-training-v1") == 0;
+	if(Training)
+	{
+		if(argc != 4 || !TrainingServer().Configure(pStorage, argv[2], argv[3]))
+		{
+			delete pKernel;
+			{
+				std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
+				s_pEmbeddedServer = nullptr;
+			}
+			return -1;
+		}
+	}
+	else
+	{
+		if(pStorage->FileExists(AUTOEXEC_SERVER_FILE, IStorage::TYPE_ALL))
+		{
+			pConsole->ExecuteFile(AUTOEXEC_SERVER_FILE, IConsole::CLIENT_ID_UNSPECIFIED);
+		}
+		else
+		{
+			pConsole->ExecuteFile(AUTOEXEC_FILE, IConsole::CLIENT_ID_UNSPECIFIED);
+		}
+	}
+
+	if(!Training && argc > 1)
+	{
+		pConsole->ParseArguments(argc - 1, &argv[1]);
+	}
+
+	pConfigManager->SetReadOnly("sv_max_clients", true);
+	pConfigManager->SetReadOnly("sv_test_cmds", true);
+	pConfigManager->SetReadOnly("sv_rescue", true);
+	pConfigManager->SetReadOnly("sv_port", true);
+	pConfigManager->SetReadOnly("bindaddr", true);
+	pConfigManager->SetReadOnly("logfile", true);
+
+	if(Training)
+	{
+		char aSvName[sizeof(g_Config.m_SvName)];
+		char aSvMap[sizeof(g_Config.m_SvMap)];
+		char aSvPortFile[sizeof(g_Config.m_SvPortFile)];
+		char aBindaddr[sizeof(g_Config.m_Bindaddr)];
+		char aSvRegister[sizeof(g_Config.m_SvRegister)];
+		char aPassword[sizeof(g_Config.m_Password)];
+		char aSvRconPassword[sizeof(g_Config.m_SvRconPassword)];
+		int SvPort = g_Config.m_SvPort;
+		char aSvSqliteFile[sizeof(g_Config.m_SvSqliteFile)];
+		int SvIpv4Only = g_Config.m_SvIpv4Only;
+		int SvSixup = g_Config.m_SvSixup;
+		int SvMaxClients = g_Config.m_SvMaxClients;
+		int SvMaxClientsPerIp = g_Config.m_SvMaxClientsPerIp;
+
+		str_copy(aSvName, g_Config.m_SvName);
+		str_copy(aSvMap, g_Config.m_SvMap);
+		str_copy(aSvPortFile, g_Config.m_SvPortFile);
+		str_copy(aBindaddr, g_Config.m_Bindaddr);
+		str_copy(aSvRegister, g_Config.m_SvRegister);
+		str_copy(aPassword, g_Config.m_Password);
+		str_copy(aSvRconPassword, g_Config.m_SvRconPassword);
+		str_copy(aSvSqliteFile, g_Config.m_SvSqliteFile);
+
+		g_Config = SavedConfig;
+
+		str_copy(g_Config.m_SvName, aSvName);
+		str_copy(g_Config.m_SvMap, aSvMap);
+		str_copy(g_Config.m_SvPortFile, aSvPortFile);
+		str_copy(g_Config.m_Bindaddr, aBindaddr);
+		str_copy(g_Config.m_SvRegister, aSvRegister);
+		str_copy(g_Config.m_Password, aPassword);
+		str_copy(g_Config.m_SvRconPassword, aSvRconPassword);
+		g_Config.m_SvPort = SvPort;
+		str_copy(g_Config.m_SvSqliteFile, aSvSqliteFile);
+		g_Config.m_SvIpv4Only = SvIpv4Only;
+		g_Config.m_SvSixup = SvSixup;
+		g_Config.m_SvMaxClients = SvMaxClients;
+		g_Config.m_SvMaxClientsPerIp = SvMaxClientsPerIp;
+	}
+
+	pFutureFileLogger->Set(log_logger_noop());
+	pFutureAssertionLogger->Set(log_logger_noop());
+
+	auto pServerLogger = std::make_shared<CServerLogger>(pServer);
+	pEngine->SetAdditionalLogger(pServerLogger);
+
+	int Ret = pServer->Run();
+
+	pServerLogger->OnServerDeletion();
+
+	if(Training)
+	{
+		str_copy(g_Config.m_SvName, SavedConfig.m_SvName);
+		str_copy(g_Config.m_SvMap, SavedConfig.m_SvMap);
+		str_copy(g_Config.m_SvPortFile, SavedConfig.m_SvPortFile);
+		str_copy(g_Config.m_Bindaddr, SavedConfig.m_Bindaddr);
+		str_copy(g_Config.m_SvRegister, SavedConfig.m_SvRegister);
+		str_copy(g_Config.m_Password, SavedConfig.m_Password);
+		str_copy(g_Config.m_SvRconPassword, SavedConfig.m_SvRconPassword);
+		g_Config.m_SvPort = SavedConfig.m_SvPort;
+		str_copy(g_Config.m_SvSqliteFile, SavedConfig.m_SvSqliteFile);
+		g_Config.m_SvIpv4Only = SavedConfig.m_SvIpv4Only;
+		g_Config.m_SvSixup = SavedConfig.m_SvSixup;
+		g_Config.m_SvMaxClients = SavedConfig.m_SvMaxClients;
+		g_Config.m_SvMaxClientsPerIp = SavedConfig.m_SvMaxClientsPerIp;
+	}
+
+	delete pKernel;
+
+	{
+		std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
+		s_pEmbeddedServer = nullptr;
+	}
+
+	return Ret;
+}

@@ -9,6 +9,11 @@
 
 #include <chrono>
 
+#if defined(CONF_PLATFORM_IOS)
+#include <atomic>
+#include <thread>
+#endif
+
 class CLocalServer : public CComponentInterfaces
 {
 public:
@@ -43,6 +48,11 @@ private:
 
 #if !defined(CONF_PLATFORM_ANDROID)
 	PROCESS m_Process = INVALID_PROCESS;
+#endif
+
+#if defined(CONF_PLATFORM_IOS)
+	std::thread m_ServerThread;
+	std::atomic<bool> m_ServerRunning{false};
 #endif
 };
 

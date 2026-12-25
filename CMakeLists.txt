@@ -1010,6 +1010,7 @@ elseif(TARGET_OS STREQUAL "ios")
   find_library(SYSTEMCONFIGURATION SystemConfiguration)
   set(PLATFORM_CLIENT
     src/ios/ios_main.mm
+    src/ios/ios_server.cpp
   )
   set(PLATFORM_CLIENT_LIBS
     # tidy-alphabetical-start
@@ -3590,6 +3591,9 @@ if(CLIENT)
       PROPERTY OUTPUT_NAME ${CLIENT_EXECUTABLE}
   )
   target_link_libraries(game-client ${LIBS_CLIENT})
+  if(TARGET_OS STREQUAL "ios" AND SERVER)
+    target_link_libraries(game-client game-server-without-main ${LIBS_SERVER})
+  endif()
   if(WIN32)
     target_link_libraries(game-client psapi)
   endif()
@@ -3886,7 +3890,9 @@ if(SERVER)
   list(APPEND TARGETS_LINK game-server-without-main)
 
   # Target
-  if(TARGET_OS STREQUAL "android")
+  if(TARGET_OS STREQUAL "ios")
+    # The iOS app embeds the server object files directly; no standalone server executable is built.
+  elseif(TARGET_OS STREQUAL "android")
     add_library(game-server SHARED
       ${DEPS}
       "${PROJECT_SOURCE_DIR}/src/engine/server/main.cpp"
@@ -3913,12 +3919,14 @@ if(SERVER)
       # tidy-alphabetical-sort
     )
   endif()
-  set_property(TARGET game-server
-      PROPERTY OUTPUT_NAME ${SERVER_EXECUTABLE}
-  )
-  target_link_libraries(game-server ${LIBS_SERVER})
-  list(APPEND TARGETS_OWN game-server)
-  list(APPEND TARGETS_LINK game-server)
+  if(NOT TARGET_OS STREQUAL "ios")
+    set_property(TARGET game-server
+        PROPERTY OUTPUT_NAME ${SERVER_EXECUTABLE}
+    )
+    target_link_libraries(game-server ${LIBS_SERVER})
+    list(APPEND TARGETS_OWN game-server)
+    list(APPEND TARGETS_LINK game-server)
+  endif()
 
   if(TARGET_OS AND TARGET_OS STREQUAL "mac")
     set(SERVER_LAUNCHER_SRC src/macos/server.mm)

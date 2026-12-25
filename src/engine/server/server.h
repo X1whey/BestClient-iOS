@@ -451,6 +451,7 @@ public:
 	void StopDemos() override;
 
 	int Run();
+	void RequestStop() { m_RunServer = STOPPING; }
 
 	static void ConKick(IConsole::IResult *pResult, void *pUser);
 	static void ConStatus(IConsole::IResult *pResult, void *pUser);
