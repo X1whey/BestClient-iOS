@@ -95,8 +95,7 @@
 	{"Main menu animation", SETTINGS_NAV_LEAF_BC_VISUALS, "Animations", &g_Config.m_BcMainMenuAnimation, &g_Config.m_BcAnimations},
 	{"Main menu speed", SETTINGS_NAV_LEAF_BC_VISUALS, "Animations", &g_Config.m_BcMainMenuAnimationSpeed, &g_Config.m_BcAnimations},
 
-#if !defined(CONF_PLATFORM_IOS)
-#endif
+
 
 	{"Keystrokes", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcKeystrokesKeyboard, nullptr},
 	{"Enable mouse", SETTINGS_NAV_LEAF_BC_VISUALS, "Keystrokes", &g_Config.m_BcKeystrokesMouse, nullptr},

@@ -4891,8 +4891,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 	Button.VSplitMid(&ButtonLeft, &ButtonRight, MarginSmall);
 	if(DoButtonLineSize_Menu(&s_WebsiteButton, BcLocalize("Website"), 0, &ButtonLeft, LineSize, false, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
 		Client()->ViewLink("https://bestclient.fun");
-#if defined(CONF_AUTOUPDATE)
-	static CButtonContainer s_CheckUpdateButton;
+
 	// ── Config Files (anchored to the bottom of the left column) ──────────
 	LeftView = LowerLeftView;
 	LeftView.HSplitBottom(LineSize * 2.0f + MarginSmall * 2.0f + HeadlineFontSize, nullptr, &LeftView);

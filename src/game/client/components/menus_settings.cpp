@@ -195,14 +195,6 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		// bestclient
 		CUIRect RestartWarning, RestartButton;
-		const bool UpdateReady = false;
-		if(UpdateReady)
-		{
-			TextRender()->TextColor(0.7f, 1.0f, 0.7f, 1.0f);
-			Ui()->DoLabel(&RestartBar, Localize("BestClient update downloaded! Restart to apply."), 14.0f, TEXTALIGN_ML);
-			TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
-		}
-		else
 		{
 			RestartBar.VSplitRight(125.0f, &RestartWarning, &RestartButton);
 			RestartWarning.VSplitRight(10.0f, &RestartWarning, nullptr);

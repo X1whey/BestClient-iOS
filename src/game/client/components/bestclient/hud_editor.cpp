@@ -407,8 +407,6 @@ void CHudEditor::CollectModuleVisuals(SModuleVisual *pOut, int &Count) const
 		AddModule(HudLayout::MODULE_LOCAL_TIME);
 	AddModule(HudLayout::MODULE_FROZEN_HUD);
 	AddModule(HudLayout::MODULE_NOTIFY_LAST);
-#if !defined(CONF_PLATFORM_IOS)
-#endif
 	AddModule(HudLayout::MODULE_WATERMARK);
 	if(!CHudModules::WatermarkReplacesCounter(true) && g_Config.m_ClShowfps)
 		AddModule(HudLayout::MODULE_FPS);
