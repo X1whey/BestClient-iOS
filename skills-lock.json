@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "circleci-builds": {
+      "commit": "c9754856dc19bcf1c720a3868ccaf3c5f94b29c4",
+      "computedHash": "a5864ad6326ed568c0998315b577ec36674ef417654e4482ecf3503799147fe7",
+      "skillPath": "plugins/circleci/skills/builds/SKILL.md",
+      "source": "CircleCI-Public/skills",
+      "sourceType": "github"
+    },
+    "circleci-config": {
+      "commit": "c9754856dc19bcf1c720a3868ccaf3c5f94b29c4",
+      "computedHash": "842cdbf1c5f1171f42db4a1ecfc158e2696b5f9289624d94ada1202f621c5dd2",
+      "skillPath": "plugins/circleci/skills/config/SKILL.md",
+      "source": "CircleCI-Public/skills",
+      "sourceType": "github"
+    },
+    "cmake": {
+      "commit": "92ded2dd7e5bd291ad798571dfca5b226b229a2c",
+      "computedHash": "73b0f1e334e5e5d5cb50460fa71e35e6029fab5f56a4a91b83a5d0af597d7a52",
+      "skillPath": "skills/build-systems/cmake/SKILL.md",
+      "source": "mohitmishra786/low-level-dev-skills",
+      "sourceType": "github"
+    },
+    "cpp-coding-standards": {
+      "commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+      "computedHash": "324ceea2c562f3eff848d258ba84318caf1e353ccce862e85ab4275486e72f1e",
+      "skillPath": "skills/cpp-coding-standards/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "cpp-testing": {
+      "commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+      "computedHash": "09d2c32374ed6bdabede7a48b389ef8fc3f9e0b0dc2fa87deacd449fd9b7edf1",
+      "skillPath": "skills/cpp-testing/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "rust-best-practices": {
+      "commit": "7bb6475737811c4e20d6cee177d582b091ad44e0",
+      "computedHash": "7e12e68aa50152eb7ba9ea1f88ca5380c846ea0175f8ab6788bb79b7faf12ca0",
+      "skillPath": "skills/rust-best-practices/SKILL.md",
+      "source": "apollographql/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
