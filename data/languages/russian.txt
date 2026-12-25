@@ -2723,3 +2723,12 @@ not bound
 
 Show cursor
 == Показать курсор
+
+Skins
+== Скины
+
+Cursors
+== Курсоры
+
+All sources
+== Все источники

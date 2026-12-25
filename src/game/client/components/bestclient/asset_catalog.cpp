@@ -50,11 +50,16 @@
 namespace
 {
 	constexpr char HOST[] = "https://teedata.net";
+	constexpr char DDNET_SKINS_URL[] = "https://skins.ddnet.org/skin/skins.json";
+	constexpr char DDNET_SKINS_BASE[] = "https://skins.ddnet.org/skin/";
+	constexpr char DDSTATS_URL[] = "https://skins.ddstats.tw/";
+	constexpr char DDSTATS_BASE[] = "https://skins.ddstats.tw";
 	constexpr int CATALOG_PAGE_SIZE = 100;
 	constexpr int RESULTS_PER_PAGE = 24;
 	constexpr size_t MAX_REQUEST_URL_LENGTH = 255;
 	constexpr int MAX_PAGES = 25;
 	constexpr int MAX_INDEX_BYTES = 1024 * 1024;
+	constexpr int MAX_DDSTATS_INDEX_BYTES = 4 * 1024 * 1024;
 	constexpr int MAX_THUMB_BYTES = 1024 * 1024;
 	constexpr int MAX_ASSET_BYTES = 8 * 1024 * 1024;
 	constexpr int MAX_PREVIEWS = 72;
@@ -69,7 +74,17 @@ namespace
 		PARTICLES,
 		ENTITIES,
 		MAPRES,
+		SKINS,
+		CURSORS,
 		NUM_CATEGORIES,
+	};
+
+	enum ESource
+	{
+		SOURCE_TEEDATA,
+		SOURCE_DDNET,
+		SOURCE_DDSTATS,
+		NUM_SOURCES,
 	};
 
 	struct SCategory
@@ -86,7 +101,104 @@ namespace
 		{"particle", "particles", "particles", "Particles"},
 		{"entity", "entities", "entities", "Entities"},
 		{"mapres", "mapres", "downloaded", "Map Assets Catalog"},
+		{"skin", "skins", "", "Skins"},
+		{"cursor", "cursors", "cursor", "Cursors"},
 	};
+
+	bool CategoryHasSource(int Category, int Source)
+	{
+		if(Category == SKINS)
+			return true;
+		return Source == SOURCE_TEEDATA;
+	}
+
+	const char *SourcePrefix(int Source)
+	{
+		switch(Source)
+		{
+		case SOURCE_DDNET: return "ddnet-";
+		case SOURCE_DDSTATS: return "ddstats-";
+		default: return "teedata-";
+		}
+	}
+
+	const char *SourceLabel(int Source)
+	{
+		switch(Source)
+		{
+		case SOURCE_DDNET: return "DDNet";
+		case SOURCE_DDSTATS: return "DDStats";
+		default: return "TeeData";
+		}
+	}
+
+	uint64_t StableId(int Source, std::string_view Name)
+	{
+		uint64_t Hash = 1469598103934665603ULL;
+		for(const unsigned char C : Name)
+		{
+			Hash ^= C;
+			Hash *= 1099511628211ULL;
+		}
+		const uint64_t HighBits = static_cast<uint64_t>(Source + 1) << 60;
+		return HighBits | (Hash & ((1ULL << 60) - 1));
+	}
+
+	std::string UrlEncode(std::string_view Text)
+	{
+		constexpr char aHex[] = "0123456789ABCDEF";
+		std::string Encoded;
+		for(const unsigned char C : Text)
+		{
+			if((C >= '0' && C <= '9') || (C >= 'a' && C <= 'z') || (C >= 'A' && C <= 'Z') || C == '-' || C == '_' || C == '.' || C == '~')
+				Encoded.push_back(C);
+			else
+			{
+				Encoded.push_back('%');
+				Encoded.push_back(aHex[C >> 4]);
+				Encoded.push_back(aHex[C & 0x0F]);
+			}
+		}
+		return Encoded;
+	}
+
+	std::string HtmlDecode(std::string_view Text)
+	{
+		std::string Result;
+		for(size_t i = 0; i < Text.size(); ++i)
+		{
+			if(Text[i] != '&')
+			{
+				Result.push_back(Text[i]);
+				continue;
+			}
+			const size_t Semicolon = Text.find(';', i + 1);
+			if(Semicolon == std::string_view::npos || Semicolon - i > 10)
+			{
+				Result.push_back('&');
+				continue;
+			}
+			const std::string_view Entity = Text.substr(i + 1, Semicolon - i - 1);
+			if(Entity == "amp")
+				Result.push_back('&');
+			else if(Entity == "quot")
+				Result.push_back('"');
+			else if(Entity == "#39")
+				Result.push_back('\'');
+			else if(Entity == "lt")
+				Result.push_back('<');
+			else if(Entity == "gt")
+				Result.push_back('>');
+			else
+			{
+				Result.push_back('&');
+				Result.append(Entity);
+				Result.push_back(';');
+			}
+			i = Semicolon;
+		}
+		return Result;
+	}
 
 	struct SKey
 	{
@@ -98,6 +210,7 @@ namespace
 	struct SAsset
 	{
 		SKey m_Key;
+		int m_Source = SOURCE_TEEDATA;
 		int64_t m_AuthorId = 0;
 		std::string m_Name;
 		std::string m_Author;
@@ -114,14 +227,31 @@ namespace
 		int m_Size = 0;
 		bool m_Installed = false;
 
+		std::string RootFolder() const
+		{
+			if(m_Key.m_Category == MAPRES)
+				return "mapres";
+			if(m_Key.m_Category == SKINS)
+				return "skins";
+			return "assets";
+		}
+
 		std::string FileName() const
 		{
-			return "teedata-" + std::to_string(m_Key.m_Id) + '-' + m_Checksum.substr(0, 16);
+			const char *pPrefix = SourcePrefix(m_Source);
+			const std::string Base = std::string(pPrefix) + std::to_string(m_Key.m_Id);
+			if(m_Source == SOURCE_TEEDATA && !m_Checksum.empty())
+				return Base + '-' + m_Checksum.substr(0, 16);
+			return Base;
 		}
 
 		std::string Folder() const
 		{
-			return std::string(m_Key.m_Category == MAPRES ? "mapres/" : "assets/") + aCategories[m_Key.m_Category].m_pLocal;
+			if(m_Key.m_Category == SKINS)
+				return "skins";
+			if(m_Key.m_Category == MAPRES)
+				return std::string("mapres/") + aCategories[m_Key.m_Category].m_pLocal;
+			return std::string("assets/") + aCategories[m_Key.m_Category].m_pLocal;
 		}
 
 		std::string RelativePath() const
@@ -233,14 +363,14 @@ namespace
 			int Best = 0;
 			for(std::string_view Part : vName)
 				Best = std::max(Best, Part == Token ? 90 : Part.starts_with(Token)            ? 75 :
-								   Part.find(Token) != std::string_view::npos ? 55 :
-								   CloseToken(Token, Part)                    ? 15 :
-														0);
+						       Part.find(Token) != std::string_view::npos ? 55 :
+						       CloseToken(Token, Part)                    ? 15 :
+										0);
 			for(std::string_view Part : vAuthor)
 				Best = std::max(Best, Part == Token ? 85 : Part.starts_with(Token)            ? 70 :
-								   Part.find(Token) != std::string_view::npos ? 50 :
-								   CloseToken(Token, Part)                    ? 10 :
-														0);
+						       Part.find(Token) != std::string_view::npos ? 50 :
+						       CloseToken(Token, Part)                    ? 10 :
+										0);
 			if(!Best)
 				return -1;
 			Total += Best;
@@ -389,7 +519,15 @@ namespace
 		return pNode->type == json_string ? std::string_view(pNode->u.string.ptr, pNode->u.string.length) : std::string_view();
 	}
 
-	class CIndexJob : public IJob
+	class CBaseIndexJob : public IJob
+	{
+	public:
+		int64_t m_Total = -1;
+		int m_Count = 0;
+		std::vector<SAsset> m_vAssets;
+	};
+
+	class CIndexJob : public CBaseIndexJob
 	{
 		IStorage &m_Storage;
 		int m_Category;
@@ -422,6 +560,7 @@ namespace
 					continue;
 				SAsset Asset;
 				Asset.m_Key = {m_Category, JsonInt(json_object_get(pItem, "id"))};
+				Asset.m_Source = SOURCE_TEEDATA;
 				Asset.m_Name = DisplayString(json_object_get(pItem, "name"), 180);
 				const json_value *pAuthor = json_object_get(pItem, "author");
 				Asset.m_AuthorId = JsonInt(json_object_get(pAuthor, "id"));
@@ -461,9 +600,141 @@ namespace
 		{
 			Abortable(true);
 		}
-		int64_t m_Total = -1;
-		int m_Count = 0;
-		std::vector<SAsset> m_vAssets;
+	};
+
+	class CDDNetSkinsJob : public CBaseIndexJob
+	{
+		IStorage &m_Storage;
+		std::shared_ptr<IHttpRequest> m_pRequest;
+
+		void Run() override
+		{
+			unsigned char *pData;
+			size_t Size;
+			m_pRequest->Result(&pData, &Size);
+			if(Size == 0 || !ShallowJson(pData, Size))
+				return;
+			json_settings Settings{};
+			Settings.max_memory = 16 * 1024 * 1024;
+			char aError[json_error_max];
+			std::unique_ptr<json_value, decltype(&json_value_free)> pJson(JsonParseEx(&Settings, reinterpret_cast<const char *>(pData), Size, aError), json_value_free);
+			if(!pJson || pJson->type != json_object)
+				return;
+			const json_value *pSkins = json_object_get(pJson.get(), "skins");
+			if(pSkins->type != json_array)
+				return;
+			const int Count = json_array_length(pSkins);
+			for(int i = 0; i < Count; ++i)
+			{
+				const json_value *pItem = json_array_get(pSkins, i);
+				const auto NameView = JsonString(json_object_get(pItem, "name"));
+				std::string Name;
+				for(const char C : NameView)
+				{
+					if(C != '\0' && static_cast<unsigned char>(C) >= 0x20 && static_cast<unsigned char>(C) != 0x7F)
+						Name.push_back(C);
+				}
+				if(Name.empty() || Name.size() > 180)
+					continue;
+				SAsset Asset;
+				Asset.m_Source = SOURCE_DDNET;
+				Asset.m_Key = {SKINS, static_cast<int64_t>(StableId(SOURCE_DDNET, Name))};
+				Asset.m_Name = Name;
+				Asset.m_Author = DisplayString(json_object_get(pItem, "creator"), 120);
+				Asset.m_Created = DisplayString(json_object_get(pItem, "date"), 40);
+				const std::string Encoded = UrlEncode(Name);
+				std::string Url = DDNET_SKINS_BASE;
+				if(JsonString(json_object_get(pItem, "type")) == "community")
+					Url += "community/";
+				Url += Encoded + ".png";
+				if(Url.size() > MAX_REQUEST_URL_LENGTH)
+					continue;
+				Asset.m_FileUrl = Url;
+				Asset.m_ThumbUrl = Url;
+				Asset.m_SearchName = Normalize(Asset.m_Name);
+				Asset.m_SearchAuthor = Normalize(Asset.m_Author);
+				Asset.m_Installed = CheckInstalled(m_Storage, Asset);
+				m_vAssets.push_back(std::move(Asset));
+			}
+			m_Total = static_cast<int64_t>(m_vAssets.size());
+			m_Count = static_cast<int>(m_vAssets.size());
+		}
+
+	public:
+		CDDNetSkinsJob(IStorage &Storage, std::shared_ptr<IHttpRequest> pRequest) :
+			m_Storage(Storage), m_pRequest(std::move(pRequest))
+		{
+			Abortable(true);
+		}
+	};
+
+	class CDDStatsSkinsJob : public CBaseIndexJob
+	{
+		IStorage &m_Storage;
+		std::shared_ptr<IHttpRequest> m_pRequest;
+
+		void Run() override
+		{
+			unsigned char *pData;
+			size_t Size;
+			m_pRequest->Result(&pData, &Size);
+			if(Size == 0)
+				return;
+			const std::string_view Html(reinterpret_cast<const char *>(pData), Size);
+			size_t Pos = 0;
+			while(true)
+			{
+				const size_t Anchor = Html.find("<a class=\"skin\"", Pos);
+				if(Anchor == std::string_view::npos)
+					break;
+				const size_t TagEnd = Html.find('>', Anchor);
+				if(TagEnd == std::string_view::npos)
+					break;
+				const std::string_view Tag = Html.substr(Anchor, TagEnd - Anchor);
+				Pos = TagEnd + 1;
+				auto Attr = [&](std::string_view Name) -> std::pair<size_t, size_t> {
+					const std::string Pattern = std::string(Name) + "=\"";
+					const size_t Start = Tag.find(Pattern);
+					if(Start == std::string_view::npos)
+						return {std::string_view::npos, 0};
+					const size_t ValueStart = Start + Pattern.size();
+					const size_t End = Tag.find('"', ValueStart);
+					if(End == std::string_view::npos)
+						return {std::string_view::npos, 0};
+					return {ValueStart, End};
+				};
+				const auto NameAttr = Attr("skin_name");
+				const auto HrefAttr = Attr("href");
+				if(NameAttr.first == std::string_view::npos || HrefAttr.first == std::string_view::npos)
+					continue;
+				std::string Name = HtmlDecode(Tag.substr(NameAttr.first, NameAttr.second - NameAttr.first));
+				if(Name.empty() || Name.size() > 180)
+					continue;
+				const std::string Href = HtmlDecode(Tag.substr(HrefAttr.first, HrefAttr.second - HrefAttr.first));
+				if(Href.size() < 5 || Href[0] != '/' || !Href.ends_with(".png") || Href.find("..") != std::string::npos || Href.find('?') != std::string::npos || Href.find('#') != std::string::npos)
+					continue;
+				SAsset Asset;
+				Asset.m_Source = SOURCE_DDSTATS;
+				Asset.m_Key = {SKINS, static_cast<int64_t>(StableId(SOURCE_DDSTATS, Name))};
+				Asset.m_Name = Name;
+				Asset.m_FileUrl = std::string(DDSTATS_BASE) + Href;
+				Asset.m_ThumbUrl = std::string(DDSTATS_BASE) + "/static/rendered/" + UrlEncode(Name) + ".png";
+				if(Asset.m_FileUrl.size() > MAX_REQUEST_URL_LENGTH || Asset.m_ThumbUrl.size() > MAX_REQUEST_URL_LENGTH)
+					continue;
+				Asset.m_SearchName = Normalize(Asset.m_Name);
+				Asset.m_Installed = CheckInstalled(m_Storage, Asset);
+				m_vAssets.push_back(std::move(Asset));
+			}
+			m_Total = static_cast<int64_t>(m_vAssets.size());
+			m_Count = static_cast<int>(m_vAssets.size());
+		}
+
+	public:
+		CDDStatsSkinsJob(IStorage &Storage, std::shared_ptr<IHttpRequest> pRequest) :
+			m_Storage(Storage), m_pRequest(std::move(pRequest))
+		{
+			Abortable(true);
+		}
 	};
 
 	uint32_t ReadU32(const uint8_t *pData)
@@ -473,17 +744,24 @@ namespace
 
 	bool CheckSpriteLayout(const SAsset &Asset, const CImageInfo &Image)
 	{
-		if(Image.m_Width != static_cast<unsigned>(Asset.m_Width) || Image.m_Height != static_cast<unsigned>(Asset.m_Height))
+		if(Asset.m_Source == SOURCE_TEEDATA && Asset.m_Width > 0 && Asset.m_Height > 0 &&
+			(Image.m_Width != static_cast<unsigned>(Asset.m_Width) || Image.m_Height != static_cast<unsigned>(Asset.m_Height)))
 			return false;
 		if(Asset.m_Key.m_Category == MAPRES)
 			return true;
+		if(Asset.m_Key.m_Category == CURSORS)
+			return Image.m_Format == CImageInfo::FORMAT_RGBA;
 		if(Image.m_Format != CImageInfo::FORMAT_RGBA)
 			return false;
 		if(Asset.m_Key.m_Category == ENTITIES)
 			return Image.m_Width % 16 == 0 && Image.m_Height % 16 == 0;
-		const int Sprite = Asset.m_Key.m_Category == GAME      ? SPRITE_HEALTH_FULL :
-				   Asset.m_Key.m_Category == EMOTICONS ? SPRITE_OOP :
-									 SPRITE_PART_SLICE;
+		if(Asset.m_Key.m_Category == SKINS)
+		{
+			const auto &Set = *g_pData->m_aSprites[SPRITE_TEE_BODY].m_pSet;
+			return Image.m_Width % Set.m_Gridx == 0 && Image.m_Height % Set.m_Gridy == 0;
+		}
+		const int Sprite = Asset.m_Key.m_Category == GAME ? SPRITE_HEALTH_FULL :
+				   Asset.m_Key.m_Category == EMOTICONS ? SPRITE_OOP : SPRITE_PART_SLICE;
 		const auto &Set = *g_pData->m_aSprites[Sprite].m_pSet;
 		return Image.m_Width % Set.m_Gridx == 0 && Image.m_Height % Set.m_Gridy == 0;
 	}
@@ -622,7 +900,7 @@ namespace
 		if((HasReceipt && (!ReadReceipt(Storage, Asset, StoredDigest) || StoredDigest != Digest)) ||
 			(HasAsset && !FileMatches(Storage, Asset, Digest)))
 			return EInstall::CONFLICT;
-		if(!Storage.CreateFolder(Asset.m_Key.m_Category == MAPRES ? "mapres" : "assets", IStorage::TYPE_SAVE) || !Storage.CreateFolder(Folder.c_str(), IStorage::TYPE_SAVE))
+		if(!Storage.CreateFolder(Asset.RootFolder().c_str(), IStorage::TYPE_SAVE) || !Storage.CreateFolder(Folder.c_str(), IStorage::TYPE_SAVE))
 			return EInstall::FAILED;
 		bool WroteReceipt = false;
 		if(!HasReceipt)
@@ -659,7 +937,7 @@ namespace
 			unsigned char *pData;
 			size_t Size;
 			m_pRequest->Result(&pData, &Size);
-			if(m_Install && (Size != static_cast<size_t>(m_Asset.m_Size) || md5(pData, Size) != m_Asset.m_Digest))
+			if(m_Install && m_Asset.m_Source == SOURCE_TEEDATA && (Size != static_cast<size_t>(m_Asset.m_Size) || md5(pData, Size) != m_Asset.m_Digest))
 				return;
 			CImageInfo Image;
 			std::vector<uint8_t> vFiltered;
@@ -672,7 +950,9 @@ namespace
 			}
 			else
 			{
-				if(m_Detail && (Size != static_cast<size_t>(m_Asset.m_Size) || md5(pData, Size) != m_Asset.m_Digest || !CheckSpriteLayout(m_Asset, Image)))
+				if(m_Asset.m_Source == SOURCE_TEEDATA && (Size != static_cast<size_t>(m_Asset.m_Size) || md5(pData, Size) != m_Asset.m_Digest))
+					return;
+				if(m_Detail && !CheckSpriteLayout(m_Asset, Image))
 					return;
 				ConvertToRgba(Image);
 				const size_t MaxDimension = m_Detail ? 768 : 256;
@@ -722,11 +1002,14 @@ class CAssetCatalog::CImpl
 		CListBox m_List;
 		CScrollRegion m_SortScroll;
 		CScrollRegion m_InstalledScroll;
+		CScrollRegion m_SourceScroll;
 		CUi::SDropDownState m_SortState;
 		CUi::SDropDownState m_InstalledState;
+		CUi::SDropDownState m_SourceState;
 		CButtonContainer m_ClearAuthor;
 		int m_Sort = RELEVANCE;
 		int m_InstalledFilter = 0;
+		int m_SourceFilter = 0;
 		int64_t m_AuthorId = 0;
 		std::string m_AuthorName;
 		int m_Version = -1;
@@ -738,6 +1021,7 @@ class CAssetCatalog::CImpl
 		{
 			m_SortState.m_SelectionPopupContext.m_pScrollRegion = &m_SortScroll;
 			m_InstalledState.m_SelectionPopupContext.m_pScrollRegion = &m_InstalledScroll;
+			m_SourceState.m_SelectionPopupContext.m_pScrollRegion = &m_SourceScroll;
 		}
 	};
 
@@ -784,15 +1068,16 @@ class CAssetCatalog::CImpl
 	std::shared_ptr<CReadMapImageJob> m_pMapImageJob;
 	int m_IndexVersion = 0;
 	bool m_Started = false;
-	std::array<bool, NUM_CATEGORIES> m_aIndexPending{};
-	std::array<bool, NUM_CATEGORIES> m_aIndexAttempted{};
-	std::array<bool, NUM_CATEGORIES> m_aIndexPartial{};
+	std::array<bool, NUM_CATEGORIES * NUM_SOURCES> m_aIndexPending{};
+	std::array<bool, NUM_CATEGORIES * NUM_SOURCES> m_aIndexAttempted{};
+	std::array<bool, NUM_CATEGORIES * NUM_SOURCES> m_aIndexPartial{};
 	int m_IndexCategory = -1;
+	int m_IndexSource = -1;
 	int m_IndexPage = 1;
 	int m_IndexCycle = 0;
 	std::map<int64_t, SAsset> m_Staged;
 	std::shared_ptr<IHttpRequest> m_pIndexRequest;
-	std::shared_ptr<CIndexJob> m_pIndexJob;
+	std::shared_ptr<CBaseIndexJob> m_pIndexJob;
 
 	std::map<SKey, SInstall> m_Installs;
 	std::vector<SKey> m_vInstallQueue;
@@ -815,16 +1100,47 @@ class CAssetCatalog::CImpl
 		return It == Category.end() ? nullptr : &It->second;
 	}
 
+	int ActiveIndexKey() const
+	{
+		return m_IndexCategory >= 0 && m_IndexSource >= 0 ? m_IndexCategory * NUM_SOURCES + m_IndexSource : -1;
+	}
+
+	bool AnyPending(int Category) const
+	{
+		for(int Source = 0; Source < NUM_SOURCES; ++Source)
+			if(m_aIndexPending[Category * NUM_SOURCES + Source])
+				return true;
+		return false;
+	}
+
+	bool AnyPartial(int Category) const
+	{
+		for(int Source = 0; Source < NUM_SOURCES; ++Source)
+			if(m_aIndexPartial[Category * NUM_SOURCES + Source])
+				return true;
+		return false;
+	}
+
 	void RequestIndex(int Category, bool Force = false)
 	{
 		m_Started = true;
-		if(Category != m_IndexCategory && (Force || !m_aIndexAttempted[Category]))
-			m_aIndexPending[Category] = true;
+		const int Active = ActiveIndexKey();
+		for(int Source = 0; Source < NUM_SOURCES; ++Source)
+		{
+			if(!CategoryHasSource(Category, Source))
+				continue;
+			const int Key = Category * NUM_SOURCES + Source;
+			if(Key != Active && (Force || !m_aIndexAttempted[Key]))
+				m_aIndexPending[Key] = true;
+		}
 	}
 
-	void FinishCategory(bool Complete)
+	void FinishSource(bool Complete)
 	{
-		auto &Assets = m_aAssets[m_IndexCategory];
+		const int Category = m_IndexCategory;
+		const int Source = m_IndexSource;
+		const int Key = Category * NUM_SOURCES + Source;
+		auto &Assets = m_aAssets[Category];
 		if(Complete || !m_Staged.empty())
 		{
 			for(auto &[Id, Asset] : m_Staged)
@@ -834,58 +1150,89 @@ class CAssetCatalog::CImpl
 					Asset.m_Installed = true;
 			}
 			if(Complete)
-				Assets = std::move(m_Staged);
-			else
-				for(auto &[Id, Asset] : m_Staged)
-					Assets.insert_or_assign(Id, std::move(Asset));
+			{
+				for(auto It = Assets.begin(); It != Assets.end();)
+				{
+					if(It->second.m_Source == Source)
+						It = Assets.erase(It);
+					else
+						++It;
+				}
+			}
+			for(auto &[Id, Asset] : m_Staged)
+				Assets.insert_or_assign(Id, std::move(Asset));
 			++m_IndexVersion;
 		}
 		m_Staged.clear();
-		m_aIndexPartial[m_IndexCategory] = !Complete;
+		m_aIndexPartial[Key] = !Complete;
 		m_IndexPage = 1;
 		m_IndexCategory = -1;
+		m_IndexSource = -1;
 	}
 
 	void UpdateIndex(CGameClient &Game)
 	{
 		if(m_IndexCategory == -1)
 		{
-			if(m_aIndexPending[m_Tab])
-				m_IndexCategory = m_Tab;
-			else
+			int SelectedKey = -1;
+			for(int Source = 0; Source < NUM_SOURCES && SelectedKey == -1; ++Source)
 			{
-				const decltype(m_aIndexPending)::const_iterator Pending = std::find(m_aIndexPending.cbegin(), m_aIndexPending.cend(), true);
-				if(Pending == m_aIndexPending.cend())
-					return;
-				m_IndexCategory = Pending - m_aIndexPending.cbegin();
+				if(!CategoryHasSource(m_Tab, Source))
+					continue;
+				const int Key = m_Tab * NUM_SOURCES + Source;
+				if(m_aIndexPending[Key])
+					SelectedKey = Key;
 			}
-			m_aIndexPending[m_IndexCategory] = false;
-			m_aIndexAttempted[m_IndexCategory] = true;
+			if(SelectedKey == -1)
+			{
+				for(int Key = 0; Key < static_cast<int>(m_aIndexPending.size()); ++Key)
+				{
+					if(m_aIndexPending[Key])
+					{
+						SelectedKey = Key;
+						break;
+					}
+				}
+			}
+			if(SelectedKey == -1)
+				return;
+			m_IndexCategory = SelectedKey / NUM_SOURCES;
+			m_IndexSource = SelectedKey % NUM_SOURCES;
+			m_aIndexPending[SelectedKey] = false;
+			m_aIndexAttempted[SelectedKey] = true;
 			++m_IndexCycle;
+			m_Staged.clear();
+			m_IndexPage = 1;
 		}
 		if(m_pIndexRequest && m_pIndexRequest->Done())
 		{
 			if(HttpOk(*m_pIndexRequest))
 			{
-				m_pIndexJob = std::make_shared<CIndexJob>(*Game.Storage(), m_IndexCategory, m_pIndexRequest);
+				if(m_IndexSource == SOURCE_TEEDATA)
+					m_pIndexJob = std::make_shared<CIndexJob>(*Game.Storage(), m_IndexCategory, m_pIndexRequest);
+				else if(m_IndexSource == SOURCE_DDNET)
+					m_pIndexJob = std::make_shared<CDDNetSkinsJob>(*Game.Storage(), m_pIndexRequest);
+				else
+					m_pIndexJob = std::make_shared<CDDStatsSkinsJob>(*Game.Storage(), m_pIndexRequest);
 				Game.Engine()->AddJob(m_pIndexJob);
 			}
 			else
-				FinishCategory(false);
+				FinishSource(false);
 			m_pIndexRequest.reset();
 		}
 		if(m_pIndexJob && m_pIndexJob->Done())
 		{
+			const bool SinglePage = m_IndexSource != SOURCE_TEEDATA;
 			if(m_pIndexJob->State() != IJob::STATE_DONE || m_pIndexJob->m_Total < 0)
-				FinishCategory(false);
+				FinishSource(false);
 			else
 			{
 				for(auto &Asset : m_pIndexJob->m_vAssets)
 					m_Staged.insert_or_assign(Asset.m_Key.m_Id, std::move(Asset));
-				if((m_IndexPage - 1) * CATALOG_PAGE_SIZE + m_pIndexJob->m_Count >= m_pIndexJob->m_Total)
-					FinishCategory(true);
+				if(SinglePage || (m_IndexPage - 1) * CATALOG_PAGE_SIZE + m_pIndexJob->m_Count >= m_pIndexJob->m_Total)
+					FinishSource(true);
 				else if(m_pIndexJob->m_Count < CATALOG_PAGE_SIZE || m_IndexPage == MAX_PAGES)
-					FinishCategory(false);
+					FinishSource(false);
 				else
 					++m_IndexPage;
 			}
@@ -893,9 +1240,16 @@ class CAssetCatalog::CImpl
 		}
 		if(m_IndexCategory >= 0 && !m_pIndexRequest && !m_pIndexJob)
 		{
-			char aUrl[256];
-			str_format(aUrl, sizeof(aUrl), "%s/api/%s/read?page=%d&limit=%d&sort=name&status=accepted", HOST, aCategories[m_IndexCategory].m_pApi, m_IndexPage, CATALOG_PAGE_SIZE);
-			m_pIndexRequest = Request(*Game.Http(), aUrl, MAX_INDEX_BYTES, HTTPLOG::FAILURE);
+			if(m_IndexSource == SOURCE_TEEDATA)
+			{
+				char aUrl[256];
+				str_format(aUrl, sizeof(aUrl), "%s/api/%s/read?page=%d&limit=%d&sort=name&status=accepted", HOST, aCategories[m_IndexCategory].m_pApi, m_IndexPage, CATALOG_PAGE_SIZE);
+				m_pIndexRequest = Request(*Game.Http(), aUrl, MAX_INDEX_BYTES, HTTPLOG::FAILURE);
+			}
+			else if(m_IndexSource == SOURCE_DDNET)
+				m_pIndexRequest = Request(*Game.Http(), DDNET_SKINS_URL, MAX_INDEX_BYTES, HTTPLOG::FAILURE);
+			else
+				m_pIndexRequest = Request(*Game.Http(), DDSTATS_URL, MAX_DDSTATS_INDEX_BYTES, HTTPLOG::FAILURE);
 		}
 	}
 
@@ -1091,6 +1445,8 @@ class CAssetCatalog::CImpl
 		std::vector<std::pair<const SAsset *, int>> vRanked;
 		for(const auto &[Id, Asset] : m_aAssets[Category])
 		{
+			if(State.m_SourceFilter > 0 && Asset.m_Source != State.m_SourceFilter - 1)
+				continue;
 			if((State.m_InstalledFilter == 1 && !Asset.m_Installed) || (State.m_InstalledFilter == 2 && Asset.m_Installed) || (State.m_AuthorId && State.m_AuthorId != Asset.m_AuthorId))
 				continue;
 			const int Rank = Score(Asset, Query, vQuery);
@@ -1140,8 +1496,16 @@ class CAssetCatalog::CImpl
 
 	static const char *CurrentSelection(int Category)
 	{
-		const char *apConfig[] = {g_Config.m_ClAssetGame, g_Config.m_ClAssetEmoticons, g_Config.m_ClAssetParticles, g_Config.m_ClAssetsEntities};
-		return apConfig[Category];
+		switch(Category)
+		{
+		case GAME: return g_Config.m_ClAssetGame;
+		case EMOTICONS: return g_Config.m_ClAssetEmoticons;
+		case PARTICLES: return g_Config.m_ClAssetParticles;
+		case ENTITIES: return g_Config.m_ClAssetsEntities;
+		case SKINS: return g_Config.m_ClPlayerSkin;
+		case CURSORS: return g_Config.m_ClAssetCursor;
+		default: return "";
+		}
 	}
 
 	static bool IsConfigured(const SAsset &Asset)
@@ -1177,6 +1541,16 @@ class CAssetCatalog::CImpl
 		case ENTITIES:
 			str_copy(g_Config.m_ClAssetsEntities, Name.c_str());
 			Game.m_MapImages.ChangeEntitiesPath(g_Config.m_ClAssetsEntities);
+			return true;
+		case SKINS:
+			if(str_length(Name.c_str()) >= sizeof(g_Config.m_ClPlayerSkin))
+				return false;
+			str_copy(g_Config.m_ClPlayerSkin, Name.c_str());
+			Game.RefreshSkins(CSkinDescriptor::FLAG_SIX);
+			return true;
+		case CURSORS:
+			str_copy(g_Config.m_ClAssetCursor, Name.c_str());
+			Game.LoadCursorAsset(g_Config.m_ClAssetCursor);
 			return true;
 		}
 		return false;
@@ -1299,8 +1673,8 @@ class CAssetCatalog::CImpl
 		else if(!Asset.m_Installed)
 		{
 			const char *pAction = Cancelable                 ? BcLocalize("Cancel") :
-					      Transfer == EInstall::NONE ? (MapAsset ? Localize("Download") : BcLocalize("Install")) :
-									   BcLocalize("Retry");
+				      Transfer == EInstall::NONE ? (MapAsset ? Localize("Download") : BcLocalize("Install")) :
+						       BcLocalize("Retry");
 			if(MapAsset && !Cancelable && !InMap && !m_MapAdd && !m_pMapImageJob)
 			{
 				CUIRect DownloadAddButton;
@@ -1335,9 +1709,9 @@ class CAssetCatalog::CImpl
 			str_format(aStatus, sizeof(aStatus), "%s %d%%", StatusLabel(Status), std::clamp(It->second.m_pRequest->Progress(), 0, 100));
 		else
 			str_copy(aStatus, InMap                                                 ? BcLocalize("In map") :
-					  Adding && Asset.m_Installed                           ? BcLocalize("Checking file") :
-					  !MapAsset && Asset.m_Installed && IsConfigured(Asset) ? BcLocalize("Applied") :
-												  StatusLabel(Status));
+				  Adding && Asset.m_Installed                           ? BcLocalize("Checking file") :
+				  !MapAsset && Asset.m_Installed && IsConfigured(Asset) ? BcLocalize("Applied") :
+								  StatusLabel(Status));
 		Label(Ui, Row, aStatus, 11.0f, TEXTALIGN_MC);
 		if(Box.h <= 16.0f)
 			return;
@@ -1367,16 +1741,24 @@ public:
 		if(!Context.m_pEditor)
 		{
 			View.HSplitTop(8.0f, nullptr, &View);
-			View.HSplitTop(20.0f, &Categories, &View);
-			constexpr int aOrder[] = {ENTITIES, GAME, EMOTICONS, PARTICLES};
-			for(size_t i = 0; i < std::size(aOrder); ++i)
+			View.HSplitTop(40.0f, &Categories, &View);
+			constexpr int aOrder[][3] = {
+				{ENTITIES, GAME, EMOTICONS},
+				{PARTICLES, SKINS, CURSORS},
+			};
+			for(size_t Row = 0; Row < std::size(aOrder); ++Row)
 			{
-				const int Category = aOrder[i];
-				Categories.VSplitLeft(Categories.w / (std::size(aOrder) - i), &Button, &Categories);
-				const int Corners = i == 0 ? IGraphics::CORNER_L : i == std::size(aOrder) - 1 ? IGraphics::CORNER_R :
-														IGraphics::CORNER_NONE;
-				if(Context.m_pMenus->DoButton_MenuTab(&m_aCategoryButtons[Category], BcLocalize(aCategories[Category].m_pLabel), m_Tab == Category, &Button, Corners, nullptr, nullptr, nullptr, nullptr, 4.0f))
-					m_Tab = Category;
+				CUIRect RowRect;
+				Categories.HSplitTop(20.0f, &RowRect, &Categories);
+				CUIRect Tabs = RowRect;
+				for(size_t i = 0; i < 3; ++i)
+				{
+					const int Category = aOrder[Row][i];
+					Tabs.VSplitLeft(Tabs.w / (3 - i), &Button, &Tabs);
+					const int Corners = i == 0 ? IGraphics::CORNER_L : i == 2 ? IGraphics::CORNER_R : IGraphics::CORNER_NONE;
+					if(Context.m_pMenus->DoButton_MenuTab(&m_aCategoryButtons[Category], BcLocalize(aCategories[Category].m_pLabel), m_Tab == Category, &Button, Corners, nullptr, nullptr, nullptr, nullptr, 4.0f))
+						m_Tab = Category;
+				}
 			}
 		}
 
@@ -1425,19 +1807,32 @@ public:
 				ResetResults(State);
 			}
 		}
+		if(Category == SKINS)
+		{
+			View.HSplitTop(4.0f, nullptr, &View);
+			View.HSplitTop(20.0f, &Button, &View);
+			Button.VSplitLeft(std::min(150.0f, Button.w), &Button, nullptr);
+			const char *apSources[] = {BcLocalize("All sources"), "TeeData", "DDNet", "DDStats"};
+			const int SourceFilter = Ui.DoDropDown(&Button, State.m_SourceFilter, apSources, std::size(apSources), State.m_SourceState);
+			if(SourceFilter != State.m_SourceFilter)
+			{
+				State.m_SourceFilter = SourceFilter;
+				ResetResults(State);
+			}
+		}
 
 		if(State.m_Version != m_IndexVersion)
 			Rebuild(State, Category);
 		View.HSplitTop(21.0f, &Status, &View);
 		View.HSplitBottom(5.0f, &View, nullptr);
-		const bool IsLoading = m_IndexCategory == Category || m_aIndexPending[Category];
-		const bool IsPartial = m_aIndexPartial[Category];
+		const bool IsLoading = m_IndexCategory == Category || AnyPending(Category);
+		const bool IsPartial = AnyPartial(Category);
 		char aStatus[220];
-		str_format(aStatus, sizeof(aStatus), "%s · %d%s%s", "TeeData", static_cast<int>(State.m_vMatches.size()),
+		str_format(aStatus, sizeof(aStatus), "%s · %d%s%s", Category == SKINS ? BcLocalize("Skins") : "TeeData", static_cast<int>(State.m_vMatches.size()),
 			IsLoading ? " · " : IsPartial ? " · " :
-							"",
+						"",
 			IsLoading ? BcLocalize("Loading catalog") : IsPartial ? BcLocalize("Catalog incomplete. Try Refresh.") :
-										"");
+									"");
 		Label(Ui, Status, aStatus, 11.0f);
 
 		if(State.m_vMatches.empty())
@@ -1459,91 +1854,92 @@ public:
 			View.HSplitBottom(4.0f, &View, nullptr);
 			constexpr float ButtonWidth = 85.0f;
 			constexpr float LabelWidth = 80.0f;
-			constexpr float Gap = 5.0f;
-			constexpr float PagerWidth = 2.0f * (ButtonWidth + Gap) + LabelWidth;
-			Footer.VMargin(std::max(0.0f, (Footer.w - PagerWidth) / 2.0f), &Footer);
-			const float Scale = Footer.w / PagerWidth;
-			Footer.VSplitLeft(ButtonWidth * Scale, &Previous, &Footer);
-			Footer.VSplitRight(ButtonWidth * Scale, &Footer, &Next);
-			Footer.VMargin(Gap * Scale, &Footer);
-			if(State.m_Page > 0 && Context.Button(m_PrevPageButton, BcLocalize("Previous page"), 0, Previous))
-				--State.m_Page;
-			if(State.m_Page + 1 < Pages && Context.Button(m_NextPageButton, BcLocalize("Next page"), 0, Next))
-				++State.m_Page;
-			char aPageLabel[80];
-			str_format(aPageLabel, sizeof(aPageLabel), BcLocalize("Page %d / %d"), State.m_Page + 1, Pages);
-			Label(Ui, Footer, aPageLabel, 11.0f, TEXTALIGN_MC);
-		}
-		if(State.m_Page != PreviousPage)
-		{
-			State.m_Selected = {};
-			State.m_List.Reset();
-		}
-		const int PageStart = State.m_Page * RESULTS_PER_PAGE;
-		const int PageSize = std::min(RESULTS_PER_PAGE, Results - PageStart);
-		int Selected = 0;
-		for(int i = 0; i < PageSize; ++i)
-			if(State.m_vMatches[PageStart + i]->m_Key == State.m_Selected)
-			{
-				Selected = i;
-				break;
-			}
-
-		CUIRect Grid, Details;
-		View.VSplitRight(std::clamp(View.w * 0.31f, 142.0f, 260.0f), &Grid, &Details);
-		Grid.VSplitRight(7.0f, &Grid, nullptr);
-		RenderDetails(Context, *State.m_vMatches[PageStart + Selected], Details, Now);
-		State.m_List.SetActive(!Ui.IsPopupOpen() && CLineInput::GetActiveInput() != &State.m_Search);
-		State.m_List.DoStart(79.0f, PageSize, std::clamp(static_cast<int>(Grid.w / 122.0f), 1, 8), 1, Selected, &Grid, false);
-		bool AuthorChanged = false;
-		for(int i = 0; i < PageSize; ++i)
-		{
-			const SAsset *pAsset = State.m_vMatches[PageStart + i];
-			const auto Item = State.m_List.DoNextItem(pAsset);
-			if(!Item.m_Visible)
-				continue;
-			CUIRect Card, Title, Author;
-			Item.m_Rect.Margin(3.0f, &Card);
-			Card.Draw(ColorRGBA(0.04f, 0.06f, 0.09f, 0.68f), IGraphics::CORNER_ALL, 5.0f);
-			Card.Margin(4.0f, &Card);
-			Card.HSplitBottom(13.0f, &Card, &Author);
-			Card.HSplitBottom(15.0f, &Card, &Title);
-			const auto *pImage = Preview(*pAsset, false, Now);
-			if(pImage)
-				DrawTexture(Context.Graphics(), *pImage, Card);
-			else
-				Label(Ui, Card, BcLocalize(Category == MAPRES ? "Map image" : aCategories[Category].m_pLabel), 10.0f, TEXTALIGN_MC);
-			Label(Ui, Title, pAsset->m_Name.c_str(), 11.5f, TEXTALIGN_MC);
-			const auto Install = m_Installs.find(pAsset->m_Key);
-			const bool HasTransfer = Install != m_Installs.end() && Install->second.m_Asset.m_Checksum == pAsset->m_Checksum &&
-						 (Install->second.m_pRequest || Install->second.m_pJob || Install->second.m_State == EInstall::QUEUED);
-			if(pAsset->m_Installed || HasTransfer)
-			{
-				CUIRect Badge;
-				Card.HSplitTop(12.0f, &Badge, nullptr);
-				Badge.VSplitRight(std::min(78.0f, Badge.w), nullptr, &Badge);
-				Badge.Draw(ColorRGBA(0.02f, 0.02f, 0.02f, 0.8f), IGraphics::CORNER_ALL, 3.0f);
-				Badge.VMargin(3.0f, &Badge);
-				Label(Ui, Badge, pAsset->m_Installed ? BcLocalize("Installed") : StatusLabel(Install->second.m_State), 8.0f, TEXTALIGN_MC);
-			}
-			const bool HasAuthor = pAsset->m_AuthorId > 0 && !pAsset->m_Author.empty();
-			if(HasAuthor && Ui.DoButtonLogic(&pAsset->m_Author, 0, &Author, BUTTONFLAG_LEFT))
-			{
-				State.m_AuthorId = pAsset->m_AuthorId;
-				State.m_AuthorName = pAsset->m_Author;
-				State.m_Search.Clear();
-				AuthorChanged = true;
-			}
-			if(HasAuthor && Ui.HotItem() == &pAsset->m_Author)
-				Author.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.13f), IGraphics::CORNER_ALL, 3.0f);
-			Label(Ui, Author, HasAuthor ? pAsset->m_Author.c_str() : BcLocalize("Unknown author"), 9.0f, TEXTALIGN_MC);
-		}
-		const int NewSelected = State.m_List.DoEnd();
-		if(AuthorChanged)
-			ResetResults(State);
-		else if(NewSelected >= 0 && NewSelected < PageSize)
-			State.m_Selected = State.m_vMatches[PageStart + NewSelected]->m_Key;
+			constexpr float Gap = 5.0
+f;
+		constexpr float PagerWidth = 2.0f * (ButtonWidth + Gap) + LabelWidth;
+		Footer.VMargin(std::max(0.0f, (Footer.w - PagerWidth) / 2.0f), &Footer);
+		const float Scale = Footer.w / PagerWidth;
+		Footer.VSplitLeft(ButtonWidth * Scale, &Previous, &Footer);
+		Footer.VSplitRight(ButtonWidth * Scale, &Footer, &Next);
+		Footer.VMargin(Gap * Scale, &Footer);
+		if(State.m_Page > 0 && Context.Button(m_PrevPageButton, BcLocalize("Previous page"), 0, Previous))
+			--State.m_Page;
+		if(State.m_Page + 1 < Pages && Context.Button(m_NextPageButton, BcLocalize("Next page"), 0, Next))
+			++State.m_Page;
+		char aPageLabel[80];
+		str_format(aPageLabel, sizeof(aPageLabel), BcLocalize("Page %d / %d"), State.m_Page + 1, Pages);
+		Label(Ui, Footer, aPageLabel, 11.0f, TEXTALIGN_MC);
 	}
+	if(State.m_Page != PreviousPage)
+	{
+		State.m_Selected = {};
+		State.m_List.Reset();
+	}
+	const int PageStart = State.m_Page * RESULTS_PER_PAGE;
+	const int PageSize = std::min(RESULTS_PER_PAGE, Results - PageStart);
+	int Selected = 0;
+	for(int i = 0; i < PageSize; ++i)
+		if(State.m_vMatches[PageStart + i]->m_Key == State.m_Selected)
+		{
+			Selected = i;
+			break;
+		}
+
+	CUIRect Grid, Details;
+	View.VSplitRight(std::clamp(View.w * 0.31f, 142.0f, 260.0f), &Grid, &Details);
+	Grid.VSplitRight(7.0f, &Grid, nullptr);
+	RenderDetails(Context, *State.m_vMatches[PageStart + Selected], Details, Now);
+	State.m_List.SetActive(!Ui.IsPopupOpen() && CLineInput::GetActiveInput() != &State.m_Search);
+	State.m_List.DoStart(79.0f, PageSize, std::clamp(static_cast<int>(Grid.w / 122.0f), 1, 8), 1, Selected, &Grid, false);
+	bool AuthorChanged = false;
+	for(int i = 0; i < PageSize; ++i)
+	{
+		const SAsset *pAsset = State.m_vMatches[PageStart + i];
+		const auto Item = State.m_List.DoNextItem(pAsset);
+		if(!Item.m_Visible)
+			continue;
+		CUIRect Card, Title, Author;
+		Item.m_Rect.Margin(3.0f, &Card);
+		Card.Draw(ColorRGBA(0.04f, 0.06f, 0.09f, 0.68f), IGraphics::CORNER_ALL, 5.0f);
+		Card.Margin(4.0f, &Card);
+		Card.HSplitBottom(13.0f, &Card, &Author);
+		Card.HSplitBottom(15.0f, &Card, &Title);
+		const auto *pImage = Preview(*pAsset, false, Now);
+		if(pImage)
+			DrawTexture(Context.Graphics(), *pImage, Card);
+		else
+			Label(Ui, Card, BcLocalize(Category == MAPRES ? "Map image" : aCategories[Category].m_pLabel), 10.0f, TEXTALIGN_MC);
+		Label(Ui, Title, pAsset->m_Name.c_str(), 11.5f, TEXTALIGN_MC);
+		const auto Install = m_Installs.find(pAsset->m_Key);
+		const bool HasTransfer = Install != m_Installs.end() && Install->second.m_Asset.m_Checksum == pAsset->m_Checksum &&
+					(Install->second.m_pRequest || Install->second.m_pJob || Install->second.m_State == EInstall::QUEUED);
+		if(pAsset->m_Installed || HasTransfer)
+		{
+			CUIRect Badge;
+			Card.HSplitTop(12.0f, &Badge, nullptr);
+			Badge.VSplitRight(std::min(78.0f, Badge.w), nullptr, &Badge);
+			Badge.Draw(ColorRGBA(0.02f, 0.02f, 0.02f, 0.8f), IGraphics::CORNER_ALL, 3.0f);
+			Badge.VMargin(3.0f, &Badge);
+			Label(Ui, Badge, pAsset->m_Installed ? BcLocalize("Installed") : StatusLabel(Install->second.m_State), 8.0f, TEXTALIGN_MC);
+		}
+		const bool HasAuthor = pAsset->m_AuthorId > 0 && !pAsset->m_Author.empty();
+		if(HasAuthor && Ui.DoButtonLogic(&pAsset->m_Author, 0, &Author, BUTTONFLAG_LEFT))
+		{
+			State.m_AuthorId = pAsset->m_AuthorId;
+			State.m_AuthorName = pAsset->m_Author;
+			State.m_Search.Clear();
+			AuthorChanged = true;
+		}
+		if(HasAuthor && Ui.HotItem() == &pAsset->m_Author)
+			Author.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.13f), IGraphics::CORNER_ALL, 3.0f);
+		Label(Ui, Author, HasAuthor ? pAsset->m_Author.c_str() : BcLocalize("Unknown author"), 9.0f, TEXTALIGN_MC);
+	}
+	const int NewSelected = State.m_List.DoEnd();
+	if(AuthorChanged)
+		ResetResults(State);
+	else if(NewSelected >= 0 && NewSelected < PageSize)
+		State.m_Selected = State.m_vMatches[PageStart + NewSelected]->m_Key;
+}
 
 	bool IsMapEditorOpen(const CEditor &Editor) const
 	{
@@ -1579,6 +1975,7 @@ public:
 			State.m_Search.Deactivate();
 		Editor.Ui()->ClosePopupMenu(&State.m_SortState.m_SelectionPopupContext);
 		Editor.Ui()->ClosePopupMenu(&State.m_InstalledState.m_SelectionPopupContext);
+		Editor.Ui()->ClosePopupMenu(&State.m_SourceState.m_SelectionPopupContext);
 		Editor.Ui()->SetActiveItem(nullptr);
 		Editor.Ui()->SetHotItem(nullptr);
 		Editor.Ui()->SetHotScrollRegion(nullptr);
