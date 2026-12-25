@@ -10,6 +10,8 @@
 #include <atomic>
 #include <mutex>
 
+#include <engine/server.h>
+
 struct SIosEmbeddedServerControl
 {
 	std::atomic<bool> m_StopRequested{false};

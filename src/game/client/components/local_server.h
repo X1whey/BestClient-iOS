@@ -44,7 +44,7 @@ private:
 	void WaitForPort();
 	void OnServerStarted();
 
-	char m_aRconPassword[sizeof(g_Config.m_SvRconPassword)] = "";
+	char m_aRconPassword[128] = "";
 	// Port that the server reported after binding its socket, 0 until then
 	int m_Port = 0;
 	bool m_WaitingForPort = false;

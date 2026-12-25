@@ -111,11 +111,11 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	int m_aCurrentRecvTick[NUM_DUMMIES] = {0, 0};
 	int m_aRconAuthed[NUM_DUMMIES] = {0, 0};
 	char m_aRconUsername[64] = "";
-	char m_aRconPassword[sizeof(g_Config.m_SvRconPassword)] = "";
+	char m_aRconPassword[128] = "";
 	int m_UseTempRconCommands = 0;
 	int m_ExpectedRconCommands = -1;
 	int m_GotRconCommands = 0;
-	char m_aPassword[sizeof(g_Config.m_Password)] = "";
+	char m_aPassword[256] = "";
 	bool m_SendPassword = false;
 
 	int m_ExpectedMaplistEntries = -1;

@@ -14,7 +14,7 @@
 
 class CMotd : public CComponent
 {
-	char m_aServerMotd[std::size(g_Config.m_SvMotd)];
+	char m_aServerMotd[900];
 	int64_t m_ServerMotdTime;
 	int64_t m_ServerMotdUpdateTime;
 	std::chrono::nanoseconds m_ShownSince{0}; // when the MOTD last became visible
