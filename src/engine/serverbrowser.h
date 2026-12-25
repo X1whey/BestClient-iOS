@@ -396,6 +396,9 @@ public:
 	// bestclient
 
 	virtual void Refresh(int Type, bool Force = false) = 0;
+	// bestclient
+	virtual void RefreshLatency() = 0;
+	// bestclient
 	virtual bool IsRefreshing() const = 0;
 	virtual bool IsGettingServerlist() const = 0;
 	virtual bool IsServerlistError() const = 0;
