@@ -259,6 +259,9 @@ public:
 	// interface functions
 	void Shutdown() override;
 	void Refresh(int Type, bool Force = false) override;
+	// bestclient
+	void RefreshLatency() override;
+	// bestclient
 	bool IsRefreshing() const override;
 	bool IsGettingServerlist() const override;
 	bool IsServerlistError() const override;

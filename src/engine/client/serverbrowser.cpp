@@ -865,6 +865,51 @@ void CServerBrowser::SetInfo(CServerEntry *pEntry, const CServerInfo &Info) cons
 	pEntry->m_GotInfo = 1;
 }
 
+// bestclient
+void CServerBrowser::RefreshLatency()
+{
+	if(m_ServerlistType == IServerBrowser::TYPE_LAN)
+		return;
+
+	std::vector<NETADDR> vSeenAddrs;
+	bool AnyQueued = false;
+	for(CServerEntry *pEntry : m_vpServerlist)
+	{
+		if(pEntry->m_Info.m_NumAddresses <= 0)
+			continue;
+		if(pEntry->m_Info.m_FavoriteAllowPing == TRISTATE::NONE)
+			continue;
+		// Skip requests that are already queued or waiting for a response.
+		if(pEntry->m_pPrevReq || pEntry->m_pNextReq || m_pFirstReqServer == pEntry || pEntry->m_RequestTime > 0)
+			continue;
+
+		NETADDR Addr = pEntry->m_Info.m_aAddresses[0];
+		Addr.port = 0;
+		Addr.type &= ~NETTYPE_TW7;
+		bool AlreadySeen = false;
+		for(const NETADDR &Other : vSeenAddrs)
+		{
+			if(net_addr_comp(&Addr, &Other) == 0)
+			{
+				AlreadySeen = true;
+				break;
+			}
+		}
+		if(AlreadySeen)
+			continue;
+		vSeenAddrs.push_back(Addr);
+
+		pEntry->m_RequestTime = 0;
+		pEntry->m_RequestIgnoreInfo = true;
+		QueueRequest(pEntry);
+		AnyQueued = true;
+	}
+
+	if(AnyQueued)
+		m_CurrentMaxRequests = std::max(1, g_Config.m_BrMaxRequests);
+}
+// bestclient
+
 void CServerBrowser::SetLatency(NETADDR Addr, int Latency)
 {
 	m_pPingCache->CachePing(Addr, Latency);
@@ -1141,6 +1186,10 @@ void CServerBrowser::Refresh(int Type, bool Force)
 			UpdateFromHttp();
 			Sort();
 		}
+		else
+		{
+			RefreshLatency();
+		}
 	}
 }
 
@@ -1314,6 +1363,7 @@ void CServerBrowser::UpdateFromHttp()
 	}
 
 	RequestResort();
+	RefreshLatency();
 }
 
 void CServerBrowser::CleanUp()
