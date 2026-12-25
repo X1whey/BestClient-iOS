@@ -3611,7 +3611,7 @@ void CMenus::RenderSettingsBestClientGameplay(CUIRect MainView)
 	const float InputsExpandedHeight = BC_MODULE_REVEAL(InputsEnabled, InputsExpandedTargetHeight, Client()->RenderFrameTime());
 	const float InputsHeaderHeight = LineSize + MarginSmall + LineSize;
 	const bool InputDebounceBlocked = GameClient()->m_Controls.IsInputDebounceBlocked();
-	const float InputsFooterLines = (g_Config.m_ClSubTickAiming ? 3.0f : 4.0f) + (InputDebounceBlocked ? 1.0f : 0.0f);
+	const float InputsFooterLines = (g_Config.m_ClSubTickAiming ? 4.0f : 5.0f) + (InputDebounceBlocked ? 1.0f : 0.0f);
 	const float InputsBlockHeight = InputsHeaderHeight + InputsExpandedHeight + InputsFooterLines * (MarginSmall + LineSize);
 
 	CUIRect InputsBlock;
@@ -3899,6 +3899,11 @@ void CMenus::RenderSettingsBestClientGameplay(CUIRect MainView)
 	InputsBlock.HSplitTop(MarginSmall, nullptr, &InputsBlock);
 	InputsBlock.HSplitTop(LineSize, &Content, &InputsBlock);
 	DoGameplayTooltipCheckbox(Content, g_Config.m_BcAutoMargin, BcLocalize("Auto margin"), BcLocalize("Adjusts movement prediction based on your ping to reduce jerky movement when your connection is unstable."));
+
+	InputsBlock.HSplitTop(MarginSmall, nullptr, &InputsBlock);
+	InputsBlock.HSplitTop(LineSize, &Button, &InputsBlock);
+	BestClientSettingsSearch::DrawItemHighlight(&g_Config.m_ClPredictionMargin, &Button);
+	Ui()->DoScrollbarOption(&g_Config.m_ClPredictionMargin, &g_Config.m_ClPredictionMargin, &Button, BcLocalize("Prediction margin"), 1, 300, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_NOCLAMPVALUE, "ms");
 
 	InputsBlock.HSplitTop(MarginSmall, nullptr, &InputsBlock);
 	InputsBlock.HSplitTop(LineSize, &Content, &InputsBlock);

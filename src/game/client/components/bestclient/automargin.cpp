@@ -11,7 +11,7 @@
 
 namespace
 {
-	constexpr int BASE_MARGIN = 9;
+	constexpr int BASE_MARGIN = 1;
 	constexpr int MAX_MARGIN = 300;
 	constexpr float CHECK_INTERVAL_SECONDS = 0.5f;
 	constexpr float PING_SMOOTH_FACTOR_RISE = 0.45f;

@@ -926,6 +926,15 @@ static int priv_net_create_socket(int domain, int type, const NETADDR *bindaddr,
 	return sock;
 }
 
+#if defined(CONF_PLATFORM_IOS)
+static void net_set_ios_service_type(int Socket)
+{
+	int ServiceType = NET_SERVICE_TYPE_VO;
+	if(setsockopt(Socket, SOL_SOCKET, SO_NET_SERVICE_TYPE, (const char *)&ServiceType, sizeof(ServiceType)) != 0)
+		log_error("net", "Setting SO_NET_SERVICE_TYPE on iOS failed (%s)", net_error_message().c_str());
+}
+#endif
+
 NETSOCKET net_udp_create(NETADDR bindaddr)
 {
 	NETSOCKET sock = (NETSOCKET_INTERNAL *)malloc(sizeof(*sock));
@@ -959,6 +968,9 @@ NETSOCKET net_udp_create(NETADDR bindaddr)
 					log_error("net", "Setting IP_TOS on IPv4 failed (%s)", net_error_message().c_str());
 				}
 			}
+#if defined(CONF_PLATFORM_IOS)
+			net_set_ios_service_type(socket);
+#endif
 		}
 	}
 
@@ -1005,6 +1017,9 @@ NETSOCKET net_udp_create(NETADDR bindaddr)
 					log_error("net", "Setting IPV6_TCLASS failed (%s)", net_error_message().c_str());
 				}
 			}
+#endif
+#if defined(CONF_PLATFORM_IOS)
+			net_set_ios_service_type(socket);
 #endif
 		}
 	}

@@ -640,6 +640,12 @@ bool CBestClient::SetChatMutePart(const char *pPart, bool Muted)
 
 void CBestClient::OnInit()
 {
+	if(!g_Config.m_BcPingMarginTuned)
+	{
+		if(g_Config.m_ClPredictionMargin == 10)
+			g_Config.m_ClPredictionMargin = 1;
+		g_Config.m_BcPingMarginTuned = 1;
+	}
 	m_MenuMediaBackground.Init(Graphics(), Storage());
 	m_AnimatedSkin.Init(Graphics(), Storage());
 	BestClientApplyMenuFont(TextRender());

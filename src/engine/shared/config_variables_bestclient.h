@@ -174,6 +174,7 @@ MACRO_CONFIG_INT(BcSnowInputOthers, bc_snow_input_others, 0, 0, 1, CFGFLAG_CLIEN
 MACRO_CONFIG_INT(BcNextInputAmount, bc_next_input_amount, 0, 0, 500, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Next input amount in 0.01 ticks")
 MACRO_CONFIG_INT(BcNextInputOthers, bc_next_input_others, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Apply Next input to other tees")
 MACRO_CONFIG_INT(BcAutoMargin, bc_auto_margin, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto margin")
+MACRO_CONFIG_INT(BcPingMarginTuned, bc_ping_margin_tuned, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Prediction margin was lowered to the low ping default")
 
 // MuteOthers
 MACRO_CONFIG_INT(BcMuteOthersHook, bc_mute_others_hook, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Mute hook sounds of other players")
