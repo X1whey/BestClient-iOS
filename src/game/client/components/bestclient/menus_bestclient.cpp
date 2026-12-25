@@ -6883,6 +6883,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 	}
 	Ui()->DoLabel(&Row, aBuf, 14.0f, TEXTALIGN_ML);
 
+	static char s_aServerError[256] = "";
 	if(s_aServerError[0] != '\0')
 	{
 		View.HSplitTop(4.0f, nullptr, &View);
@@ -6945,7 +6946,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 	};
 
 	static CButtonContainer s_StartButton, s_StopButton, s_RestartButton;
-	static char s_aServerError[256] = "";
 	if(!Running)
 	{
 		if(DoButton_Menu(&s_StartButton, BcLocalize("Start"), 0, &B1))
@@ -7197,9 +7197,9 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 	CUIRect LogView = View;
 	LogView.h = std::min(LogView.h, 180.0f);
 	static char s_aLog[16384];
-	static int64 s_LastLogRead = 0;
+	static int64_t s_LastLogRead = 0;
 	static bool s_HasLog = false;
-	const int64 LogNow = time_get();
+	const int64_t LogNow = time_get();
 	if(LogNow - s_LastLogRead >= time_freq())
 	{
 		s_LastLogRead = LogNow;
