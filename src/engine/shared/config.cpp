@@ -15,6 +15,10 @@
 
 CConfig g_Config;
 
+#if defined(CONF_PLATFORM_IOS)
+extern "C" bool IosEmbeddedServerConfigMutationInProgress();
+#endif
+
 // ----------------------- Config Variables
 
 static void EscapeParam(char *pDst, const char *pSrc, int Size)
@@ -385,6 +389,10 @@ void CConfigManager::SetGameSettingsReadOnly(bool ReadOnly)
 
 bool CConfigManager::Save()
 {
+#if defined(CONF_PLATFORM_IOS)
+	if(IosEmbeddedServerConfigMutationInProgress())
+		return true;
+#endif
 	if(!m_pStorage || !g_Config.m_ClSaveSettings)
 		return true;
 

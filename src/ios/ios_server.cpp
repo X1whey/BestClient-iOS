@@ -24,6 +24,7 @@
 #include <game/server/bestclient/training_server.h>
 #include <game/version.h>
 
+#include <atomic>
 #include <mutex>
 #include <memory>
 #include <vector>
@@ -53,6 +54,12 @@ static void IosServerDiag(const char *pMessage)
 		io_write(File, aLine, str_length(aLine));
 		io_close(File);
 	}
+}
+static std::atomic<bool> s_ConfigMutationInProgress{false};
+
+extern "C" bool IosEmbeddedServerConfigMutationInProgress()
+{
+	return s_ConfigMutationInProgress.load();
 }
 static std::mutex s_EmbeddedServerMutex;
 
@@ -124,9 +131,15 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	IGameServer *pGameServer = CreateGameServer();
 	pKernel->RegisterInterface(pGameServer);
 
+	s_ConfigMutationInProgress.store(true);
 	pEngine->Init();
 	pConsole->Init();
 	pConfigManager->Init();
+	// Server initialization above resets the shared g_Config to defaults.
+	// Restore the client's config immediately so the client thread never
+	// observes default values while the embedded server is running.
+	g_Config = SavedConfig;
+	s_ConfigMutationInProgress.store(false);
 
 	pServer->RegisterCommands();
 
@@ -240,12 +253,12 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 		g_Config.m_SvMaxClientsPerIp = SavedConfig.m_SvMaxClientsPerIp;
 	}
 
-	delete pKernel;
-
 	{
 		std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
 		s_pEmbeddedServer = nullptr;
 	}
+
+	delete pKernel;
 
 	if(!Training)
 	{
