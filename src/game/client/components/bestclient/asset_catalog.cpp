@@ -800,7 +800,6 @@ namespace
 			if(pDataObj->type != json_object)
 				return;
 			const std::string Base = std::string(JsonString(json_object_get(pDataObj, "base")));
-			const std::string Suffix = std::string(JsonString(json_object_get(pDataObj, "suffix")));
 			const json_value *pAssets = json_object_get(pDataObj, "assets");
 			if(pAssets->type != json_array)
 				return;
@@ -839,7 +838,7 @@ namespace
 				else if(!UrlView.empty())
 					ThumbUrl = FileUrl;
 				else
-					ThumbUrl = FileUrl + Suffix;
+					ThumbUrl = FileUrl;
 				if(FileUrl.empty())
 					continue;
 				SAsset Asset;
@@ -1913,7 +1912,7 @@ public:
 		if(!Context.m_pEditor)
 		{
 			View.HSplitTop(8.0f, nullptr, &View);
-			View.HSplitTop(40.0f, &Categories, &View);
+			View.HSplitTop(60.0f, &Categories, &View);
 			constexpr int aOrder[][3] = {
 				{ENTITIES, GAME, EMOTICONS},
 				{PARTICLES, SKINS, CURSORS},
@@ -2010,7 +2009,7 @@ public:
 		const bool IsLoading = m_IndexCategory == Category || AnyPending(Category);
 		const bool IsPartial = AnyPartial(Category);
 		char aStatus[220];
-		str_format(aStatus, sizeof(aStatus), "%s · %d%s%s", Category == SKINS ? BcLocalize("Skins") : "TeeData", static_cast<int>(State.m_vMatches.size()),
+		str_format(aStatus, sizeof(aStatus), "%s · %d%s%s", Category == SKINS ? BcLocalize("Skins") : (Category == HUD || Category == EXTRAS) ? "DDNet Workshop" : "TeeData", static_cast<int>(State.m_vMatches.size()),
 			IsLoading ? " · " : IsPartial ? " · " :
 						"",
 			IsLoading ? BcLocalize("Loading catalog") : IsPartial ? BcLocalize("Catalog incomplete. Try Refresh.") :
