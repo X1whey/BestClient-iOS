@@ -75,6 +75,8 @@ void CChatBubbles::OnMessage(int MsgType, void *pRawMsg)
 
 void CChatBubbles::UpdateBubbleOffsets(int ClientId, float InputBubbleHeight)
 {
+	if(ClientId < 0 || ClientId >= MAX_CLIENTS)
+		return;
 	float Offset = 0.0f;
 	if(InputBubbleHeight > 0.0f)
 		Offset += InputBubbleHeight + BcChatBubbleMarginBetween;

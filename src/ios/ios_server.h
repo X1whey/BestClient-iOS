@@ -10,7 +10,7 @@
 #include <atomic>
 #include <mutex>
 
-#include <engine/server.h>
+#include <engine/server/server.h>
 
 struct SIosEmbeddedServerControl
 {
