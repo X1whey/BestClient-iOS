@@ -56,10 +56,16 @@ static void IosServerDiag(const char *pMessage)
 	}
 }
 static std::atomic<bool> s_ConfigMutationInProgress{false};
+static std::atomic<bool> s_EmbeddedServerRunning{false};
 
 extern "C" bool IosEmbeddedServerConfigMutationInProgress()
 {
 	return s_ConfigMutationInProgress.load();
+}
+
+extern "C" bool IosEmbeddedServerIsRunningFlag()
+{
+	return s_EmbeddedServerRunning.load();
 }
 static std::mutex s_EmbeddedServerMutex;
 
@@ -231,27 +237,39 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	pEngine->SetAdditionalLogger(pServerLogger);
 
 	IosServerDiag("IosRunEmbeddedServer: starting Run");
+	s_EmbeddedServerRunning.store(true);
 	int Ret = pServer->Run();
+	s_EmbeddedServerRunning.store(false);
 	IosServerDiag("IosRunEmbeddedServer: Run returned");
 
 	pServerLogger->OnServerDeletion();
 
-	if(Training)
-	{
-		str_copy(g_Config.m_SvName, SavedConfig.m_SvName);
-		str_copy(g_Config.m_SvMap, SavedConfig.m_SvMap);
-		str_copy(g_Config.m_SvPortFile, SavedConfig.m_SvPortFile);
-		str_copy(g_Config.m_Bindaddr, SavedConfig.m_Bindaddr);
-		str_copy(g_Config.m_SvRegister, SavedConfig.m_SvRegister);
-		str_copy(g_Config.m_Password, SavedConfig.m_Password);
-		str_copy(g_Config.m_SvRconPassword, SavedConfig.m_SvRconPassword);
-		g_Config.m_SvPort = SavedConfig.m_SvPort;
-		str_copy(g_Config.m_SvSqliteFile, SavedConfig.m_SvSqliteFile);
-		g_Config.m_SvIpv4Only = SavedConfig.m_SvIpv4Only;
-		g_Config.m_SvSixup = SavedConfig.m_SvSixup;
-		g_Config.m_SvMaxClients = SavedConfig.m_SvMaxClients;
-		g_Config.m_SvMaxClientsPerIp = SavedConfig.m_SvMaxClientsPerIp;
-	}
+	// Restore only server-flagged variables from the captured client config.
+	// This reverts temporary server values (ports, maps, passwords, ...) while
+	// preserving any client settings changed during the run.
+	pConfigManager->VisitVariables([](SConfigVariable *pVar, void *pUserData) {
+		const CConfig *pSaved = static_cast<const CConfig *>(pUserData);
+		if(!(pVar->m_Flags & CFGFLAG_SERVER))
+			return;
+		if(pVar->m_Type == SConfigVariable::VAR_INT)
+		{
+			auto *p = static_cast<SIntConfigVariable *>(pVar);
+			const size_t Offset = reinterpret_cast<const char *>(p->m_pVariable) - reinterpret_cast<const char *>(&g_Config);
+			*p->m_pVariable = *reinterpret_cast<const int *>(reinterpret_cast<const char *>(pSaved) + Offset);
+		}
+		else if(pVar->m_Type == SConfigVariable::VAR_COLOR)
+		{
+			auto *p = static_cast<SColorConfigVariable *>(pVar);
+			const size_t Offset = reinterpret_cast<const char *>(p->m_pVariable) - reinterpret_cast<const char *>(&g_Config);
+			*p->m_pVariable = *reinterpret_cast<const unsigned *>(reinterpret_cast<const char *>(pSaved) + Offset);
+		}
+		else if(pVar->m_Type == SConfigVariable::VAR_STRING)
+		{
+			auto *p = static_cast<SStringConfigVariable *>(pVar);
+			const size_t Offset = reinterpret_cast<const char *>(p->m_pStr) - reinterpret_cast<const char *>(&g_Config);
+			str_copy(p->m_pStr, reinterpret_cast<const char *>(pSaved) + Offset, p->m_MaxSize);
+		}
+	}, &SavedConfig);
 
 	{
 		std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
@@ -259,11 +277,6 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	}
 
 	delete pKernel;
-
-	if(!Training)
-	{
-		g_Config = SavedConfig;
-	}
 
 	char aRetMsg[128];
 	str_format(aRetMsg, sizeof(aRetMsg), "IosRunEmbeddedServer: finished ret=%d", Ret);

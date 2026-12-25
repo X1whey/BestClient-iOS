@@ -17,6 +17,7 @@ CConfig g_Config;
 
 #if defined(CONF_PLATFORM_IOS)
 extern "C" bool IosEmbeddedServerConfigMutationInProgress();
+extern "C" bool IosEmbeddedServerIsRunningFlag();
 #endif
 
 // ----------------------- Config Variables
@@ -428,11 +429,16 @@ bool CConfigManager::Save()
 		char aLineBuf[2048];
 		for(const SConfigVariable *pVariable : m_vpAllVariables)
 		{
-			if(pVariable->m_ConfigDomain == ConfigDomain && (pVariable->m_Flags & CFGFLAG_SAVE) != 0 && !pVariable->IsDefault())
-			{
-				pVariable->Serialize(aLineBuf, sizeof(aLineBuf));
-				WriteLine(aLineBuf, ConfigDomain);
-			}
+			if(pVariable->m_ConfigDomain != ConfigDomain || (pVariable->m_Flags & CFGFLAG_SAVE) == 0 || pVariable->IsDefault())
+				continue;
+#if defined(CONF_PLATFORM_IOS)
+			// While an embedded server is running, do not persist its temporary
+			// server values into the client's settings files.
+			if(IosEmbeddedServerIsRunningFlag() && (pVariable->m_Flags & CFGFLAG_SERVER) != 0)
+				continue;
+#endif
+			pVariable->Serialize(aLineBuf, sizeof(aLineBuf));
+			WriteLine(aLineBuf, ConfigDomain);
 		}
 	}
 
