@@ -166,7 +166,7 @@ void CTrainingServer::SetTeam(CGameContext &Game, int Id, int Team)
 	CPlayer *pPlayer = Game.m_apPlayers[Id];
 	if(Team == pPlayer->GetTeam())
 		return;
-	if(const CCharacter *pCharacter = pPlayer->GetCharacter())
+	if(const CServerCharacter *pCharacter = pPlayer->GetCharacter())
 		pPlayer->m_ViewPos = pCharacter->GetPos();
 	pPlayer->KillCharacter(WEAPON_GAME, false);
 	pPlayer->SetTeam(Team, false);
@@ -304,7 +304,7 @@ void CTrainingServer::AfterTick(CGameContext &Game)
 		{
 			const auto &Door = m_Scene.m_vDoors[Index];
 			const vec2 Pos(Door.m_Start.m_X * 32 + 16, Door.m_Start.m_Y * 32 + 16);
-			CDoor::Create(&Game.m_World, Pos, pi / 4 * Door.m_Direction, Door.m_Length * 32, m_vNumbers[Index]);
+			CServerDoor::Create(&Game.m_World, Pos, pi / 4 * Door.m_Direction, Door.m_Length * 32, m_vNumbers[Index]);
 		}
 		UpdateDoors(Game);
 		SendState(Game);

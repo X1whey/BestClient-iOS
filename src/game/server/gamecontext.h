@@ -47,7 +47,7 @@
 
 */
 
-class CCharacter;
+class CServerCharacter;
 class IConfigManager;
 class CConfig;
 class CHeap;
@@ -234,12 +234,12 @@ public:
 	CNetObj_PlayerInput GetLastPlayerInput(int ClientId) const;
 
 	IGameController *m_pController;
-	CGameWorld m_World;
+	CServerGameWorld m_World;
 	CPlayerMapping m_PlayerMapping;
 
 	// helper functions
-	CCharacter *GetPlayerChar(int ClientId);
-	const CCharacter *GetPlayerChar(int ClientId) const;
+	CServerCharacter *GetPlayerChar(int ClientId);
+	const CServerCharacter *GetPlayerChar(int ClientId) const;
 	const CPlayer *FindPlayerByName(const char *pName) const;
 	// Returns `nullptr` if no player is found.
 	CPlayer *FindPlayerByName(const char *pName);
@@ -494,8 +494,8 @@ private:
 
 	static void ConToTeleporter(IConsole::IResult *pResult, void *pUserData);
 	static void ConToCheckTeleporter(IConsole::IResult *pResult, void *pUserData);
-	void Teleport(CCharacter *pChr, vec2 Pos);
-	void PracticeTeleport(CCharacter *pChr, vec2 Pos);
+	void Teleport(CServerCharacter *pChr, vec2 Pos);
+	void PracticeTeleport(CServerCharacter *pChr, vec2 Pos);
 	static void ConTeleport(IConsole::IResult *pResult, void *pUserData);
 
 	static void ConInfo(IConsole::IResult *pResult, void *pUserData);
@@ -599,7 +599,7 @@ private:
 
 	static void ConReloadCensorlist(IConsole::IResult *pResult, void *pUserData);
 
-	CCharacter *GetPracticeCharacter(IConsole::IResult *pResult);
+	CServerCharacter *GetPracticeCharacter(IConsole::IResult *pResult);
 
 	CMutes m_Mutes;
 	CMutes m_VoteMutes;

@@ -244,14 +244,14 @@ CNetObj_PlayerInput CGameContext::GetLastPlayerInput(int ClientId) const
 	return m_aLastPlayerInput[ClientId];
 }
 
-CCharacter *CGameContext::GetPlayerChar(int ClientId)
+CServerCharacter *CGameContext::GetPlayerChar(int ClientId)
 {
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || !m_apPlayers[ClientId])
 		return nullptr;
 	return m_apPlayers[ClientId]->GetCharacter();
 }
 
-const CCharacter *CGameContext::GetPlayerChar(int ClientId) const
+const CServerCharacter *CGameContext::GetPlayerChar(int ClientId) const
 {
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || !m_apPlayers[ClientId])
 		return nullptr;
@@ -334,7 +334,7 @@ void CGameContext::FillAntibot(CAntibotRoundData *pData)
 		if(m_apPlayers[i])
 		{
 			str_copy(pChar->m_aName, Server()->ClientName(i));
-			CCharacter *pGameChar = m_apPlayers[i]->GetCharacter();
+			CServerCharacter *pGameChar = m_apPlayers[i]->GetCharacter();
 			pChar->m_Alive = (bool)pGameChar;
 			pChar->m_Pause = m_apPlayers[i]->IsPaused();
 			pChar->m_Team = m_apPlayers[i]->GetTeam();
@@ -385,14 +385,14 @@ void CGameContext::CreateExplosion(vec2 Pos, int Owner, int Weapon, bool NoDamag
 	}
 
 	// deal damage
-	CEntity *apEnts[MAX_CLIENTS];
+	CServerEntity *apEnts[MAX_CLIENTS];
 	float Radius = 135.0f;
 	float InnerRadius = 48.0f;
-	int Num = m_World.FindEntities(Pos, Radius, apEnts, MAX_CLIENTS, CGameWorld::ENTTYPE_CHARACTER);
+	int Num = m_World.FindEntities(Pos, Radius, apEnts, MAX_CLIENTS, CServerGameWorld::ENTTYPE_CHARACTER);
 	CClientMask TeamMask = CClientMask().set();
 	for(int i = 0; i < Num; i++)
 	{
-		auto *pChr = static_cast<CCharacter *>(apEnts[i]);
+		auto *pChr = static_cast<CServerCharacter *>(apEnts[i]);
 		vec2 Diff = pChr->m_Pos - Pos;
 		vec2 ForceDir(0, 1);
 		float l = length(Diff);
@@ -788,7 +788,7 @@ void CGameContext::SendChat(int ChatterClientId, int Team, const char *pText, in
 
 void CGameContext::SendStartWarning(int ClientId, const char *pMessage)
 {
-	CCharacter *pChr = GetPlayerChar(ClientId);
+	CServerCharacter *pChr = GetPlayerChar(ClientId);
 	if(pChr && pChr->m_LastStartWarning < Server()->Tick() - 3 * Server()->TickSpeed())
 	{
 		SendChatTarget(ClientId, pMessage);
@@ -1136,7 +1136,7 @@ void CGameContext::SendTuningParams(int ClientId, int Zone)
 
 	CTuningParams Params = m_aTuningList[Zone];
 
-	CCharacter *pCharacter = m_apPlayers[ClientId]->GetCharacter();
+	CServerCharacter *pCharacter = m_apPlayers[ClientId]->GetCharacter();
 	int NeededFakeTuning = pCharacter ? pCharacter->NeededFaketuning() : 0;
 
 	if(NeededFakeTuning & FAKETUNE_SOLO)
@@ -1544,7 +1544,7 @@ void CGameContext::PreInputClients(int ClientId, bool *pClients)
 	if(!pClients || !m_apPlayers[ClientId])
 		return;
 
-	CCharacter *pInputChr = m_apPlayers[ClientId]->GetCharacter();
+	CServerCharacter *pInputChr = m_apPlayers[ClientId]->GetCharacter();
 	if(!pInputChr || m_apPlayers[ClientId]->GetTeam() == TEAM_SPECTATORS || m_apPlayers[ClientId]->IsAfk())
 		return;
 
@@ -2754,7 +2754,7 @@ void CGameContext::OnSetTeamNetMessage(const CNetMsg_Cl_SetTeam *pMsg, int Clien
 		return;
 
 	// Kill Protection
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(pChr)
 	{
 		int CurrTime = (Server()->Tick() - pChr->m_StartTime) / Server()->TickSpeed();
@@ -2846,7 +2846,7 @@ void CGameContext::OnPracticeTeleportNetMessage(const CNetMsg_Cl_PracticeTelepor
 	CPlayer *pPlayer = m_apPlayers[ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -2966,7 +2966,7 @@ void CGameContext::OnEmoticonNetMessage(const CNetMsg_Cl_Emoticon *pMsg, int Cli
 	if(g_Config.m_SvSpamprotection && CheckPreventEmote((int64_t)pPlayer->m_LastEmote, (int64_t)g_Config.m_SvEmoticonMsDelay))
 		return;
 
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 
 	// player needs a character to send emotes
 	if(!pChr)
@@ -3047,7 +3047,7 @@ void CGameContext::OnKillNetMessage(const CNetMsg_Cl_Kill *pMsg, int ClientId)
 	if(pPlayer->IsPaused())
 		return;
 
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -3461,7 +3461,7 @@ void CGameContext::ConHotReload(IConsole::IResult *pResult, void *pUserData)
 		if(!pSelf->GetPlayerChar(i))
 			continue;
 
-		CCharacter *pChar = pSelf->GetPlayerChar(i);
+		CServerCharacter *pChar = pSelf->GetPlayerChar(i);
 
 		// Save the tee individually
 		delete pSelf->m_apSavedTees[i];

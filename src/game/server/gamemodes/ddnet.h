@@ -14,8 +14,8 @@ public:
 
 	CScore *Score();
 
-	void HandleCharacterTiles(class CCharacter *pChr, int MapIndex) override;
-	void SetArmorProgress(CCharacter *pCharacter, int Progress) override;
+	void HandleCharacterTiles(class CServerCharacter *pChr, int MapIndex) override;
+	void SetArmorProgress(CServerCharacter *pCharacter, int Progress) override;
 	int SnapPlayerScore(int SnappingClient, CPlayer *pPlayer) override;
 	CFinishTime SnapPlayerTime(int SnappingClient, CPlayer *pPlayer) override;
 	CFinishTime SnapMapBestTime(int SnappingClient) override;

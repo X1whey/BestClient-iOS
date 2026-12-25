@@ -13,8 +13,8 @@
 
 static constexpr int PICKUP_PHYSICS_RADIUS = 14;
 
-CPickup::CPickup(CGameWorld *pGameWorld, int Type, int SubType, int Layer, int Number, int Flags) :
-	CEntity(pGameWorld, CGameWorld::ENTTYPE_PICKUP, true, vec2(0, 0), PICKUP_PHYSICS_RADIUS)
+CServerPickup::CServerPickup(CServerGameWorld *pGameWorld, int Type, int SubType, int Layer, int Number, int Flags) :
+	CServerEntity(pGameWorld, CServerGameWorld::ENTTYPE_PICKUP, true, vec2(0, 0), PICKUP_PHYSICS_RADIUS)
 {
 	m_Core = vec2(0.0f, 0.0f);
 	m_Type = Type;
@@ -27,21 +27,21 @@ CPickup::CPickup(CGameWorld *pGameWorld, int Type, int SubType, int Layer, int N
 	GameWorld()->InsertEntity(this);
 }
 
-void CPickup::Reset()
+void CServerPickup::Reset()
 {
 	m_MarkedForDestroy = true;
 }
 
-void CPickup::Tick()
+void CServerPickup::Tick()
 {
 	Move();
 
 	// Check if a player intersected us
-	CEntity *apEnts[MAX_CLIENTS];
-	int Num = GameWorld()->FindEntities(m_Pos, GetProximityRadius() + ms_CollisionExtraSize, apEnts, MAX_CLIENTS, CGameWorld::ENTTYPE_CHARACTER);
+	CServerEntity *apEnts[MAX_CLIENTS];
+	int Num = GameWorld()->FindEntities(m_Pos, GetProximityRadius() + ms_CollisionExtraSize, apEnts, MAX_CLIENTS, CServerGameWorld::ENTTYPE_CHARACTER);
 	for(int i = 0; i < Num; ++i)
 	{
-		auto *pChr = static_cast<CCharacter *>(apEnts[i]);
+		auto *pChr = static_cast<CServerCharacter *>(apEnts[i]);
 
 		if(pChr && pChr->IsAlive())
 		{
@@ -161,11 +161,11 @@ void CPickup::Tick()
 	}
 }
 
-void CPickup::TickPaused()
+void CServerPickup::TickPaused()
 {
 }
 
-void CPickup::Snap(int SnappingClient)
+void CServerPickup::Snap(int SnappingClient)
 {
 	if(NetworkClipped(SnappingClient) || !GetId().has_value())
 		return;
@@ -175,7 +175,7 @@ void CPickup::Snap(int SnappingClient)
 
 	if(SnappingClientVersion < VERSION_DDNET_ENTITY_NETOBJS)
 	{
-		CCharacter *pChar = GameServer()->GetPlayerChar(SnappingClient);
+		CServerCharacter *pChar = GameServer()->GetPlayerChar(SnappingClient);
 
 		if(SnappingClient != SERVER_DEMO_CLIENT && (GameServer()->m_apPlayers[SnappingClient]->GetTeam() == TEAM_SPECTATORS || GameServer()->m_apPlayers[SnappingClient]->IsPaused()) && GameServer()->m_apPlayers[SnappingClient]->SpectatorId() != SPEC_FREEVIEW)
 			pChar = GameServer()->GetPlayerChar(GameServer()->m_apPlayers[SnappingClient]->SpectatorId());
@@ -188,7 +188,7 @@ void CPickup::Snap(int SnappingClient)
 	GameServer()->SnapPickup(CSnapContext(SnappingClientVersion, Sixup, SnappingClient), GetId().value(), m_Pos, m_Type, m_Subtype, m_Number, m_Flags);
 }
 
-void CPickup::Move()
+void CServerPickup::Move()
 {
 	if(Server()->Tick() % (int)(Server()->TickSpeed() * 0.15f) == 0)
 	{

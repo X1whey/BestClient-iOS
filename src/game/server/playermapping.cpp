@@ -41,7 +41,7 @@ void CPlayerMapping::Tick()
 	// Walk the character list ONCE per tick, not once per legacy client
 	int aCharacterIds[MAX_CLIENTS];
 	int NumCharacters = 0;
-	for(CCharacter *pChar = (CCharacter *)GameServer()->m_World.FindFirst(CGameWorld::ENTTYPE_CHARACTER); pChar; pChar = (CCharacter *)pChar->TypeNext())
+	for(CServerCharacter *pChar = (CServerCharacter *)GameServer()->m_World.FindFirst(CServerGameWorld::ENTTYPE_CHARACTER); pChar; pChar = (CServerCharacter *)pChar->TypeNext())
 	{
 		aCharacterIds[NumCharacters++] = pChar->GetPlayer()->GetCid();
 	}
@@ -242,7 +242,7 @@ void CPlayerMapping::CPlayerMap::Update()
 
 	if(m_DoSeeOthersByVote)
 	{
-		CCharacter *pChr = m_pPlayerMapping->GameServer()->GetPlayerChar(m_ClientId);
+		CServerCharacter *pChr = m_pPlayerMapping->GameServer()->GetPlayerChar(m_ClientId);
 		if(pChr && !pChr->IsIdle())
 		{
 			ResetSeeOthers();
@@ -358,7 +358,7 @@ void CPlayerMapping::CPlayerMap::InsertNextEmptyOrReplace(int ClientId)
 
 	// Overflow fallback: all visible non-reserved slots are occupied.
 	// Replace the farthest non-reserved player if the new player is closer.
-	CCharacter *pNewChar = m_pPlayerMapping->GameServer()->GetPlayerChar(ClientId);
+	CServerCharacter *pNewChar = m_pPlayerMapping->GameServer()->GetPlayerChar(ClientId);
 	if(!pNewChar || !Player())
 		return;
 
@@ -374,7 +374,7 @@ void CPlayerMapping::CPlayerMap::InsertNextEmptyOrReplace(int ClientId)
 		if(MappedClientId == -1 || m_aReserved[MappedClientId])
 			continue;
 
-		CCharacter *pMappedChar = m_pPlayerMapping->GameServer()->GetPlayerChar(MappedClientId);
+		CServerCharacter *pMappedChar = m_pPlayerMapping->GameServer()->GetPlayerChar(MappedClientId);
 		if(!pMappedChar)
 			continue;
 

@@ -17,17 +17,17 @@ class CGameContext;
 	Class: Entity
 		Basic entity class.
 */
-class CEntity
+class CServerEntity
 {
 	MACRO_ALLOC_HEAP()
 
 private:
-	friend CGameWorld; // entity list handling
-	CEntity *m_pPrevTypeEntity;
-	CEntity *m_pNextTypeEntity;
+	friend CServerGameWorld; // entity list handling
+	CServerEntity *m_pPrevTypeEntity;
+	CServerEntity *m_pNextTypeEntity;
 
 	/* Identity */
-	CGameWorld *m_pGameWorld;
+	CServerGameWorld *m_pGameWorld;
 	CCollision *m_pCCollision;
 
 	std::optional<int> m_Id;
@@ -54,14 +54,14 @@ public: // TODO: Maybe make protected
 	std::optional<int> GetId() const { return m_Id; }
 
 	/* Constructor */
-	CEntity(CGameWorld *pGameWorld, int Objtype, bool RequestSnapId, vec2 Pos = vec2(0, 0), int ProximityRadius = 0);
+	CServerEntity(CServerGameWorld *pGameWorld, int Objtype, bool RequestSnapId, vec2 Pos = vec2(0, 0), int ProximityRadius = 0);
 
 	/* Destructor */
-	virtual ~CEntity();
+	virtual ~CServerEntity();
 
 	/* Objects */
 	std::vector<SSwitchers> &Switchers() { return m_pGameWorld->m_Core.m_vSwitchers; }
-	CGameWorld *GameWorld() { return m_pGameWorld; }
+	CServerGameWorld *GameWorld() { return m_pGameWorld; }
 	CTuningParams *GlobalTuning() { return &GameWorld()->TuningList()[0]; }
 	CTuningParams *TuningList() { return GameWorld()->TuningList(); }
 	CTuningParams *GetTuning(int i) { return GameWorld()->GetTuning(i); }
@@ -71,8 +71,8 @@ public: // TODO: Maybe make protected
 	CCollision *Collision() { return m_pCCollision; }
 
 	/* Getters */
-	CEntity *TypeNext() { return m_pNextTypeEntity; }
-	CEntity *TypePrev() { return m_pPrevTypeEntity; }
+	CServerEntity *TypeNext() { return m_pNextTypeEntity; }
+	CServerEntity *TypePrev() { return m_pPrevTypeEntity; }
 	const vec2 &GetPos() const { return m_Pos; }
 	float GetProximityRadius() const { return m_ProximityRadius; }
 
@@ -147,7 +147,7 @@ public: // TODO: Maybe make protected
 		Returns:
 			ClientId of the initiator from this entity. -1 created by map.
 			This is used by save/load to remove related entities to the tee.
-			CCharacter should not return the PlayerId, because they get
+			CServerCharacter should not return the PlayerId, because they get
 			handled separately in save/load code.
 	*/
 	virtual int GetOwnerId() const { return -1; }

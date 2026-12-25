@@ -14,8 +14,8 @@
 #include <game/server/player.h>
 #include <game/server/teams.h>
 
-CDragger::CDragger(CGameWorld *pGameWorld, vec2 Pos, float Strength, bool IgnoreWalls, int Layer, int Number) :
-	CEntity(pGameWorld, CGameWorld::ENTTYPE_LASER, true)
+CServerDragger::CServerDragger(CServerGameWorld *pGameWorld, vec2 Pos, float Strength, bool IgnoreWalls, int Layer, int Number) :
+	CServerEntity(pGameWorld, CServerGameWorld::ENTTYPE_LASER, true)
 {
 	m_Core = vec2(0.0f, 0.0f);
 	m_Pos = Pos;
@@ -33,7 +33,7 @@ CDragger::CDragger(CGameWorld *pGameWorld, vec2 Pos, float Strength, bool Ignore
 	GameWorld()->InsertEntity(this);
 }
 
-void CDragger::Tick()
+void CServerDragger::Tick()
 {
 	if(Server()->Tick() % (int)(Server()->TickSpeed() * 0.15f) == 0)
 	{
@@ -54,15 +54,15 @@ void CDragger::Tick()
 	}
 }
 
-void CDragger::LookForPlayersToDrag()
+void CServerDragger::LookForPlayersToDrag()
 {
 	// Create a list of players who are in the range of the dragger
-	CEntity *apPlayersInRange[MAX_CLIENTS];
+	CServerEntity *apPlayersInRange[MAX_CLIENTS];
 	std::fill(std::begin(apPlayersInRange), std::end(apPlayersInRange), nullptr);
 
 	int NumPlayersInRange = GameServer()->m_World.FindEntities(m_Pos,
 		g_Config.m_SvDraggerRange - CCharacterCore::PhysicalSize(),
-		apPlayersInRange, MAX_CLIENTS, CGameWorld::ENTTYPE_CHARACTER);
+		apPlayersInRange, MAX_CLIENTS, CServerGameWorld::ENTTYPE_CHARACTER);
 
 	// The closest player (within range) in a team is selected as the target
 	int aClosestTargetIdInTeam[MAX_CLIENTS];
@@ -76,7 +76,7 @@ void CDragger::LookForPlayersToDrag()
 
 	for(int i = 0; i < NumPlayersInRange; i++)
 	{
-		CCharacter *pTarget = static_cast<CCharacter *>(apPlayersInRange[i]);
+		CServerCharacter *pTarget = static_cast<CServerCharacter *>(apPlayersInRange[i]);
 		const int &TargetTeam = pTarget->Team();
 
 		// Do not create a dragger beam for super player
@@ -149,16 +149,16 @@ void CDragger::LookForPlayersToDrag()
 	}
 }
 
-void CDragger::RemoveDraggerBeam(int ClientId)
+void CServerDragger::RemoveDraggerBeam(int ClientId)
 {
 	m_apDraggerBeam[ClientId] = nullptr;
 }
 
-std::optional<int> CDragger::DraggerBeamUsingDraggerId(int SnappingClientId)
+std::optional<int> CServerDragger::DraggerBeamUsingDraggerId(int SnappingClientId)
 {
 	// At most one dragger beam uses the dragger id for a given snapping client,
 	// in which case the dragger itself must not be snapped
-	CCharacter *pSnapChar = GameServer()->GetPlayerChar(SnappingClientId);
+	CServerCharacter *pSnapChar = GameServer()->GetPlayerChar(SnappingClientId);
 	if(!pSnapChar)
 		return std::nullopt;
 
@@ -172,24 +172,24 @@ std::optional<int> CDragger::DraggerBeamUsingDraggerId(int SnappingClientId)
 	if(m_apDraggerBeam[TargetClientId] == nullptr)
 		return std::nullopt;
 
-	CCharacter *pTargetChar = GameServer()->GetPlayerChar(TargetClientId);
+	CServerCharacter *pTargetChar = GameServer()->GetPlayerChar(TargetClientId);
 	if(!pTargetChar || pTargetChar->Team() != SnapTeam)
 		return std::nullopt;
 
 	return TargetClientId;
 }
 
-bool CDragger::WillDraggerBeamUseDraggerId(int TargetClientId, int SnappingClientId)
+bool CServerDragger::WillDraggerBeamUseDraggerId(int TargetClientId, int SnappingClientId)
 {
 	return DraggerBeamUsingDraggerId(SnappingClientId) == TargetClientId;
 }
 
-void CDragger::Reset()
+void CServerDragger::Reset()
 {
 	m_MarkedForDestroy = true;
 }
 
-void CDragger::Snap(int SnappingClient)
+void CServerDragger::Snap(int SnappingClient)
 {
 	// Only players with the dragger in their field of view or who want to see everything will receive the snap
 	if(NetworkClipped(SnappingClient) || !GetId().has_value())
@@ -211,7 +211,7 @@ void CDragger::Snap(int SnappingClient)
 	else
 	{
 		// Emulate turned off blinking dragger for old clients
-		CCharacter *pChar = GameServer()->GetPlayerChar(SnappingClient);
+		CServerCharacter *pChar = GameServer()->GetPlayerChar(SnappingClient);
 		if(SnappingClient != SERVER_DEMO_CLIENT &&
 			(GameServer()->m_apPlayers[SnappingClient]->GetTeam() == TEAM_SPECTATORS ||
 				GameServer()->m_apPlayers[SnappingClient]->IsPaused()) &&
@@ -234,7 +234,7 @@ void CDragger::Snap(int SnappingClient)
 		m_Pos, m_Pos, StartTick, -1, LASERTYPE_DRAGGER, Subtype, m_Number);
 }
 
-void CDragger::SwapClients(int Client1, int Client2)
+void CServerDragger::SwapClients(int Client1, int Client2)
 {
 	std::swap(m_apDraggerBeam[Client1], m_apDraggerBeam[Client2]);
 	for(int &TargetId : m_aTargetIdInTeam)

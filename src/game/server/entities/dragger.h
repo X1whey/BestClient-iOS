@@ -22,7 +22,7 @@ class CDraggerBeam;
  * A created dragger beam remains for the selected player until one of the criteria is no longer fulfilled. Only then
  * can a new dragger beam be created for that team, which may drag another team partner.
  */
-class CDragger : public CEntity
+class CServerDragger : public CServerEntity
 {
 	// m_Core is the direction vector by which a dragger is shifted at each movement tick (every 150ms)
 	vec2 m_Core;
@@ -39,7 +39,7 @@ class CDragger : public CEntity
 	std::optional<int> DraggerBeamUsingDraggerId(int SnappingClientId);
 
 public:
-	CDragger(CGameWorld *pGameWorld, vec2 Pos, float Strength, bool IgnoreWalls, int Layer = 0, int Number = 0);
+	CServerDragger(CServerGameWorld *pGameWorld, vec2 Pos, float Strength, bool IgnoreWalls, int Layer = 0, int Number = 0);
 
 	void RemoveDraggerBeam(int ClientId);
 	bool WillDraggerBeamUseDraggerId(int TargetClientId, int SnappingClientId);

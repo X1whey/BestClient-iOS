@@ -12,8 +12,8 @@
 #include <game/server/gamecontext.h>
 #include <game/server/gamemodes/ddnet.h>
 
-CProjectile::CProjectile(
-	CGameWorld *pGameWorld,
+CServerProjectile::CServerProjectile(
+	CServerGameWorld *pGameWorld,
 	int Type,
 	int Owner,
 	vec2 Pos,
@@ -25,7 +25,7 @@ CProjectile::CProjectile(
 	vec2 InitDir,
 	int Layer,
 	int Number) :
-	CEntity(pGameWorld, CGameWorld::ENTTYPE_PROJECTILE, true)
+	CServerEntity(pGameWorld, CServerGameWorld::ENTTYPE_PROJECTILE, true)
 {
 	m_Type = Type;
 	m_Pos = Pos;
@@ -45,7 +45,7 @@ CProjectile::CProjectile(
 	m_TuneZone = GameServer()->Collision()->IsTune(GameServer()->Collision()->GetMapIndex(m_Pos));
 	m_TeamMask = CClientMask().set();
 
-	CCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
+	CServerCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
 	m_BelongsToPracticeTeam = pOwnerChar && pOwnerChar->Teams()->IsPractice(pOwnerChar->Team());
 	m_DDRaceTeam = m_Owner == -1 ? 0 : GameServer()->GetDDRaceTeam(m_Owner);
 	m_IsSolo = pOwnerChar && pOwnerChar->GetCore().m_Solo;
@@ -53,12 +53,12 @@ CProjectile::CProjectile(
 	GameWorld()->InsertEntity(this);
 }
 
-void CProjectile::Reset()
+void CServerProjectile::Reset()
 {
 	m_MarkedForDestroy = true;
 }
 
-vec2 CProjectile::GetPos(float Time)
+vec2 CServerProjectile::GetPos(float Time)
 {
 	float Curvature = 0;
 	float Speed = 0;
@@ -85,7 +85,7 @@ vec2 CProjectile::GetPos(float Time)
 	return CalcPos(m_Pos, m_Direction, Curvature, Speed, Time);
 }
 
-void CProjectile::Tick()
+void CServerProjectile::Tick()
 {
 	float Pt = (Server()->Tick() - m_StartTick - 1) / (float)Server()->TickSpeed();
 	float Ct = (Server()->Tick() - m_StartTick) / (float)Server()->TickSpeed();
@@ -94,12 +94,12 @@ void CProjectile::Tick()
 	vec2 ColPos;
 	vec2 NewPos;
 	int Collide = GameServer()->Collision()->IntersectLine(PrevPos, CurPos, &ColPos, &NewPos);
-	CCharacter *pOwnerChar = nullptr;
+	CServerCharacter *pOwnerChar = nullptr;
 
 	if(m_Owner >= 0)
 		pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
 
-	CCharacter *pTargetChr = nullptr;
+	CServerCharacter *pTargetChr = nullptr;
 
 	if(pOwnerChar ? !pOwnerChar->GrenadeHitDisabled() : g_Config.m_SvHit)
 		pTargetChr = GameServer()->m_World.IntersectCharacter(PrevPos, ColPos, m_Freeze ? 1.0f : 6.0f, ColPos, pOwnerChar, m_Owner);
@@ -145,11 +145,11 @@ void CProjectile::Tick()
 		}
 		else if(m_Freeze)
 		{
-			CEntity *apEnts[MAX_CLIENTS];
-			int Num = GameWorld()->FindEntities(CurPos, 1.0f, apEnts, MAX_CLIENTS, CGameWorld::ENTTYPE_CHARACTER);
+			CServerEntity *apEnts[MAX_CLIENTS];
+			int Num = GameWorld()->FindEntities(CurPos, 1.0f, apEnts, MAX_CLIENTS, CServerGameWorld::ENTTYPE_CHARACTER);
 			for(int i = 0; i < Num; ++i)
 			{
-				auto *pChr = static_cast<CCharacter *>(apEnts[i]);
+				auto *pChr = static_cast<CServerCharacter *>(apEnts[i]);
 				if(pChr && (m_Layer != LAYER_SWITCH || (m_Layer == LAYER_SWITCH && m_Number > 0 && Switchers()[m_Number].m_aStatus[pChr->Team()])))
 					pChr->Freeze();
 			}
@@ -252,12 +252,12 @@ void CProjectile::Tick()
 	}
 }
 
-void CProjectile::TickPaused()
+void CServerProjectile::TickPaused()
 {
 	++m_StartTick;
 }
 
-CNetObj_Projectile CProjectile::NetInfoVanilla() const
+CNetObj_Projectile CServerProjectile::NetInfoVanilla() const
 {
 	CNetObj_Projectile Result = {};
 	Result.m_X = (int)m_Pos.x;
@@ -269,7 +269,7 @@ CNetObj_Projectile CProjectile::NetInfoVanilla() const
 	return Result;
 }
 
-bool CProjectile::NetIsInfoLegacyCompatible() const
+bool CServerProjectile::NetIsInfoLegacyCompatible() const
 {
 	const int MaxPos = 0x7fffffff / 100;
 	if(absolute((int)m_Pos.y) + 1 >= MaxPos || absolute((int)m_Pos.x) + 1 >= MaxPos)
@@ -280,7 +280,7 @@ bool CProjectile::NetIsInfoLegacyCompatible() const
 	return true;
 }
 
-CNetObj_DDRaceProjectile CProjectile::NetInfoLegacy(int SnappingClient)
+CNetObj_DDRaceProjectile CServerProjectile::NetInfoLegacy(int SnappingClient)
 {
 	dbg_assert(NetIsInfoLegacyCompatible(), "can't send incompatible projectile");
 
@@ -314,7 +314,7 @@ CNetObj_DDRaceProjectile CProjectile::NetInfoLegacy(int SnappingClient)
 	return Result;
 }
 
-CNetObj_DDNetProjectile CProjectile::NetInfo(int SnappingClient)
+CNetObj_DDNetProjectile CServerProjectile::NetInfo(int SnappingClient)
 {
 	CNetObj_DDNetProjectile Result = {};
 
@@ -363,7 +363,7 @@ CNetObj_DDNetProjectile CProjectile::NetInfo(int SnappingClient)
 	return Result;
 }
 
-void CProjectile::Snap(int SnappingClient)
+void CServerProjectile::Snap(int SnappingClient)
 {
 	float Ct = (Server()->Tick() - m_StartTick) / (float)Server()->TickSpeed();
 
@@ -373,7 +373,7 @@ void CProjectile::Snap(int SnappingClient)
 	int SnappingClientVersion = GameServer()->GetClientVersion(SnappingClient);
 	if(SnappingClientVersion < VERSION_DDNET_ENTITY_NETOBJS)
 	{
-		CCharacter *pSnapChar = GameServer()->GetPlayerChar(SnappingClient);
+		CServerCharacter *pSnapChar = GameServer()->GetPlayerChar(SnappingClient);
 		int Tick = (Server()->Tick() % Server()->TickSpeed()) % ((m_Explosive) ? 6 : 20);
 		if(pSnapChar && pSnapChar->IsAlive() && (m_Layer == LAYER_SWITCH && m_Number > 0 && !Switchers()[m_Number].m_aStatus[pSnapChar->Team()] && (!Tick)))
 			return;
@@ -407,14 +407,14 @@ void CProjectile::Snap(int SnappingClient)
 	}
 }
 
-void CProjectile::SwapClients(int Client1, int Client2)
+void CServerProjectile::SwapClients(int Client1, int Client2)
 {
 	m_Owner = m_Owner == Client1 ? Client2 : (m_Owner == Client2 ? Client1 : m_Owner);
 }
 
 // DDRace
 
-bool CProjectile::CanCollide(int ClientId)
+bool CServerProjectile::CanCollide(int ClientId)
 {
 	if(m_DDRaceTeam != GameServer()->GetDDRaceTeam(ClientId))
 		return false;
@@ -423,7 +423,7 @@ bool CProjectile::CanCollide(int ClientId)
 	return true;
 }
 
-void CProjectile::SetBouncing(int Value)
+void CServerProjectile::SetBouncing(int Value)
 {
 	m_Bouncing = Value;
 }

@@ -5,12 +5,12 @@
 
 #include <game/server/entity.h>
 
-class CPickup : public CEntity
+class CServerPickup : public CServerEntity
 {
 public:
 	static const int ms_CollisionExtraSize = 6;
 
-	CPickup(CGameWorld *pGameWorld, int Type, int SubType, int Layer, int Number, int Flags);
+	CServerPickup(CServerGameWorld *pGameWorld, int Type, int SubType, int Layer, int Number, int Flags);
 
 	void Reset() override;
 	void Tick() override;

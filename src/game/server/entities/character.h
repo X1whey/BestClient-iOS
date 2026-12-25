@@ -9,7 +9,7 @@
 
 class CPlayer;
 class CGameTeams;
-class CGameWorld;
+class CServerGameWorld;
 class IAntibot;
 struct CAntibotCharacterData;
 
@@ -24,7 +24,7 @@ enum
 	FAKETUNE_NOHAMMER = 1 << 6,
 };
 
-class CCharacter : public CEntity
+class CServerCharacter : public CServerEntity
 {
 	MACRO_ALLOC_POOL_ID()
 
@@ -33,8 +33,8 @@ class CCharacter : public CEntity
 	friend class CSaveHotReloadTee;
 
 public:
-	CCharacter(CGameWorld *pWorld, CNetObj_PlayerInput LastInput);
-	~CCharacter() override;
+	CServerCharacter(CServerGameWorld *pWorld, CNetObj_PlayerInput LastInput);
+	~CServerCharacter() override;
 
 	void Reset() override;
 	void Destroy() override;

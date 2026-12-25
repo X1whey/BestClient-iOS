@@ -13,9 +13,9 @@
 #include <game/server/gamecontext.h>
 #include <game/server/save.h>
 
-CDraggerBeam::CDraggerBeam(CGameWorld *pGameWorld, CDragger *pDragger, vec2 Pos, float Strength, bool IgnoreWalls,
+CDraggerBeam::CDraggerBeam(CServerGameWorld *pGameWorld, CServerDragger *pDragger, vec2 Pos, float Strength, bool IgnoreWalls,
 	int ForClientId, int Layer, int Number) :
-	CEntity(pGameWorld, CGameWorld::ENTTYPE_LASER, true)
+	CServerEntity(pGameWorld, CServerGameWorld::ENTTYPE_LASER, true)
 {
 	m_pDragger = pDragger;
 	m_Pos = Pos;
@@ -38,14 +38,14 @@ void CDraggerBeam::Tick()
 	}
 
 	// Drag only if the player is reachable and alive
-	CCharacter *pTarget = GameServer()->GetPlayerChar(m_ForClientId);
+	CServerCharacter *pTarget = GameServer()->GetPlayerChar(m_ForClientId);
 	if(!pTarget)
 	{
 		Reset();
 		return;
 	}
 
-	// The following checks are necessary, because the checks in CDragger::LookForPlayersToDrag only take place
+	// The following checks are necessary, because the checks in CServerDragger::LookForPlayersToDrag only take place
 	// after CDraggerBeam::Tick and only every 150ms
 	// When the dragger is disabled for the target player's team, the dragger beam dissolves. The check if a dragger
 	// is disabled is only executed every 150ms, so the beam can stay activated up to 6 extra ticks
@@ -96,7 +96,7 @@ void CDraggerBeam::Snap(int SnappingClient)
 	}
 
 	// Only players who can see the player attached to the dragger can see the dragger beam
-	CCharacter *pTarget = GameServer()->GetPlayerChar(m_ForClientId);
+	CServerCharacter *pTarget = GameServer()->GetPlayerChar(m_ForClientId);
 	if(!pTarget || !pTarget->CanSnapCharacter(SnappingClient))
 	{
 		return;

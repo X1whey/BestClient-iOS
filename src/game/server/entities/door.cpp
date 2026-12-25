@@ -10,9 +10,9 @@
 #include <game/server/player.h>
 #include <game/teamscore.h>
 
-CDoor::CDoor(CGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
+CServerDoor::CServerDoor(CServerGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
 	int Number) :
-	CEntity(pGameWorld, CGameWorld::ENTTYPE_LASER, true)
+	CServerEntity(pGameWorld, CServerGameWorld::ENTTYPE_LASER, true)
 {
 	m_Number = Number;
 	m_Pos = Pos;
@@ -24,12 +24,12 @@ CDoor::CDoor(CGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
 	ResetCollision();
 }
 
-void CDoor::Create(CGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length, int Number) // bestclient
+void CServerDoor::Create(CServerGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length, int Number) // bestclient
 {
-	pGameWorld->InsertEntity(new CDoor(pGameWorld, Pos, Rotation, Length, Number));
+	pGameWorld->InsertEntity(new CServerDoor(pGameWorld, Pos, Rotation, Length, Number));
 } // bestclient
 
-void CDoor::ResetCollision()
+void CServerDoor::ResetCollision()
 {
 	if(GameServer()->Collision()->GetTile(m_Pos.x, m_Pos.y) || GameServer()->Collision()->GetFrontTile(m_Pos.x, m_Pos.y))
 		return;
@@ -44,12 +44,12 @@ void CDoor::ResetCollision()
 	}
 }
 
-void CDoor::Reset()
+void CServerDoor::Reset()
 {
 	m_MarkedForDestroy = true;
 }
 
-void CDoor::Snap(int SnappingClient)
+void CServerDoor::Snap(int SnappingClient)
 {
 	if((NetworkClipped(SnappingClient, m_Pos) && NetworkClipped(SnappingClient, m_To)) || !GetId().has_value())
 		return;
@@ -66,7 +66,7 @@ void CDoor::Snap(int SnappingClient)
 	}
 	else
 	{
-		CCharacter *pChr = GameServer()->GetPlayerChar(SnappingClient);
+		CServerCharacter *pChr = GameServer()->GetPlayerChar(SnappingClient);
 
 		if(SnappingClient != SERVER_DEMO_CLIENT && (GameServer()->m_apPlayers[SnappingClient]->GetTeam() == TEAM_SPECTATORS || GameServer()->m_apPlayers[SnappingClient]->IsPaused()) && GameServer()->m_apPlayers[SnappingClient]->SpectatorId() != SPEC_FREEVIEW)
 			pChr = GameServer()->GetPlayerChar(GameServer()->m_apPlayers[SnappingClient]->SpectatorId());

@@ -2815,6 +2815,11 @@ add_library(engine-gfx EXCLUDE_FROM_ALL OBJECT ${ENGINE_GFX})
 target_include_directories(engine-gfx PRIVATE ${PNG_INCLUDE_DIRS})
 add_library(engine-shared EXCLUDE_FROM_ALL OBJECT ${ENGINE_EXTERNAL} ${ENGINE_INTERFACE} ${ENGINE_SHARED} ${ENGINE_UUID_SHARED} ${BASE})
 add_library(game-shared EXCLUDE_FROM_ALL OBJECT ${GAME_SHARED} ${GAME_GENERATED_SHARED})
+# bestclient: shared training map/file helpers used by both client and server.
+target_sources(game-shared PRIVATE
+  "${PROJECT_SOURCE_DIR}/src/game/client/components/bestclient/training/training_file.cpp"
+  "${PROJECT_SOURCE_DIR}/src/game/client/components/bestclient/training/training_map.cpp"
+)
 # game-shared compiles src/generated/data_types.h, so the Xcode generator needs
 # generate_content_types to be a dependency of it, not just of its consumers.
 # tidy-alphabetical-start
@@ -3477,6 +3482,12 @@ if(CLIENT)
   # bestclient
   set_source_files_properties(src/game/editor/multimapping/multimapping_session.cpp PROPERTIES
     COMPILE_DEFINITIONS CONF_MULTIMAPPING_LEGACY_NAMES)
+  # bestclient: training_file.cpp and training_map.cpp are compiled once in
+  # game-shared so they are not duplicated in game-client and game-server.
+  list(REMOVE_ITEM GAME_CLIENT
+    "${PROJECT_SOURCE_DIR}/src/game/client/components/bestclient/training/training_file.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/client/components/bestclient/training/training_map.cpp"
+  )
   # bestclient
   set(CLIENT_SRC ${ENGINE_CLIENT} ${PLATFORM_CLIENT} ${GAME_CLIENT} ${GAME_EDITOR} ${GAME_MAP} ${GAME_GENERATED_CLIENT})
 
@@ -3873,8 +3884,6 @@ if(SERVER)
   )
 
   add_library(game-server-without-main OBJECT
-    src/game/client/components/bestclient/training/training_file.cpp # bestclient
-    src/game/client/components/bestclient/training/training_map.cpp # bestclient
       ${DEPS}
       ${SERVER_SRC}
   )

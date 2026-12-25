@@ -10,15 +10,15 @@
 #include <vector>
 
 class CCollision;
-class CEntity;
-class CCharacter;
+class CServerEntity;
+class CServerCharacter;
 
 /*
 	Class: Game World
 		Tracks all entities in the game. Propagates tick and
 		snap calls to all entities.
 */
-class CGameWorld
+class CServerGameWorld
 {
 public:
 	enum
@@ -35,8 +35,8 @@ private:
 	void Reset();
 	void RemoveEntities();
 
-	CEntity *m_pNextTraverseEntity = nullptr;
-	CEntity *m_apFirstEntityTypes[NUM_ENTTYPES];
+	CServerEntity *m_pNextTraverseEntity = nullptr;
+	CServerEntity *m_apFirstEntityTypes[NUM_ENTTYPES];
 
 	class CGameContext *m_pGameServer;
 	class CConfig *m_pConfig;
@@ -52,13 +52,13 @@ public:
 	bool m_Paused;
 	CWorldCore m_Core;
 
-	CGameWorld();
-	~CGameWorld();
+	CServerGameWorld();
+	~CServerGameWorld();
 
 	void SetGameServer(CGameContext *pGameServer);
 	void Init(CCollision *pCollision, CTuningParams *pTuningList);
 
-	CEntity *FindFirst(int Type);
+	CServerEntity *FindFirst(int Type);
 
 	/*
 		Function: FindEntities
@@ -75,16 +75,16 @@ public:
 		Returns:
 			Number of entities found and added to the ents array.
 	*/
-	int FindEntities(vec2 Pos, float Radius, CEntity **ppEnts, int Max, int Type);
+	int FindEntities(vec2 Pos, float Radius, CServerEntity **ppEnts, int Max, int Type);
 
 	/**
-	 * Finds the CCharacter that intersects the line.
+	 * Finds the CServerCharacter that intersects the line.
 	 *
 	 * @see IntersectEntity
 	 *
 	 * @param Pos0 Start position
 	 * @param Pos1 End position
-	 * @param Radius How far from the line the @link CCharacter @endlink is allowed to be
+	 * @param Radius How far from the line the @link CServerCharacter @endlink is allowed to be
 	 * @param NewPos Intersection position
 	 * @param pNotThis Character to ignore intersecting with
 	 * @param CollideWith Only find entities that can collide with that Client Id (pass -1 to ignore this check)
@@ -92,16 +92,16 @@ public:
 	 *
 	 * @return Pointer to the closest hit or `nullptr` if there is no intersection.
 	 */
-	CCharacter *IntersectCharacter(vec2 Pos0, vec2 Pos1, float Radius, vec2 &NewPos, const CCharacter *pNotThis = nullptr, int CollideWith = -1, const CCharacter *pThisOnly = nullptr);
+	CServerCharacter *IntersectCharacter(vec2 Pos0, vec2 Pos1, float Radius, vec2 &NewPos, const CServerCharacter *pNotThis = nullptr, int CollideWith = -1, const CServerCharacter *pThisOnly = nullptr);
 
 	/**
-	 * Finds the CEntity that intersects the line.
+	 * Finds the CServerEntity that intersects the line.
 	 *
 	 * @see IntersectCharacter
 	 *
 	 * @param Pos0 Start position
 	 * @param Pos1 End position
-	 * @param Radius How far from the line the @link CEntity @endlink is allowed to be
+	 * @param Radius How far from the line the @link CServerEntity @endlink is allowed to be
 	 * @param Type Type of the entity to intersect
 	 * @param NewPos Intersection position
 	 * @param pNotThis Entity to ignore intersecting with
@@ -110,21 +110,21 @@ public:
 	 *
 	 * @return Pointer to the closest hit or `nullptr` if there is no intersection.
 	 */
-	CEntity *IntersectEntity(vec2 Pos0, vec2 Pos1, float Radius, int Type, vec2 &NewPos, const CEntity *pNotThis = nullptr, int CollideWith = -1, const CEntity *pThisOnly = nullptr);
+	CServerEntity *IntersectEntity(vec2 Pos0, vec2 Pos1, float Radius, int Type, vec2 &NewPos, const CServerEntity *pNotThis = nullptr, int CollideWith = -1, const CServerEntity *pThisOnly = nullptr);
 
 	/*
 		Function: ClosestCharacter
-			Finds the closest CCharacter to a specific point.
+			Finds the closest CServerCharacter to a specific point.
 
 		Arguments:
 			Pos - The center position.
-			Radius - How far off the CCharacter is allowed to be
+			Radius - How far off the CServerCharacter is allowed to be
 			pNotThis - Entity to ignore
 
 		Returns:
-			Returns a pointer to the closest CCharacter or nullptr if no CCharacter is close enough.
+			Returns a pointer to the closest CServerCharacter or nullptr if no CServerCharacter is close enough.
 	*/
-	CCharacter *ClosestCharacter(vec2 Pos, float Radius, const CEntity *pNotThis);
+	CServerCharacter *ClosestCharacter(vec2 Pos, float Radius, const CServerEntity *pNotThis);
 
 	/*
 		Function: InsertEntity
@@ -133,7 +133,7 @@ public:
 		Arguments:
 			pEntity - Entity to add
 	*/
-	void InsertEntity(CEntity *pEntity);
+	void InsertEntity(CServerEntity *pEntity);
 
 	/*
 		Function: RemoveEntity
@@ -142,7 +142,7 @@ public:
 		Arguments:
 			pEntity - Entity to remove
 	*/
-	void RemoveEntity(CEntity *pEntity);
+	void RemoveEntity(CServerEntity *pEntity);
 
 	void RemoveEntitiesFromPlayer(int PlayerId);
 	void RemoveEntitiesFromPlayers(int PlayerIds[], int NumPlayers);
@@ -188,13 +188,13 @@ public:
 		Arguments:
 			Pos0 - Start position
 			Pos1 - End position
-			Radius - How for from the line the CCharacter is allowed to be.
+			Radius - How for from the line the CServerCharacter is allowed to be.
 			pNotThis - Entity to ignore intersecting with
 
 		Returns:
 			Returns list with all Characters on line.
 	*/
-	std::vector<CCharacter *> IntersectedCharacters(vec2 Pos0, vec2 Pos1, float Radius, const CEntity *pNotThis = nullptr);
+	std::vector<CServerCharacter *> IntersectedCharacters(vec2 Pos0, vec2 Pos1, float Radius, const CServerEntity *pNotThis = nullptr);
 
 	const CTuningParams *TuningList() const { return m_pTuningList; }
 	CTuningParams *TuningList() { return m_pTuningList; }

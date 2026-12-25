@@ -11,7 +11,7 @@
 //////////////////////////////////////////////////
 // Entity
 //////////////////////////////////////////////////
-CEntity::CEntity(CGameWorld *pGameWorld, int ObjType, bool RequestSnapId, vec2 Pos, int ProximityRadius)
+CServerEntity::CServerEntity(CServerGameWorld *pGameWorld, int ObjType, bool RequestSnapId, vec2 Pos, int ProximityRadius)
 {
 	m_pGameWorld = pGameWorld;
 	m_pCCollision = GameServer()->Collision();
@@ -28,35 +28,35 @@ CEntity::CEntity(CGameWorld *pGameWorld, int ObjType, bool RequestSnapId, vec2 P
 	m_pNextTypeEntity = nullptr;
 }
 
-CEntity::~CEntity()
+CServerEntity::~CServerEntity()
 {
 	GameWorld()->RemoveEntity(this);
 	if(m_Id.has_value())
 		Server()->SnapFreeId(m_Id.value());
 }
 
-bool CEntity::NetworkClipped(int SnappingClient) const
+bool CServerEntity::NetworkClipped(int SnappingClient) const
 {
 	return ::NetworkClipped(m_pGameWorld->GameServer(), SnappingClient, m_Pos);
 }
 
-bool CEntity::NetworkClipped(int SnappingClient, vec2 CheckPos) const
+bool CServerEntity::NetworkClipped(int SnappingClient, vec2 CheckPos) const
 {
 	return ::NetworkClipped(m_pGameWorld->GameServer(), SnappingClient, CheckPos);
 }
 
-bool CEntity::NetworkClippedLine(int SnappingClient, vec2 StartPos, vec2 EndPos) const
+bool CServerEntity::NetworkClippedLine(int SnappingClient, vec2 StartPos, vec2 EndPos) const
 {
 	return ::NetworkClippedLine(m_pGameWorld->GameServer(), SnappingClient, StartPos, EndPos);
 }
 
-bool CEntity::GameLayerClipped(vec2 CheckPos)
+bool CServerEntity::GameLayerClipped(vec2 CheckPos)
 {
 	return round_to_int(CheckPos.x) / 32 < -200 || round_to_int(CheckPos.x) / 32 > GameServer()->Collision()->GetWidth() + 200 ||
 	       round_to_int(CheckPos.y) / 32 < -200 || round_to_int(CheckPos.y) / 32 > GameServer()->Collision()->GetHeight() + 200;
 }
 
-bool CEntity::GetNearestAirPos(vec2 Pos, vec2 PrevPos, vec2 *pOutPos)
+bool CServerEntity::GetNearestAirPos(vec2 Pos, vec2 PrevPos, vec2 *pOutPos)
 {
 	for(int k = 0; k < 16 && GameServer()->Collision()->CheckPoint(Pos); k++)
 	{
@@ -79,7 +79,7 @@ bool CEntity::GetNearestAirPos(vec2 Pos, vec2 PrevPos, vec2 *pOutPos)
 	return !GameServer()->Collision()->TestBox(*pOutPos, CCharacterCore::PhysicalSizeVec2());
 }
 
-bool CEntity::GetNearestAirPosPlayer(vec2 PlayerPos, vec2 *pOutPos)
+bool CServerEntity::GetNearestAirPosPlayer(vec2 PlayerPos, vec2 *pOutPos)
 {
 	for(int Distance = 5; Distance >= -1; Distance--)
 	{

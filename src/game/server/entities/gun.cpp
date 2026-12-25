@@ -14,8 +14,8 @@
 #include <game/server/player.h>
 #include <game/server/teams.h>
 
-CGun::CGun(CGameWorld *pGameWorld, vec2 Pos, bool Freeze, bool Explosive, int Layer, int Number) :
-	CEntity(pGameWorld, CGameWorld::ENTTYPE_LASER, true)
+CGun::CGun(CServerGameWorld *pGameWorld, vec2 Pos, bool Freeze, bool Explosive, int Layer, int Number) :
+	CServerEntity(pGameWorld, CServerGameWorld::ENTTYPE_LASER, true)
 {
 	m_Core = vec2(0.0f, 0.0f);
 	m_Pos = Pos;
@@ -47,11 +47,11 @@ void CGun::Tick()
 void CGun::Fire()
 {
 	// Create a list of players who are in the range of the turret
-	CEntity *apPlayersInRange[MAX_CLIENTS];
+	CServerEntity *apPlayersInRange[MAX_CLIENTS];
 	std::fill(std::begin(apPlayersInRange), std::end(apPlayersInRange), nullptr);
 
 	int NumPlayersInRange = GameServer()->m_World.FindEntities(m_Pos, g_Config.m_SvPlasmaRange,
-		apPlayersInRange, MAX_CLIENTS, CGameWorld::ENTTYPE_CHARACTER);
+		apPlayersInRange, MAX_CLIENTS, CServerGameWorld::ENTTYPE_CHARACTER);
 
 	// The closest player (within range) in a team is selected as the target
 	int aTargetIdInTeam[MAX_CLIENTS];
@@ -63,7 +63,7 @@ void CGun::Fire()
 
 	for(int i = 0; i < NumPlayersInRange; i++)
 	{
-		CCharacter *pTarget = static_cast<CCharacter *>(apPlayersInRange[i]);
+		CServerCharacter *pTarget = static_cast<CServerCharacter *>(apPlayersInRange[i]);
 		const int &TargetTeam = pTarget->Team();
 		// Do not fire at super players
 		if(TargetTeam == TEAM_SUPER)
@@ -125,8 +125,8 @@ void CGun::Fire()
 		// Fire at each target
 		if(aIsTarget[i])
 		{
-			CCharacter *pTarget = GameServer()->GetPlayerChar(i);
-			new CPlasma(&GameServer()->m_World, m_Pos, normalize(pTarget->m_Pos - m_Pos), m_Freeze, m_Explosive, i);
+			CServerCharacter *pTarget = GameServer()->GetPlayerChar(i);
+			new CServerPlasma(&GameServer()->m_World, m_Pos, normalize(pTarget->m_Pos - m_Pos), m_Freeze, m_Explosive, i);
 		}
 	}
 }
@@ -153,7 +153,7 @@ void CGun::Snap(int SnappingClient)
 	else
 	{
 		// Emulate turned off blinking turret for old clients
-		CCharacter *pChar = GameServer()->GetPlayerChar(SnappingClient);
+		CServerCharacter *pChar = GameServer()->GetPlayerChar(SnappingClient);
 
 		if(SnappingClient != SERVER_DEMO_CLIENT &&
 			(GameServer()->m_apPlayers[SnappingClient]->GetTeam() == TEAM_SPECTATORS ||

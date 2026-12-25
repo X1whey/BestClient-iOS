@@ -4,20 +4,20 @@
 
 #include <game/server/entity.h>
 
-class CGameWorld;
+class CServerGameWorld;
 
-class CDoor : public CEntity
+class CServerDoor : public CServerEntity
 {
 	vec2 m_To;
 	void ResetCollision();
 	int m_Length;
 	vec2 m_Direction;
 
-	CDoor(CGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
+	CServerDoor(CServerGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
 		int Number);
 
 public:
-	static void Create(CGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length, int Number); // bestclient
+	static void Create(CServerGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length, int Number); // bestclient
 
 	void Reset() override;
 	void Snap(int SnappingClient) override;

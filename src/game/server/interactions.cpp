@@ -12,14 +12,14 @@ const CPlayer *CInteractions::GetPlayer(const CGameContext *pGameServer, int Cli
 	return pGameServer->m_apPlayers[ClientId];
 }
 
-const CCharacter *CInteractions::Character(const CGameContext *pGameServer, int ClientId) const
+const CServerCharacter *CInteractions::Character(const CGameContext *pGameServer, int ClientId) const
 {
 	return pGameServer->GetPlayerChar(ClientId);
 }
 
 bool CInteractions::IsSolo(const CGameContext *pGameServer, int ClientId) const
 {
-	const CCharacter *pChr = Character(pGameServer, ClientId);
+	const CServerCharacter *pChr = Character(pGameServer, ClientId);
 	return pChr && pChr->Core()->m_Solo;
 }
 
@@ -169,9 +169,9 @@ CClientMask CInteractions::CanHitMask(const CGameContext *pGameServer) const
 	return Mask;
 }
 
-const CCharacter *CInteractions::OwnerCharacter(const CGameContext *pGameServer) const
+const CServerCharacter *CInteractions::OwnerCharacter(const CGameContext *pGameServer) const
 {
-	const CCharacter *pChr = pGameServer->GetPlayerChar(m_OwnerId);
+	const CServerCharacter *pChr = pGameServer->GetPlayerChar(m_OwnerId);
 	if(!pChr)
 		return nullptr;
 	if(pChr->GetPlayer()->GetUniqueCid() != m_UniqueOwnerId)

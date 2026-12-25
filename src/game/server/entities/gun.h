@@ -19,7 +19,7 @@
  * The shooting rate of sv_plasma_per_sec is independent for each team and solo player and starts with the first tick
  * when a target player is selected.
  */
-class CGun : public CEntity
+class CGun : public CServerEntity
 {
 	vec2 m_Core;
 	bool m_Freeze;
@@ -31,7 +31,7 @@ class CGun : public CEntity
 	void Fire();
 
 public:
-	CGun(CGameWorld *pGameWorld, vec2 Pos, bool Freeze, bool Explosive, int Layer = 0, int Number = 0);
+	CGun(CServerGameWorld *pGameWorld, vec2 Pos, bool Freeze, bool Explosive, int Layer = 0, int Number = 0);
 
 	void Reset() override;
 	void Tick() override;

@@ -4,7 +4,7 @@
 
 #include <game/server/entity.h>
 
-class CLight : public CEntity
+class CLight : public CServerEntity
 {
 	float m_Rotation;
 	vec2 m_To;
@@ -25,7 +25,7 @@ public:
 	int m_Speed;
 	int m_Length;
 
-	CLight(CGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
+	CLight(CServerGameWorld *pGameWorld, vec2 Pos, float Rotation, int Length,
 		int Layer = 0, int Number = 0);
 
 	void Reset() override;

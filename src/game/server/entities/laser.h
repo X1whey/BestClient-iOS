@@ -6,10 +6,10 @@
 #include <game/server/entity.h>
 #include <game/server/interactions.h>
 
-class CLaser : public CEntity
+class CServerLaser : public CServerEntity
 {
 public:
-	CLaser(CGameWorld *pGameWorld, vec2 Pos, vec2 Direction, float StartEnergy, int Owner, int Type);
+	CServerLaser(CServerGameWorld *pGameWorld, vec2 Pos, vec2 Direction, float StartEnergy, int Owner, int Type);
 
 	void Reset() override;
 	void Tick() override;

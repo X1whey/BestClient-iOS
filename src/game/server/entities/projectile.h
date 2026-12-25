@@ -5,11 +5,11 @@
 
 #include <game/server/entity.h>
 
-class CProjectile : public CEntity
+class CServerProjectile : public CServerEntity
 {
 public:
-	CProjectile(
-		CGameWorld *pGameWorld,
+	CServerProjectile(
+		CServerGameWorld *pGameWorld,
 		int Type,
 		int Owner,
 		vec2 Pos,

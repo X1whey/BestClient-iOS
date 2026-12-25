@@ -14,8 +14,8 @@
 #include <game/server/gamemodes/ddnet.h>
 #include <game/server/player.h>
 
-CLaser::CLaser(CGameWorld *pGameWorld, vec2 Pos, vec2 Direction, float StartEnergy, int Owner, int Type) :
-	CEntity(pGameWorld, CGameWorld::ENTTYPE_LASER, true)
+CServerLaser::CServerLaser(CServerGameWorld *pGameWorld, vec2 Pos, vec2 Direction, float StartEnergy, int Owner, int Type) :
+	CServerEntity(pGameWorld, CServerGameWorld::ENTTYPE_LASER, true)
 {
 	m_Pos = Pos;
 	m_Number = 0;
@@ -32,7 +32,7 @@ CLaser::CLaser(CGameWorld *pGameWorld, vec2 Pos, vec2 Direction, float StartEner
 	m_IsBlueTeleport = false;
 	m_ZeroEnergyBounceInLastTick = false;
 	m_TuneZone = GameServer()->Collision()->IsTune(GameServer()->Collision()->GetMapIndex(m_Pos));
-	CCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
+	CServerCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
 	m_BelongsToPracticeTeam = pOwnerChar && pOwnerChar->Teams()->IsPractice(pOwnerChar->Team());
 
 	CPlayer *pOwnerPlayer = (Owner >= 0 && Owner < MAX_CLIENTS) ? GameServer()->m_apPlayers[m_Owner] : nullptr;
@@ -42,13 +42,13 @@ CLaser::CLaser(CGameWorld *pGameWorld, vec2 Pos, vec2 Direction, float StartEner
 	DoBounce();
 }
 
-bool CLaser::HitCharacter(vec2 From, vec2 To)
+bool CServerLaser::HitCharacter(vec2 From, vec2 To)
 {
 	static const vec2 StackedLaserShotgunBugSpeed = vec2(-2147483648.0f, -2147483648.0f);
 	SyncInteractState();
 	vec2 At;
-	CCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
-	CCharacter *pHit;
+	CServerCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
+	CServerCharacter *pHit;
 	bool pDontHitSelf = g_Config.m_SvOldLaser || (m_Bounces == 0 && !m_WasTele);
 
 	if(pOwnerChar ? (!pOwnerChar->LaserHitDisabled() && m_Type == WEAPON_LASER) || (!pOwnerChar->ShotgunHitDisabled() && m_Type == WEAPON_SHOTGUN) : g_Config.m_SvHit)
@@ -101,7 +101,7 @@ bool CLaser::HitCharacter(vec2 From, vec2 To)
 	return true;
 }
 
-void CLaser::DoBounce()
+void CServerLaser::DoBounce()
 {
 	m_EvalTick = Server()->Tick();
 
@@ -194,7 +194,7 @@ void CLaser::DoBounce()
 		}
 	}
 
-	CCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
+	CServerCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
 	if(m_Owner >= 0 && m_Energy <= 0 && !m_TeleportCancelled && pOwnerChar &&
 		pOwnerChar->IsAlive() && pOwnerChar->HasTelegunLaser() && m_Type == WEAPON_LASER)
 	{
@@ -204,7 +204,7 @@ void CLaser::DoBounce()
 		// Check if the laser hits a player.
 		bool DontHitSelf = g_Config.m_SvOldLaser || (m_Bounces == 0 && !m_WasTele);
 		vec2 At;
-		CCharacter *pHit;
+		CServerCharacter *pHit;
 		if(pOwnerChar ? (!pOwnerChar->LaserHitDisabled() && m_Type == WEAPON_LASER) : g_Config.m_SvHit)
 			pHit = GameServer()->m_World.IntersectCharacter(m_Pos, To, 0.f, At, DontHitSelf ? pOwnerChar : nullptr, m_Owner);
 		else
@@ -254,17 +254,17 @@ void CLaser::DoBounce()
 	}
 }
 
-void CLaser::Reset()
+void CServerLaser::Reset()
 {
 	m_MarkedForDestroy = true;
 }
 
-void CLaser::Tick()
+void CServerLaser::Tick()
 {
 	SyncInteractState();
 	if((g_Config.m_SvDestroyLasersOnDeath || m_BelongsToPracticeTeam) && m_Owner >= 0)
 	{
-		CCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
+		CServerCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
 		if(!(pOwnerChar && pOwnerChar->IsAlive()))
 		{
 			Reset();
@@ -276,12 +276,12 @@ void CLaser::Tick()
 		DoBounce();
 }
 
-void CLaser::TickPaused()
+void CServerLaser::TickPaused()
 {
 	++m_EvalTick;
 }
 
-void CLaser::Snap(int SnappingClient)
+void CServerLaser::Snap(int SnappingClient)
 {
 	if((NetworkClipped(SnappingClient) && NetworkClipped(SnappingClient, m_From)) || !GetId().has_value())
 		return;
@@ -296,15 +296,15 @@ void CLaser::Snap(int SnappingClient)
 		m_Pos, m_From, m_EvalTick, m_Owner, LaserType, 0, m_Number);
 }
 
-void CLaser::SwapClients(int Client1, int Client2)
+void CServerLaser::SwapClients(int Client1, int Client2)
 {
 	m_Owner = m_Owner == Client1 ? Client2 : (m_Owner == Client2 ? Client1 : m_Owner);
 }
 
-void CLaser::SyncInteractState()
+void CServerLaser::SyncInteractState()
 {
 	CPlayer *pOwnerPlayer = (m_Owner >= 0 && m_Owner < MAX_CLIENTS) ? GameServer()->m_apPlayers[m_Owner] : nullptr;
-	CCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
+	CServerCharacter *pOwnerChar = GameServer()->GetPlayerChar(m_Owner);
 
 	// as long as the owner is connected
 	// refill the state on tick

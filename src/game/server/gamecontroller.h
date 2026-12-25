@@ -90,26 +90,26 @@ public:
 	// event
 	/*
 		Function: OnCharacterDeath
-			Called when a CCharacter in the world dies.
+			Called when a CServerCharacter in the world dies.
 
 		Arguments:
-			victim - The CCharacter that died.
+			victim - The CServerCharacter that died.
 			killer - The player that killed it.
 			weapon - What weapon that killed it. Can be -1 for undefined
 				weapon when switching team or player suicides.
 	*/
-	virtual int OnCharacterDeath(class CCharacter *pVictim, class CPlayer *pKiller, int Weapon);
+	virtual int OnCharacterDeath(class CServerCharacter *pVictim, class CPlayer *pKiller, int Weapon);
 	/*
 		Function: OnCharacterSpawn
-			Called when a CCharacter spawns into the game world.
+			Called when a CServerCharacter spawns into the game world.
 
 		Arguments:
-			chr - The CCharacter that was spawned.
+			chr - The CServerCharacter that was spawned.
 	*/
-	virtual void OnCharacterSpawn(class CCharacter *pChr);
+	virtual void OnCharacterSpawn(class CServerCharacter *pChr);
 
-	virtual void HandleCharacterTiles(class CCharacter *pChr, int MapIndex);
-	virtual void SetArmorProgress(CCharacter *pCharacter, int Progress) {}
+	virtual void HandleCharacterTiles(class CServerCharacter *pChr, int MapIndex);
+	virtual void SetArmorProgress(CServerCharacter *pCharacter, int Progress) {}
 
 	/*
 		Function: OnEntity

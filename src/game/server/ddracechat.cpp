@@ -809,8 +809,8 @@ void CGameContext::ConSwap(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pSwapPlayer = pSelf->m_apPlayers[TargetClientId];
 	if(Team == TEAM_FLOCK || Teams.TeamFlock(Team))
 	{
-		CCharacter *pChr = pPlayer->GetCharacter();
-		CCharacter *pSwapChr = pSwapPlayer->GetCharacter();
+		CServerCharacter *pChr = pPlayer->GetCharacter();
+		CServerCharacter *pSwapChr = pSwapPlayer->GetCharacter();
 		if(!pChr || !pSwapChr || pChr->m_DDRaceState != ERaceState::STARTED || pSwapChr->m_DDRaceState != ERaceState::STARTED)
 		{
 			log_info("chatresp", "You and other player need to have started the map");
@@ -1496,7 +1496,7 @@ void CGameContext::ConSayTime(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 	if(pChr->m_DDRaceState != ERaceState::STARTED)
@@ -1519,7 +1519,7 @@ void CGameContext::ConSayTimeAll(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 	if(pChr->m_DDRaceState != ERaceState::STARTED)
@@ -1543,7 +1543,7 @@ void CGameContext::ConTime(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -1617,7 +1617,7 @@ void CGameContext::ConRescue(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -1726,7 +1726,7 @@ void CGameContext::ConTeleTo(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pCallingPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pCallingPlayer)
 		return;
-	CCharacter *pCallingCharacter = pCallingPlayer->GetCharacter();
+	CServerCharacter *pCallingCharacter = pCallingPlayer->GetCharacter();
 	if(!pCallingCharacter)
 		return;
 
@@ -1753,7 +1753,7 @@ void CGameContext::ConTeleTo(IConsole::IResult *pResult, void *pUserData)
 			pSelf->SendChatTarget(pCallingPlayer->GetCid(), "No player with this name found.");
 			return;
 		}
-		const CCharacter *pDestCharacter = pDestPlayer->GetCharacter();
+		const CServerCharacter *pDestCharacter = pDestPlayer->GetCharacter();
 		if(!pDestCharacter)
 			return;
 
@@ -1777,7 +1777,7 @@ void CGameContext::ConTeleXY(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pCallingPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pCallingPlayer)
 		return;
-	CCharacter *pCallingCharacter = pCallingPlayer->GetCharacter();
+	CServerCharacter *pCallingCharacter = pCallingPlayer->GetCharacter();
 	if(!pCallingCharacter)
 		return;
 
@@ -1846,7 +1846,7 @@ void CGameContext::ConTeleCursor(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -1873,7 +1873,7 @@ void CGameContext::ConTeleCursor(IConsole::IResult *pResult, void *pUserData)
 			pSelf->SendChatTarget(pPlayer->GetCid(), "No player with this name found.");
 			return;
 		}
-		const CCharacter *pChrTo = pPlayerTo->GetCharacter();
+		const CServerCharacter *pChrTo = pPlayerTo->GetCharacter();
 		if(!pChrTo)
 			return;
 		Pos = pChrTo->m_Pos;
@@ -1893,7 +1893,7 @@ void CGameContext::ConLastTele(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -1913,14 +1913,14 @@ void CGameContext::ConLastTele(IConsole::IResult *pResult, void *pUserData)
 	pPlayer->Pause(CPlayer::PAUSE_NONE, true);
 }
 
-CCharacter *CGameContext::GetPracticeCharacter(IConsole::IResult *pResult)
+CServerCharacter *CGameContext::GetPracticeCharacter(IConsole::IResult *pResult)
 {
 	if(!CheckClientId(pResult->m_ClientId))
 		return nullptr;
 	CPlayer *pPlayer = m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return nullptr;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return nullptr;
 
@@ -1937,7 +1937,7 @@ CCharacter *CGameContext::GetPracticeCharacter(IConsole::IResult *pResult)
 void CGameContext::ConPracticeToTeleporter(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameContext *pSelf = (CGameContext *)pUserData;
-	CCharacter *pChr = pSelf->GetPracticeCharacter(pResult);
+	CServerCharacter *pChr = pSelf->GetPracticeCharacter(pResult);
 	if(pChr)
 	{
 		if(pSelf->Collision()->TeleOuts(pResult->GetInteger(0) - 1).empty())
@@ -1957,7 +1957,7 @@ void CGameContext::ConPracticeToTeleporter(IConsole::IResult *pResult, void *pUs
 void CGameContext::ConPracticeToCheckTeleporter(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameContext *pSelf = (CGameContext *)pUserData;
-	CCharacter *pChr = pSelf->GetPracticeCharacter(pResult);
+	CServerCharacter *pChr = pSelf->GetPracticeCharacter(pResult);
 	if(pChr)
 	{
 		if(pSelf->Collision()->TeleCheckOuts(pResult->GetInteger(0) - 1).empty())
@@ -1982,7 +1982,7 @@ void CGameContext::ConPracticeUnSolo(IConsole::IResult *pResult, void *pUserData
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -2010,7 +2010,7 @@ void CGameContext::ConPracticeSolo(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 
@@ -2274,7 +2274,7 @@ void CGameContext::ConProtectedKill(IConsole::IResult *pResult, void *pUserData)
 	CPlayer *pPlayer = pSelf->m_apPlayers[pResult->m_ClientId];
 	if(!pPlayer)
 		return;
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	if(!pChr)
 		return;
 

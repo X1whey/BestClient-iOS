@@ -4,8 +4,8 @@
 
 #include <game/server/entity.h>
 
-class CDragger;
-class CGameWorld;
+class CServerDragger;
+class CServerGameWorld;
 
 /**
  * Dragger beams pull a selected player towards their center
@@ -21,9 +21,9 @@ class CGameWorld;
  * is added to that of the player, depends only on the strength of the dragger and is between 1 and 3 units long. If
  * the player is in the center of the dragger, it will not accelerate.
  */
-class CDraggerBeam : public CEntity
+class CDraggerBeam : public CServerEntity
 {
-	CDragger *m_pDragger;
+	CServerDragger *m_pDragger;
 	float m_Strength;
 	bool m_IgnoreWalls;
 	int m_ForClientId;
@@ -31,7 +31,7 @@ class CDraggerBeam : public CEntity
 	bool m_Active;
 
 public:
-	CDraggerBeam(CGameWorld *pGameWorld, CDragger *pDragger, vec2 Pos, float Strength, bool IgnoreWalls, int ForClientId, int Layer, int Number);
+	CDraggerBeam(CServerGameWorld *pGameWorld, CServerDragger *pDragger, vec2 Pos, float Strength, bool IgnoreWalls, int ForClientId, int Layer, int Number);
 
 	void SetPos(vec2 Pos);
 

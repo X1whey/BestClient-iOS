@@ -33,7 +33,7 @@ CScore *CGameControllerDDNet::Score()
 	return GameServer()->Score();
 }
 
-void CGameControllerDDNet::HandleCharacterTiles(CCharacter *pChr, int MapIndex)
+void CGameControllerDDNet::HandleCharacterTiles(CServerCharacter *pChr, int MapIndex)
 {
 	CPlayer *pPlayer = pChr->GetPlayer();
 	const int ClientId = pPlayer->GetCid();
@@ -117,7 +117,7 @@ void CGameControllerDDNet::HandleCharacterTiles(CCharacter *pChr, int MapIndex)
 	}
 }
 
-void CGameControllerDDNet::SetArmorProgress(CCharacter *pCharacter, int Progress)
+void CGameControllerDDNet::SetArmorProgress(CServerCharacter *pCharacter, int Progress)
 {
 	pCharacter->SetArmor(std::clamp(10 - (Progress / 15), 0, 10));
 }
@@ -238,7 +238,7 @@ void CGameControllerDDNet::DoTeamChange(class CPlayer *pPlayer, int Team, bool D
 	if(Team == pPlayer->GetTeam())
 		return;
 
-	CCharacter *pCharacter = pPlayer->GetCharacter();
+	CServerCharacter *pCharacter = pPlayer->GetCharacter();
 
 	if(Team == TEAM_SPECTATORS)
 	{

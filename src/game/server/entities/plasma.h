@@ -20,7 +20,7 @@
  * - They have had a collision with a player, a solid block or a laser stopper
  * - Their life time of 1.5 seconds has expired
  */
-class CPlasma : public CEntity
+class CServerPlasma : public CServerEntity
 {
 	vec2 m_Core;
 	int m_Freeze;
@@ -30,11 +30,11 @@ class CPlasma : public CEntity
 	int m_LifeTime;
 
 	void Move();
-	bool HitCharacter(CCharacter *pTarget);
-	bool HitObstacle(CCharacter *pTarget);
+	bool HitCharacter(CServerCharacter *pTarget);
+	bool HitObstacle(CServerCharacter *pTarget);
 
 public:
-	CPlasma(CGameWorld *pGameWorld, vec2 Pos, vec2 Dir, bool Freeze,
+	CServerPlasma(CServerGameWorld *pGameWorld, vec2 Pos, vec2 Dir, bool Freeze,
 		bool Explosive, int ForClientId);
 
 	void Reset() override;

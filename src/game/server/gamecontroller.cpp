@@ -89,8 +89,8 @@ void IGameController::DoActivityCheck()
 float IGameController::EvaluateSpawnPos(CSpawnEval *pEval, vec2 Pos, int ClientId)
 {
 	float Score = 0.0f;
-	CCharacter *pC = static_cast<CCharacter *>(GameServer()->m_World.FindFirst(CGameWorld::ENTTYPE_CHARACTER));
-	for(; pC; pC = (CCharacter *)pC->TypeNext())
+	CServerCharacter *pC = static_cast<CServerCharacter *>(GameServer()->m_World.FindFirst(CServerGameWorld::ENTTYPE_CHARACTER));
+	for(; pC; pC = (CServerCharacter *)pC->TypeNext())
 	{
 		if(!pC->CanCollide(ClientId))
 			continue;
@@ -107,7 +107,7 @@ void IGameController::EvaluateSpawnType(CSpawnEval *pEval, ESpawnType SpawnType,
 	const bool PlayerCollision = GameServer()->GlobalTuning()->m_PlayerCollision;
 
 	bool PlayerCollisionDisabled = false;
-	CCharacter *pPlayerCharacter = GameServer()->GetPlayerChar(ClientId);
+	CServerCharacter *pPlayerCharacter = GameServer()->GetPlayerChar(ClientId);
 	if(pPlayerCharacter)
 		PlayerCollisionDisabled = pPlayerCharacter->GetCore().m_CollisionDisabled;
 
@@ -126,8 +126,8 @@ void IGameController::EvaluateSpawnType(CSpawnEval *pEval, ESpawnType SpawnType,
 			if(j == 0)
 			{
 				// check if the position is occupado
-				CEntity *apEnts[MAX_CLIENTS];
-				int Num = GameServer()->m_World.FindEntities(SpawnPoint, 64, apEnts, MAX_CLIENTS, CGameWorld::ENTTYPE_CHARACTER);
+				CServerEntity *apEnts[MAX_CLIENTS];
+				int Num = GameServer()->m_World.FindEntities(SpawnPoint, 64, apEnts, MAX_CLIENTS, CServerGameWorld::ENTTYPE_CHARACTER);
 				vec2 aPositions[5] = {vec2(0.0f, 0.0f), vec2(-32.0f, 0.0f), vec2(0.0f, -32.0f), vec2(32.0f, 0.0f), vec2(0.0f, 32.0f)}; // start, left, up, right, down
 				int Result = -1;
 				for(int Index = 0; Index < 5 && Result == -1; ++Index)
@@ -137,7 +137,7 @@ void IGameController::EvaluateSpawnType(CSpawnEval *pEval, ESpawnType SpawnType,
 						break;
 					for(int c = 0; c < Num; ++c)
 					{
-						CCharacter *pChr = static_cast<CCharacter *>(apEnts[c]);
+						CServerCharacter *pChr = static_cast<CServerCharacter *>(apEnts[c]);
 						const bool CanCollide = pChr->CanCollide(ClientId) && !pChr->GetCore().m_CollisionDisabled;
 
 						if(GameServer()->Collision()->CheckPoint(SpawnPoint + aPositions[Index]) ||
@@ -207,7 +207,7 @@ bool IGameController::OnEntity(int Index, int x, int y, int Layer, int Flags, bo
 		{
 			if(aSides[i] >= ENTITY_LASER_SHORT && aSides[i] <= ENTITY_LASER_LONG)
 			{
-				CDoor::Create( // bestclient
+				CServerDoor::Create( // bestclient
 					&GameServer()->m_World, //GameWorld
 					Pos, //Pos
 					pi / 4 * i, //Rotation
@@ -229,7 +229,7 @@ bool IGameController::OnEntity(int Index, int x, int y, int Layer, int Flags, bo
 		else
 			Dir = 3;
 		float Deg = Dir * (pi / 2);
-		CProjectile *pBullet = new CProjectile(
+		CServerProjectile *pBullet = new CServerProjectile(
 			&GameServer()->m_World,
 			WEAPON_SHOTGUN, //Type
 			-1, //Owner
@@ -256,7 +256,7 @@ bool IGameController::OnEntity(int Index, int x, int y, int Layer, int Flags, bo
 		else
 			Dir = 3;
 		float Deg = Dir * (pi / 2);
-		CProjectile *pBullet = new CProjectile(
+		CServerProjectile *pBullet = new CServerProjectile(
 			&GameServer()->m_World,
 			WEAPON_SHOTGUN, //Type
 			-1, //Owner
@@ -365,11 +365,11 @@ bool IGameController::OnEntity(int Index, int x, int y, int Layer, int Flags, bo
 	}
 	else if(Index >= ENTITY_DRAGGER_WEAK && Index <= ENTITY_DRAGGER_STRONG)
 	{
-		new CDragger(&GameServer()->m_World, Pos, Index - ENTITY_DRAGGER_WEAK + 1, false, Layer, Number);
+		new CServerDragger(&GameServer()->m_World, Pos, Index - ENTITY_DRAGGER_WEAK + 1, false, Layer, Number);
 	}
 	else if(Index >= ENTITY_DRAGGER_WEAK_NW && Index <= ENTITY_DRAGGER_STRONG_NW)
 	{
-		new CDragger(&GameServer()->m_World, Pos, Index - ENTITY_DRAGGER_WEAK_NW + 1, true, Layer, Number);
+		new CServerDragger(&GameServer()->m_World, Pos, Index - ENTITY_DRAGGER_WEAK_NW + 1, true, Layer, Number);
 	}
 	else if(Index == ENTITY_PLASMAE)
 	{
@@ -391,7 +391,7 @@ bool IGameController::OnEntity(int Index, int x, int y, int Layer, int Flags, bo
 	if(Type != -1) // NOLINT(clang-analyzer-unix.Malloc)
 	{
 		int PickupFlags = TileFlagsToPickupFlags(Flags);
-		CPickup *pPickup = new CPickup(&GameServer()->m_World, Type, SubType, Layer, Number, PickupFlags);
+		CServerPickup *pPickup = new CServerPickup(&GameServer()->m_World, Type, SubType, Layer, Number, PickupFlags);
 		pPickup->m_Pos = Pos;
 		return true; // NOLINT(clang-analyzer-unix.Malloc)
 	}
@@ -504,12 +504,12 @@ void IGameController::OnReset()
 			pPlayer->Respawn();
 }
 
-int IGameController::OnCharacterDeath(class CCharacter *pVictim, class CPlayer *pKiller, int Weapon)
+int IGameController::OnCharacterDeath(class CServerCharacter *pVictim, class CPlayer *pKiller, int Weapon)
 {
 	return 0;
 }
 
-void IGameController::OnCharacterSpawn(class CCharacter *pChr)
+void IGameController::OnCharacterSpawn(class CServerCharacter *pChr)
 {
 	pChr->SetTeams(&Teams());
 	Teams().OnCharacterSpawn(pChr->GetPlayer()->GetCid());
@@ -522,7 +522,7 @@ void IGameController::OnCharacterSpawn(class CCharacter *pChr)
 	pChr->GiveWeapon(WEAPON_GUN);
 }
 
-void IGameController::HandleCharacterTiles(CCharacter *pChr, int MapIndex)
+void IGameController::HandleCharacterTiles(CServerCharacter *pChr, int MapIndex)
 {
 	// Do nothing by default
 }
@@ -593,7 +593,7 @@ void IGameController::Snap(int SnappingClient)
 	GameInfo.m_RoundNum = 0;
 	GameInfo.m_RoundCurrent = m_RoundCount + 1;
 
-	CCharacter *pChr;
+	CServerCharacter *pChr;
 	CPlayer *pPlayer = SnappingClient != SERVER_DEMO_CLIENT ? GameServer()->m_apPlayers[SnappingClient] : nullptr;
 	CPlayer *pPlayer2;
 

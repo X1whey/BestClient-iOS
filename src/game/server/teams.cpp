@@ -85,7 +85,7 @@ void CGameTeams::ResetSwitchers(int Team)
 void CGameTeams::OnCharacterStart(int ClientId)
 {
 	int Tick = Server()->Tick();
-	CCharacter *pStartingChar = Character(ClientId);
+	CServerCharacter *pStartingChar = Character(ClientId);
 	if(!pStartingChar)
 		return;
 	if(g_Config.m_SvTeam == SV_TEAM_FORCED_SOLO && pStartingChar->m_DDRaceState == ERaceState::STARTED)
@@ -266,7 +266,7 @@ void CGameTeams::Tick()
 	std::bitset<NUM_DDRACE_TEAMS> TeamHasWantedStartTime;
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
-		CCharacter *pChar = GameServer()->m_apPlayers[i] ? GameServer()->m_apPlayers[i]->GetCharacter() : nullptr;
+		CServerCharacter *pChar = GameServer()->m_apPlayers[i] ? GameServer()->m_apPlayers[i]->GetCharacter() : nullptr;
 		int Team = m_Core.Team(i);
 		if(!pChar || m_aTeamState[Team] != ETeamState::STARTED || m_aTeamFlock[Team] || m_aTeeStarted[i] || m_aPractice[m_Core.Team(i)])
 		{
@@ -744,7 +744,7 @@ ERaceState CGameTeams::GetDDRaceState(const CPlayer *Player) const
 	if(!Player)
 		return ERaceState::NONE;
 
-	const CCharacter *pChar = Player->GetCharacter();
+	const CServerCharacter *pChar = Player->GetCharacter();
 	if(pChar)
 		return pChar->m_DDRaceState;
 	return ERaceState::NONE;
@@ -755,7 +755,7 @@ void CGameTeams::SetDDRaceState(CPlayer *Player, ERaceState DDRaceState)
 	if(!Player)
 		return;
 
-	CCharacter *pChar = Player->GetCharacter();
+	CServerCharacter *pChar = Player->GetCharacter();
 	if(pChar)
 		pChar->m_DDRaceState = DDRaceState;
 }
@@ -765,7 +765,7 @@ int CGameTeams::GetStartTime(CPlayer *Player)
 	if(!Player)
 		return 0;
 
-	CCharacter *pChar = Player->GetCharacter();
+	CServerCharacter *pChar = Player->GetCharacter();
 	if(pChar)
 		return pChar->m_StartTime;
 	return 0;
@@ -776,7 +776,7 @@ void CGameTeams::SetStartTime(CPlayer *Player, int StartTime)
 	if(!Player)
 		return;
 
-	CCharacter *pChar = Player->GetCharacter();
+	CServerCharacter *pChar = Player->GetCharacter();
 	if(pChar)
 		pChar->m_StartTime = StartTime;
 }
@@ -786,7 +786,7 @@ void CGameTeams::SetLastTimeCp(CPlayer *Player, int LastTimeCp)
 	if(!Player)
 		return;
 
-	CCharacter *pChar = Player->GetCharacter();
+	CServerCharacter *pChar = Player->GetCharacter();
 	if(pChar)
 		pChar->m_LastTimeCp = LastTimeCp;
 }
@@ -796,7 +796,7 @@ float *CGameTeams::GetCurrentTimeCp(CPlayer *Player)
 	if(!Player)
 		return nullptr;
 
-	CCharacter *pChar = Player->GetCharacter();
+	CServerCharacter *pChar = Player->GetCharacter();
 	if(pChar)
 		return pChar->m_aCurrentTimeCp;
 	return nullptr;
@@ -949,16 +949,16 @@ void CGameTeams::OnFinish(CPlayer *pPlayer, int TimeTicks, const char *pTimestam
 	}
 
 	// Confetti
-	CCharacter *pChar = pPlayer->GetCharacter();
+	CServerCharacter *pChar = pPlayer->GetCharacter();
 	m_pGameContext->CreateFinishEffect(pChar->m_Pos, pChar->TeamMask());
 }
 
-CCharacter *CGameTeams::Character(int ClientId)
+CServerCharacter *CGameTeams::Character(int ClientId)
 {
 	return GameServer()->GetPlayerChar(ClientId);
 }
 
-const CCharacter *CGameTeams::Character(int ClientId) const
+const CServerCharacter *CGameTeams::Character(int ClientId) const
 {
 	return GameServer()->GetPlayerChar(ClientId);
 }
@@ -1082,7 +1082,7 @@ void CGameTeams::SwapTeamCharacters(CPlayer *pPrimaryPlayer, CPlayer *pTargetPla
 	{
 		for(const auto &pPlayer : GameServer()->m_apPlayers)
 		{
-			CCharacter *pChar = pPlayer ? pPlayer->GetCharacter() : nullptr;
+			CServerCharacter *pChar = pPlayer ? pPlayer->GetCharacter() : nullptr;
 			if(pChar && pChar->Team() == Team && pChar != pPrimaryPlayer->GetCharacter() && pChar != pTargetPlayer->GetCharacter())
 				pChar->m_StartTime = pPrimaryPlayer->GetCharacter()->m_StartTime;
 		}

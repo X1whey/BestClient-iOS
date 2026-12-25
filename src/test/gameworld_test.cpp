@@ -163,41 +163,41 @@ TEST_F(GameWorld, DebugDummiesConnectAndDrop)
 TEST_F(GameWorld, ClosestCharacter)
 {
 	CNetObj_PlayerInput Input = {};
-	CCharacter *pChr1 = new(0) CCharacter(&GameServer()->m_World, Input);
+	CServerCharacter *pChr1 = new(0) CServerCharacter(&GameServer()->m_World, Input);
 	pChr1->m_Pos = vec2(0, 0);
 	GameServer()->m_World.InsertEntity(pChr1);
 
-	CCharacter *pChr2 = new(1) CCharacter(&GameServer()->m_World, Input);
+	CServerCharacter *pChr2 = new(1) CServerCharacter(&GameServer()->m_World, Input);
 	pChr2->m_Pos = vec2(10, 10);
 	GameServer()->m_World.InsertEntity(pChr2);
 
-	CCharacter *pClosest = GameServer()->m_World.ClosestCharacter(vec2(1, 1), 20, nullptr);
+	CServerCharacter *pClosest = GameServer()->m_World.ClosestCharacter(vec2(1, 1), 20, nullptr);
 	EXPECT_EQ(pClosest, pChr1);
 }
 
 TEST_F(GameWorld, IntersectEntity)
 {
 	CNetObj_PlayerInput Input = {};
-	CCharacter *pChrLeft = new(0) CCharacter(&GameServer()->m_World, Input);
+	CServerCharacter *pChrLeft = new(0) CServerCharacter(&GameServer()->m_World, Input);
 	pChrLeft->m_Pos = vec2(15, 10);
 	GameServer()->m_World.InsertEntity(pChrLeft);
 
-	CCharacter *pChrRight = new(1) CCharacter(&GameServer()->m_World, Input);
+	CServerCharacter *pChrRight = new(1) CServerCharacter(&GameServer()->m_World, Input);
 	pChrRight->m_Pos = vec2(16, 10);
 	GameServer()->m_World.InsertEntity(pChrRight);
 
 	float Radius = 5.0f;
 	vec2 IntersectAt;
-	CCharacter *pIntersectedChar;
+	CServerCharacter *pIntersectedChar;
 
 	// both tees are exactly on the line
 	// if we go intersect left to right we find the left one
 
-	pIntersectedChar = (CCharacter *)GameServer()->m_World.IntersectEntity(
+	pIntersectedChar = (CServerCharacter *)GameServer()->m_World.IntersectEntity(
 		vec2(10, 10), // intersect from
 		vec2(20, 10), // intersect to
 		Radius,
-		CGameWorld::ENTTYPE_CHARACTER,
+		CServerGameWorld::ENTTYPE_CHARACTER,
 		IntersectAt,
 		nullptr, // pNotThis
 		-1, // CollideWith
@@ -206,11 +206,11 @@ TEST_F(GameWorld, IntersectEntity)
 
 	// if we intersect right to left we find the right one
 
-	pIntersectedChar = (CCharacter *)GameServer()->m_World.IntersectEntity(
+	pIntersectedChar = (CServerCharacter *)GameServer()->m_World.IntersectEntity(
 		vec2(20, 10), // intersect from
 		vec2(10, 10), // intersect to
 		Radius,
-		CGameWorld::ENTTYPE_CHARACTER,
+		CServerGameWorld::ENTTYPE_CHARACTER,
 		IntersectAt,
 		nullptr, // pNotThis
 		-1, // CollideWith
@@ -219,11 +219,11 @@ TEST_F(GameWorld, IntersectEntity)
 
 	// but not if we ignore the right one
 
-	pIntersectedChar = (CCharacter *)GameServer()->m_World.IntersectEntity(
+	pIntersectedChar = (CServerCharacter *)GameServer()->m_World.IntersectEntity(
 		vec2(20, 10), // intersect from
 		vec2(10, 10), // intersect to
 		Radius,
-		CGameWorld::ENTTYPE_CHARACTER,
+		CServerGameWorld::ENTTYPE_CHARACTER,
 		IntersectAt,
 		pChrRight, // pNotThis
 		-1, // CollideWith
@@ -232,11 +232,11 @@ TEST_F(GameWorld, IntersectEntity)
 
 	// or we force find the left one
 
-	pIntersectedChar = (CCharacter *)GameServer()->m_World.IntersectEntity(
+	pIntersectedChar = (CServerCharacter *)GameServer()->m_World.IntersectEntity(
 		vec2(20, 10), // intersect from
 		vec2(10, 10), // intersect to
 		Radius,
-		CGameWorld::ENTTYPE_CHARACTER,
+		CServerGameWorld::ENTTYPE_CHARACTER,
 		IntersectAt,
 		nullptr, // pNotThis
 		-1, // CollideWith
@@ -245,11 +245,11 @@ TEST_F(GameWorld, IntersectEntity)
 
 	// pNotThis == pThisOnly => nullptr
 
-	pIntersectedChar = (CCharacter *)GameServer()->m_World.IntersectEntity(
+	pIntersectedChar = (CServerCharacter *)GameServer()->m_World.IntersectEntity(
 		vec2(20, 10), // intersect from
 		vec2(10, 10), // intersect to
 		Radius,
-		CGameWorld::ENTTYPE_CHARACTER,
+		CServerGameWorld::ENTTYPE_CHARACTER,
 		IntersectAt,
 		pChrLeft, // pNotThis
 		-1, // CollideWith
@@ -264,11 +264,11 @@ TEST_F(GameWorld, IntersectEntity)
 	pChrLeft->SetPosition(CloserToFromButTooFarFromLine);
 	pChrLeft->m_Pos = CloserToFromButTooFarFromLine;
 
-	pIntersectedChar = (CCharacter *)GameServer()->m_World.IntersectEntity(
+	pIntersectedChar = (CServerCharacter *)GameServer()->m_World.IntersectEntity(
 		vec2(10, 10), // intersect from
 		vec2(20, 10), // intersect to
 		Radius,
-		CGameWorld::ENTTYPE_CHARACTER,
+		CServerGameWorld::ENTTYPE_CHARACTER,
 		IntersectAt,
 		nullptr, // pNotThis
 		-1, // CollideWith
@@ -311,7 +311,7 @@ TEST_F(GameWorld, LaserOfPlayerWithoutCharacterHitsOthers)
 	g_Config.m_DbgDummies = 1;
 	m_pServer->UpdateDebugDummies(false);
 	GameServer()->OnTick();
-	CCharacter *pTarget = GameServer()->GetPlayerChar(m_pServer->MaxClients() - 1);
+	CServerCharacter *pTarget = GameServer()->GetPlayerChar(m_pServer->MaxClients() - 1);
 	ASSERT_NE(pTarget, nullptr);
 	pTarget->m_Pos = From + vec2(150.0f, 0.0f);
 	pTarget->Freeze(10);
@@ -322,7 +322,7 @@ TEST_F(GameWorld, LaserOfPlayerWithoutCharacterHitsOthers)
 	const int OwnerId = m_pServer->MaxClients() - 2;
 	ASSERT_EQ(GameServer()->GetPlayerChar(OwnerId), nullptr);
 
-	new CLaser(&GameServer()->m_World, From, vec2(1.0f, 0.0f), 800.0f, OwnerId, WEAPON_LASER);
+	new CServerLaser(&GameServer()->m_World, From, vec2(1.0f, 0.0f), 800.0f, OwnerId, WEAPON_LASER);
 
 	EXPECT_EQ(pTarget->m_FreezeTime, 0); // NOLINT(clang-analyzer-unix.Malloc)
 }
@@ -346,7 +346,7 @@ TEST_F(GameWorld, CharacterEmote)
 	GameServer()->CreatePlayer(ClientId, TEAM_GAME, Afk, LastWhisperTo);
 	CPlayer *pPlayer = GameServer()->m_apPlayers[ClientId];
 	pPlayer->ForceSpawn(vec2(0, 0));
-	CCharacter *pChr = pPlayer->GetCharacter();
+	CServerCharacter *pChr = pPlayer->GetCharacter();
 	ASSERT_NE(pChr, nullptr);
 
 	// afk

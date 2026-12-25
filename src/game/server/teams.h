@@ -12,7 +12,7 @@
 #include <memory>
 #include <optional>
 
-class CCharacter;
+class CServerCharacter;
 class CPlayer;
 class IServer;
 struct CScoreSaveResult;
@@ -67,8 +67,8 @@ public:
 	CGameTeams(CGameContext *pGameContext);
 
 	// helper methods
-	CCharacter *Character(int ClientId);
-	const CCharacter *Character(int ClientId) const;
+	CServerCharacter *Character(int ClientId);
+	const CServerCharacter *Character(int ClientId) const;
 	CPlayer *GetPlayer(int ClientId);
 	CGameContext *GameServer();
 	const CGameContext *GameServer() const;

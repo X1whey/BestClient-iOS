@@ -13,8 +13,8 @@
 
 class IGameController;
 class CGameContext;
-class CGameWorld;
-class CCharacter;
+class CServerGameWorld;
+class CServerCharacter;
 class CSaveTeam;
 
 enum
@@ -46,8 +46,8 @@ class CSaveTee
 public:
 	CSaveTee();
 	~CSaveTee() = default;
-	void Save(CCharacter *pChr, bool AddPenalty = true);
-	bool Load(CCharacter *pChr, std::optional<int> Team = std::nullopt);
+	void Save(CServerCharacter *pChr, bool AddPenalty = true);
+	bool Load(CServerCharacter *pChr, std::optional<int> Team = std::nullopt);
 	char *GetString(const CSaveTeam *pTeam);
 	// returns false if the tee could not be parsed or contains invalid values
 	bool FromString(const char *pString, int MembersCount);
@@ -166,8 +166,8 @@ class CSaveHotReloadTee
 public:
 	CSaveHotReloadTee() = default;
 	~CSaveHotReloadTee() = default;
-	void Save(CCharacter *pChr, bool AddPenalty = true);
-	bool Load(CCharacter *pChr, int Team);
+	void Save(CServerCharacter *pChr, bool AddPenalty = true);
+	bool Load(CServerCharacter *pChr, int Team);
 
 private:
 	CSaveTee m_SaveTee;
@@ -197,7 +197,7 @@ public:
 	static bool HandleSaveError(ESaveResult Result, int ClientId, CGameContext *pGameContext);
 
 private:
-	CCharacter *MatchCharacter(CGameContext *pGameServer, int ClientId, int SaveId, bool KeepCurrentCharacter) const;
+	CServerCharacter *MatchCharacter(CGameContext *pGameServer, int ClientId, int SaveId, bool KeepCurrentCharacter) const;
 
 	char m_aString[MAX_SAVE_STRING_LENGTH];
 

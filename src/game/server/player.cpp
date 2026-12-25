@@ -696,14 +696,14 @@ int CPlayer::GetClientVersion() const
 	return m_pGameServer->GetClientVersion(m_ClientId);
 }
 
-CCharacter *CPlayer::GetCharacter()
+CServerCharacter *CPlayer::GetCharacter()
 {
 	if(m_pCharacter && m_pCharacter->IsAlive())
 		return m_pCharacter;
 	return nullptr;
 }
 
-const CCharacter *CPlayer::GetCharacter() const
+const CServerCharacter *CPlayer::GetCharacter() const
 {
 	if(m_pCharacter && m_pCharacter->IsAlive())
 		return m_pCharacter;
@@ -730,10 +730,10 @@ void CPlayer::Respawn(bool WeakHook)
 	}
 }
 
-CCharacter *CPlayer::ForceSpawn(vec2 Pos)
+CServerCharacter *CPlayer::ForceSpawn(vec2 Pos)
 {
 	m_Spawning = false;
-	m_pCharacter = new(m_ClientId) CCharacter(&GameServer()->m_World, GameServer()->GetLastPlayerInput(m_ClientId));
+	m_pCharacter = new(m_ClientId) CServerCharacter(&GameServer()->m_World, GameServer()->GetLastPlayerInput(m_ClientId));
 	m_pCharacter->Spawn(this, Pos);
 	m_Team = TEAM_GAME;
 	return m_pCharacter;
@@ -826,7 +826,7 @@ void CPlayer::TryRespawn()
 
 	m_WeakHookSpawn = false;
 	m_Spawning = false;
-	m_pCharacter = new(m_ClientId) CCharacter(&GameServer()->m_World, GameServer()->GetLastPlayerInput(m_ClientId));
+	m_pCharacter = new(m_ClientId) CServerCharacter(&GameServer()->m_World, GameServer()->GetLastPlayerInput(m_ClientId));
 	m_ViewPos = SpawnPos;
 	m_pCharacter->Spawn(this, SpawnPos);
 	GameServer()->CreatePlayerSpawn(SpawnPos, GameServer()->m_pController->GetMaskForPlayerWorldEvent(m_ClientId));
@@ -1123,7 +1123,7 @@ void CPlayer::UpdateNetworkClipRadius()
 {
 	// Keep the full show distance as radius while not viewing the own character, it covers the camera
 	// offset the client applies when spectating and must not depend on the spectated client's values
-	const CCharacter *pChr = GetCharacter();
+	const CServerCharacter *pChr = GetCharacter();
 	if(!m_CameraInfo.m_HasCameraInfo || !pChr || m_Paused)
 	{
 		m_NetworkClipRadius = m_ShowDistance;

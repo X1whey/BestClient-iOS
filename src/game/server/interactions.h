@@ -5,12 +5,12 @@
 
 class CGameContext;
 class CPlayer;
-class CCharacter;
+class CServerCharacter;
 
 class CInteractions
 {
 	const CPlayer *GetPlayer(const CGameContext *pGameServer, int ClientId) const;
-	const CCharacter *Character(const CGameContext *pGameServer, int ClientId) const;
+	const CServerCharacter *Character(const CGameContext *pGameServer, int ClientId) const;
 	bool IsSolo(const CGameContext *pGameServer, int ClientId) const;
 	int GetDDRaceTeam(const CGameContext *pGameServer, int ClientId) const;
 
@@ -35,7 +35,7 @@ public:
 	bool CanHit(const CGameContext *pGameServer, int ClientId) const;
 	CClientMask CanSeeMask(const CGameContext *pGameServer) const;
 	CClientMask CanHitMask(const CGameContext *pGameServer) const;
-	const CCharacter *OwnerCharacter(const CGameContext *pGameServer) const;
+	const CServerCharacter *OwnerCharacter(const CGameContext *pGameServer) const;
 };
 
 #endif

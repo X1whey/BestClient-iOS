@@ -18,7 +18,7 @@
 //////////////////////////////////////////////////
 // game world
 //////////////////////////////////////////////////
-CGameWorld::CGameWorld()
+CServerGameWorld::CServerGameWorld()
 {
 	m_pGameServer = nullptr;
 	m_pConfig = nullptr;
@@ -29,7 +29,7 @@ CGameWorld::CGameWorld()
 	std::fill(std::begin(m_apFirstEntityTypes), std::end(m_apFirstEntityTypes), nullptr);
 }
 
-CGameWorld::~CGameWorld()
+CServerGameWorld::~CServerGameWorld()
 {
 	// delete all entities
 	for(auto &pFirstEntityType : m_apFirstEntityTypes)
@@ -37,31 +37,31 @@ CGameWorld::~CGameWorld()
 			delete pFirstEntityType; // NOLINT(clang-analyzer-cplusplus.NewDelete)
 }
 
-void CGameWorld::SetGameServer(CGameContext *pGameServer)
+void CServerGameWorld::SetGameServer(CGameContext *pGameServer)
 {
 	m_pGameServer = pGameServer;
 	m_pConfig = m_pGameServer->Config();
 	m_pServer = m_pGameServer->Server();
 }
 
-void CGameWorld::Init(CCollision *pCollision, CTuningParams *pTuningList)
+void CServerGameWorld::Init(CCollision *pCollision, CTuningParams *pTuningList)
 {
 	m_Core.InitSwitchers(pCollision->m_HighestSwitchNumber);
 	m_pTuningList = pTuningList;
 }
 
-CEntity *CGameWorld::FindFirst(int Type)
+CServerEntity *CServerGameWorld::FindFirst(int Type)
 {
 	return Type < 0 || Type >= NUM_ENTTYPES ? nullptr : m_apFirstEntityTypes[Type];
 }
 
-int CGameWorld::FindEntities(vec2 Pos, float Radius, CEntity **ppEnts, int Max, int Type)
+int CServerGameWorld::FindEntities(vec2 Pos, float Radius, CServerEntity **ppEnts, int Max, int Type)
 {
 	if(Type < 0 || Type >= NUM_ENTTYPES)
 		return 0;
 
 	int Num = 0;
-	for(CEntity *pEnt = m_apFirstEntityTypes[Type]; pEnt; pEnt = pEnt->m_pNextTypeEntity)
+	for(CServerEntity *pEnt = m_apFirstEntityTypes[Type]; pEnt; pEnt = pEnt->m_pNextTypeEntity)
 	{
 		if(distance(pEnt->m_Pos, Pos) < Radius + pEnt->m_ProximityRadius)
 		{
@@ -76,10 +76,10 @@ int CGameWorld::FindEntities(vec2 Pos, float Radius, CEntity **ppEnts, int Max, 
 	return Num;
 }
 
-void CGameWorld::InsertEntity(CEntity *pEnt)
+void CServerGameWorld::InsertEntity(CServerEntity *pEnt)
 {
 #ifdef CONF_DEBUG
-	for(CEntity *pCur = m_apFirstEntityTypes[pEnt->m_ObjType]; pCur; pCur = pCur->m_pNextTypeEntity)
+	for(CServerEntity *pCur = m_apFirstEntityTypes[pEnt->m_ObjType]; pCur; pCur = pCur->m_pNextTypeEntity)
 		dbg_assert(pCur != pEnt, "err");
 #endif
 
@@ -91,7 +91,7 @@ void CGameWorld::InsertEntity(CEntity *pEnt)
 	m_apFirstEntityTypes[pEnt->m_ObjType] = pEnt;
 }
 
-void CGameWorld::RemoveEntity(CEntity *pEnt)
+void CServerGameWorld::RemoveEntity(CServerEntity *pEnt)
 {
 	// not in the list
 	if(!pEnt->m_pNextTypeEntity && !pEnt->m_pPrevTypeEntity && m_apFirstEntityTypes[pEnt->m_ObjType] != pEnt)
@@ -114,9 +114,9 @@ void CGameWorld::RemoveEntity(CEntity *pEnt)
 }
 
 //
-void CGameWorld::Snap(int SnappingClient)
+void CServerGameWorld::Snap(int SnappingClient)
 {
-	for(CEntity *pEnt = m_apFirstEntityTypes[ENTTYPE_CHARACTER]; pEnt;)
+	for(CServerEntity *pEnt = m_apFirstEntityTypes[ENTTYPE_CHARACTER]; pEnt;)
 	{
 		m_pNextTraverseEntity = pEnt->m_pNextTypeEntity;
 		pEnt->Snap(SnappingClient);
@@ -128,7 +128,7 @@ void CGameWorld::Snap(int SnappingClient)
 		if(i == ENTTYPE_CHARACTER)
 			continue;
 
-		for(CEntity *pEnt = m_apFirstEntityTypes[i]; pEnt;)
+		for(CServerEntity *pEnt = m_apFirstEntityTypes[i]; pEnt;)
 		{
 			m_pNextTraverseEntity = pEnt->m_pNextTypeEntity;
 			pEnt->Snap(SnappingClient);
@@ -137,7 +137,7 @@ void CGameWorld::Snap(int SnappingClient)
 	}
 }
 
-void CGameWorld::Reset()
+void CServerGameWorld::Reset()
 {
 	// reset all entities
 	for(auto *pEnt : m_apFirstEntityTypes)
@@ -157,12 +157,12 @@ void CGameWorld::Reset()
 	GameServer()->CreateAllEntities(false);
 }
 
-void CGameWorld::RemoveEntitiesFromPlayer(int PlayerId)
+void CServerGameWorld::RemoveEntitiesFromPlayer(int PlayerId)
 {
 	RemoveEntitiesFromPlayers(&PlayerId, 1);
 }
 
-void CGameWorld::RemoveEntitiesFromPlayers(int PlayerIds[], int NumPlayers)
+void CServerGameWorld::RemoveEntitiesFromPlayers(int PlayerIds[], int NumPlayers)
 {
 	for(auto *pEnt : m_apFirstEntityTypes)
 	{
@@ -183,7 +183,7 @@ void CGameWorld::RemoveEntitiesFromPlayers(int PlayerIds[], int NumPlayers)
 	}
 }
 
-void CGameWorld::RemoveEntities()
+void CServerGameWorld::RemoveEntities()
 {
 	// destroy objects marked for destruction
 	for(auto *pEnt : m_apFirstEntityTypes)
@@ -199,7 +199,7 @@ void CGameWorld::RemoveEntities()
 		}
 }
 
-void CGameWorld::Tick()
+void CServerGameWorld::Tick()
 {
 	if(m_ResetRequested)
 		Reset();
@@ -217,7 +217,7 @@ void CGameWorld::Tick()
 				for(; pEnt;)
 				{
 					m_pNextTraverseEntity = pEnt->m_pNextTypeEntity;
-					((CCharacter *)pEnt)->PreTick();
+					((CServerCharacter *)pEnt)->PreTick();
 					pEnt = m_pNextTraverseEntity;
 				}
 			}
@@ -255,14 +255,14 @@ void CGameWorld::Tick()
 
 	// find the characters' strong/weak id
 	int StrongWeakId = 0;
-	for(CCharacter *pChar = (CCharacter *)FindFirst(ENTTYPE_CHARACTER); pChar; pChar = (CCharacter *)pChar->TypeNext())
+	for(CServerCharacter *pChar = (CServerCharacter *)FindFirst(ENTTYPE_CHARACTER); pChar; pChar = (CServerCharacter *)pChar->TypeNext())
 	{
 		pChar->m_StrongWeakId = StrongWeakId;
 		StrongWeakId++;
 	}
 }
 
-ESaveResult CGameWorld::BlocksSave(int ClientId)
+ESaveResult CServerGameWorld::BlocksSave(int ClientId)
 {
 	// check all objects
 	for(auto *pEnt : m_apFirstEntityTypes)
@@ -277,7 +277,7 @@ ESaveResult CGameWorld::BlocksSave(int ClientId)
 	return ESaveResult::SUCCESS;
 }
 
-void CGameWorld::SwapClients(int Client1, int Client2)
+void CServerGameWorld::SwapClients(int Client1, int Client2)
 {
 	// update all objects
 	for(auto *pEnt : m_apFirstEntityTypes)
@@ -289,17 +289,17 @@ void CGameWorld::SwapClients(int Client1, int Client2)
 		}
 }
 
-CCharacter *CGameWorld::IntersectCharacter(vec2 Pos0, vec2 Pos1, float Radius, vec2 &NewPos, const CCharacter *pNotThis, int CollideWith, const CCharacter *pThisOnly)
+CServerCharacter *CServerGameWorld::IntersectCharacter(vec2 Pos0, vec2 Pos1, float Radius, vec2 &NewPos, const CServerCharacter *pNotThis, int CollideWith, const CServerCharacter *pThisOnly)
 {
-	return (CCharacter *)IntersectEntity(Pos0, Pos1, Radius, ENTTYPE_CHARACTER, NewPos, pNotThis, CollideWith, pThisOnly);
+	return (CServerCharacter *)IntersectEntity(Pos0, Pos1, Radius, ENTTYPE_CHARACTER, NewPos, pNotThis, CollideWith, pThisOnly);
 }
 
-CEntity *CGameWorld::IntersectEntity(vec2 Pos0, vec2 Pos1, float Radius, int Type, vec2 &NewPos, const CEntity *pNotThis, int CollideWith, const CEntity *pThisOnly)
+CServerEntity *CServerGameWorld::IntersectEntity(vec2 Pos0, vec2 Pos1, float Radius, int Type, vec2 &NewPos, const CServerEntity *pNotThis, int CollideWith, const CServerEntity *pThisOnly)
 {
 	float ClosestLen = distance(Pos0, Pos1) * 100.0f;
-	CEntity *pClosest = nullptr;
+	CServerEntity *pClosest = nullptr;
 
-	CEntity *pEntity = FindFirst(Type);
+	CServerEntity *pEntity = FindFirst(Type);
 	for(; pEntity; pEntity = pEntity->TypeNext())
 	{
 		if(pEntity == pNotThis)
@@ -331,14 +331,14 @@ CEntity *CGameWorld::IntersectEntity(vec2 Pos0, vec2 Pos1, float Radius, int Typ
 	return pClosest;
 }
 
-CCharacter *CGameWorld::ClosestCharacter(vec2 Pos, float Radius, const CEntity *pNotThis)
+CServerCharacter *CServerGameWorld::ClosestCharacter(vec2 Pos, float Radius, const CServerEntity *pNotThis)
 {
 	// Find other players
 	float ClosestRange = Radius * 2;
-	CCharacter *pClosest = nullptr;
+	CServerCharacter *pClosest = nullptr;
 
-	CCharacter *p = (CCharacter *)FindFirst(ENTTYPE_CHARACTER);
-	for(; p; p = (CCharacter *)p->TypeNext())
+	CServerCharacter *p = (CServerCharacter *)FindFirst(ENTTYPE_CHARACTER);
+	for(; p; p = (CServerCharacter *)p->TypeNext())
 	{
 		if(p == pNotThis)
 			continue;
@@ -357,11 +357,11 @@ CCharacter *CGameWorld::ClosestCharacter(vec2 Pos, float Radius, const CEntity *
 	return pClosest;
 }
 
-std::vector<CCharacter *> CGameWorld::IntersectedCharacters(vec2 Pos0, vec2 Pos1, float Radius, const CEntity *pNotThis)
+std::vector<CServerCharacter *> CServerGameWorld::IntersectedCharacters(vec2 Pos0, vec2 Pos1, float Radius, const CServerEntity *pNotThis)
 {
-	std::vector<CCharacter *> vpCharacters;
-	CCharacter *pChr = (CCharacter *)FindFirst(CGameWorld::ENTTYPE_CHARACTER);
-	for(; pChr; pChr = (CCharacter *)pChr->TypeNext())
+	std::vector<CServerCharacter *> vpCharacters;
+	CServerCharacter *pChr = (CServerCharacter *)FindFirst(CServerGameWorld::ENTTYPE_CHARACTER);
+	for(; pChr; pChr = (CServerCharacter *)pChr->TypeNext())
 	{
 		if(pChr == pNotThis)
 			continue;
@@ -379,10 +379,10 @@ std::vector<CCharacter *> CGameWorld::IntersectedCharacters(vec2 Pos0, vec2 Pos1
 	return vpCharacters;
 }
 
-void CGameWorld::ReleaseHooked(int ClientId)
+void CServerGameWorld::ReleaseHooked(int ClientId)
 {
-	CCharacter *pChr = (CCharacter *)FindFirst(CGameWorld::ENTTYPE_CHARACTER);
-	for(; pChr; pChr = (CCharacter *)pChr->TypeNext())
+	CServerCharacter *pChr = (CServerCharacter *)FindFirst(CServerGameWorld::ENTTYPE_CHARACTER);
+	for(; pChr; pChr = (CServerCharacter *)pChr->TypeNext())
 	{
 		if(pChr->Core()->HookedPlayer() == ClientId && !pChr->IsSuper())
 		{

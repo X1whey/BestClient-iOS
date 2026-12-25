@@ -17,7 +17,7 @@
 #include <memory>
 #include <optional>
 
-class CCharacter;
+class CServerCharacter;
 class CGameContext;
 class IServer;
 struct CVoteOptionServer;
@@ -39,7 +39,7 @@ public:
 
 	// mark respawning, with weak hook if WeakHook is true and strong otherwise
 	void Respawn(bool WeakHook = false);
-	CCharacter *ForceSpawn(vec2 Pos); // required for loading savegames
+	CServerCharacter *ForceSpawn(vec2 Pos); // required for loading savegames
 	void SetTeam(int Team, bool DoChatMsg = true);
 	int GetTeam() const { return m_Team; }
 	int GetCid() const { return m_ClientId; }
@@ -64,8 +64,8 @@ public:
 	void OnDisconnect();
 
 	void KillCharacter(int Weapon = WEAPON_GAME, bool SendKillMsg = true);
-	CCharacter *GetCharacter();
-	const CCharacter *GetCharacter() const;
+	CServerCharacter *GetCharacter();
+	const CServerCharacter *GetCharacter() const;
 
 	void SpectatePlayerName(const char *pName);
 
@@ -142,7 +142,7 @@ private:
 	bool m_ClientInfoValid = false;
 
 	const uint32_t m_UniqueClientId;
-	CCharacter *m_pCharacter;
+	CServerCharacter *m_pCharacter;
 	int m_NumInputs;
 	CGameContext *m_pGameServer;
 
