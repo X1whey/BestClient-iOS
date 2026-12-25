@@ -2,7 +2,6 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "menus_start.h"
 
-#include <engine/client/updater.h>
 #include <engine/font_icons.h>
 #include <engine/graphics.h>
 #include <engine/keys.h>
@@ -64,14 +63,6 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 		Client()->ViewLink("https://t.me/bestddnet");
 
 	ExtMenu.HSplitBottom(5.0f, &ExtMenu, nullptr);
-	ExtMenu.HSplitBottom(20.0f, &ExtMenu, &Button);
-	static CButtonContainer s_CheckUpdateButton;
-	if(GameClient()->m_Menus.DoButton_Menu(&s_CheckUpdateButton, BcLocalize("Check update"), 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f))) // bestclient
-	{
-#if defined(CONF_AUTOUPDATE)
-		Updater()->CheckForUpdate();
-#endif
-	}
 
 	// bestclient
 	ExtMenu.HSplitBottom(5.0f, &ExtMenu, nullptr);
@@ -188,96 +179,6 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 			NewPage = CMenus::PAGE_SETTINGS;
 	}
 
-#if defined(CONF_AUTOUPDATE)
-	{
-		char aUpdateBuf[128] = "";
-		const IUpdater::EUpdaterState State = Updater()->GetCurrentState();
-		const bool NeedUpdate = Updater()->GetLatestVersionString()[0] != '\0';
-		const bool ShowDownloadButton = State == IUpdater::VERSION_AVAILABLE;
-		const bool ShowRetryButton = NeedUpdate && State == IUpdater::FAIL;
-		const bool ShowRestartButton = State == IUpdater::NEED_RESTART;
-		const bool ShowUpdateProgress = State == IUpdater::DOWNLOADING;
-
-		if(ShowDownloadButton || ShowRetryButton || ShowRestartButton || ShowUpdateProgress)
-		{
-			CUIRect UpdateRow = SettingsButton;
-			UpdateRow.y += SettingsButton.h + ButtonGap;
-			UpdateRow.h = 22.0f;
-
-			// bestclient
-			CUIRect UpdateLabel, UpdateButton, ChangelogButton{};
-			const bool ShowChangelogButton = ShowDownloadButton || ShowRetryButton;
-			if(ShowChangelogButton)
-			{
-				const float ButtonFont = 14.0f;
-				const float DownloadW = std::max(90.0f, TextRender()->TextWidth(ButtonFont, Localize("Download")) + 16.0f);
-				const float ChangelogW = std::max(90.0f, TextRender()->TextWidth(ButtonFont, BcLocalize("Changelog")) + 16.0f);
-				UpdateRow.VSplitRight(DownloadW, &UpdateRow, &UpdateButton);
-				UpdateRow.VSplitRight(6.0f, &UpdateRow, nullptr);
-				UpdateRow.VSplitRight(ChangelogW, &UpdateLabel, &ChangelogButton);
-			}
-			else
-			{
-				UpdateRow.VSplitRight(120.0f, &UpdateLabel, &UpdateButton);
-			}
-			// bestclient
-			UpdateLabel.VSplitRight(10.0f, &UpdateLabel, nullptr);
-
-			if(ShowDownloadButton)
-			{
-				str_format(aUpdateBuf, sizeof(aUpdateBuf), Localize("BestClient %s is out!"), Updater()->GetLatestVersionString());
-				TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
-			}
-			else if(ShowUpdateProgress)
-			{
-				if(State == IUpdater::GETTING_MANIFEST)
-					str_copy(aUpdateBuf, Localize("Preparing update..."));
-				else
-					str_format(aUpdateBuf, sizeof(aUpdateBuf), Localize("Downloading %d%%"), Updater()->GetCurrentPercent());
-			}
-			else if(ShowRetryButton)
-			{
-				str_copy(aUpdateBuf, Localize("Update failed"));
-				TextRender()->TextColor(1.0f, 0.4f, 0.4f, 1.0f);
-			}
-			else if(ShowRestartButton)
-			{
-				str_copy(aUpdateBuf, Localize("Update downloaded"));
-				TextRender()->TextColor(0.7f, 1.0f, 0.7f, 1.0f);
-			}
-
-			Ui()->DoLabel(&UpdateLabel, aUpdateBuf, 14.0f, TEXTALIGN_ML);
-			TextRender()->TextColor(TextRender()->DefaultTextColor());
-
-			if(ShowDownloadButton || ShowRetryButton)
-			{
-				static CButtonContainer s_MenuUpdateDownload;
-				if(GameClient()->m_Menus.DoButton_Menu(&s_MenuUpdateDownload, Localize("Download"), 0, &UpdateButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
-					Updater()->InitiateUpdate();
-				// bestclient
-				static CButtonContainer s_MenuUpdateChangelog;
-				if(GameClient()->m_Menus.DoButton_Menu(&s_MenuUpdateChangelog, BcLocalize("Changelog"), 0, &ChangelogButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
-					NewPage = CMenus::PAGE_CHANGELOG;
-				// bestclient
-			}
-			else if(ShowRestartButton)
-			{
-				static CButtonContainer s_MenuUpdateRestart;
-#if defined(CONF_PLATFORM_ANDROID)
-				const char *pRestartButtonLabel = Localize("Install");
-#else
-				const char *pRestartButtonLabel = Localize("Restart");
-#endif
-				if(GameClient()->m_Menus.DoButton_Menu(&s_MenuUpdateRestart, pRestartButtonLabel, 0, &UpdateButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
-					Updater()->ApplyUpdateAndRestart();
-			}
-			else
-			{
-				Ui()->RenderProgressBar(UpdateButton, Updater()->GetCurrentPercent() / 100.0f);
-			}
-		}
-	}
-#endif
 
 	{
 		CUIRect QuitArea;

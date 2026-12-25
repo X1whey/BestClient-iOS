@@ -142,7 +142,6 @@ void CAspectRatio::BeginFrame()
 {
 	Graphics()->SetScreenAspectOverrideEnabled(true);
 	m_HudAspectDisabled = false;
-	m_MusicPlayerAspectDisabled = false;
 	m_CachedUseGameNoHudAspect = UseGameNoHudAspect();
 	GameClient()->m_TClient.SetForcedAspect();
 }
@@ -151,19 +150,6 @@ void CAspectRatio::PrepareComponent(const CComponent *pComponent)
 {
 	if(!m_CachedUseGameNoHudAspect)
 		return;
-
-	if(m_MusicPlayerAspectDisabled && pComponent != &GameClient()->m_MusicPlayer)
-	{
-		Graphics()->SetScreenAspectOverrideEnabled(true);
-		m_MusicPlayerAspectDisabled = false;
-	}
-
-	if(pComponent == &GameClient()->m_MusicPlayer)
-	{
-		Graphics()->SetScreenAspectOverrideEnabled(false);
-		m_MusicPlayerAspectDisabled = true;
-		return;
-	}
 
 	if(!m_HudAspectDisabled && pComponent == &GameClient()->m_Hud)
 	{

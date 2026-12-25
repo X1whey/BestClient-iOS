@@ -41,7 +41,6 @@ MACRO_CONFIG_INT(BcCasinoBalance, bc_casino_balance, 500, 0, 9999999, CFGFLAG_CL
 MACRO_CONFIG_INT(BcCasinoLastClaim, bc_casino_last_claim, 0, 0, 2147483647, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unix timestamp of last casino free claim")
 
 // Auto update
-MACRO_CONFIG_INT(BcAutoUpdate, bc_auto_update, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Automatically download updates and restart to apply them on the main menu")
 
 // Twitch chat integration
 MACRO_CONFIG_STR(BcTwitchChatNick, bc_twitch_chat_nick, 64, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Twitch channel nick for chat integration")
@@ -80,17 +79,6 @@ MACRO_CONFIG_INT(BcDisplayMaxFps, bc_display_max_fps, 1, 0, 1, CFGFLAG_CLIENT | 
 MACRO_CONFIG_INT(BcScoreboardScale, bc_scoreboard_scale, 100, 50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scoreboard scale in percent, independent of UI scale")
 MACRO_CONFIG_INT(BcWheelScale, bc_wheel_scale, 100, 50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bind/emote wheel scale in percent, independent of UI scale")
 MACRO_CONFIG_INT(UiScale, ui_scale, 120, 80, 130, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Global UI scale in percent")
-
-// Discord RPC
-#if defined(CONF_PLATFORM_IOS)
-MACRO_CONFIG_INT(BcDiscordRPC, bc_discord_rpc, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable BestClient Discord Rich Presence")
-#else
-MACRO_CONFIG_INT(BcDiscordRPC, bc_discord_rpc, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable BestClient Discord Rich Presence")
-#endif
-MACRO_CONFIG_INT(BcDiscordRPCShowNick, bc_discord_rpc_show_nick, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show nickname and skin in Discord Rich Presence")
-MACRO_CONFIG_INT(BcDiscordRPCShowMap, bc_discord_rpc_show_map, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show map and player count in Discord Rich Presence")
-MACRO_CONFIG_INT(BcDiscordRPCModernLogo, bc_discord_rpc_modern_logo, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Use a Modern logo in Discord Rich Presence")
-MACRO_CONFIG_INT(BcDiscordRPCLogoStyle, bc_discord_rpc_logo_style, 0, 0, 4, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Modern logo style in Discord Rich Presence")
 
 // Physic Balls
 MACRO_CONFIG_STR(BcPhysicBallsSkin, bc_physic_balls_skin, 24, "volleyball", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Base skin for physic balls")
@@ -289,10 +277,6 @@ MACRO_CONFIG_INT(BcProfileAssets, bc_profile_assets, 0, 0, 511, CFGFLAG_CLIENT |
 MACRO_CONFIG_INT(BcBetterPreview, bc_better_preview, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Better preview")
 
 // Media background
-MACRO_CONFIG_INT(BcMenuMediaBackground, bc_menu_media_background, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable custom media background in offline menus")
-MACRO_CONFIG_INT(BcGameMediaBackground, bc_game_media_background, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable custom media background in game background rendering")
-MACRO_CONFIG_STR(BcMenuMediaBackgroundPath, bc_menu_media_background_path, IO_MAX_PATH_LENGTH, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Path to the custom menu media background file")
-MACRO_CONFIG_INT(BcGameMediaBackgroundOffset, bc_game_media_background_offset, 0, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "How much the custom media background is fixed to the map when rendering the in-game background")
 
 // Menu UI
 MACRO_CONFIG_INT(BcMenuUiStyle, bc_menu_ui_style, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu UI style (0 = legacy, 1 = Better UI)")
@@ -483,11 +467,6 @@ MACRO_CONFIG_INT(RiEdgeInfoJump, ri_edge_info_jump, 1, 0, 1, CFGFLAG_CLIENT | CF
 MACRO_CONFIG_INT(RiEdgeInfoPosX, ri_edge_info_pos_x, 50, 0, 100, CFGFLAG_CLIENT, "Legacy edge info pos x; migrated into hud_layout.cfg")
 MACRO_CONFIG_INT(RiEdgeInfoPosY, ri_edge_info_pos_y, 56, 0, 100, CFGFLAG_CLIENT, "Legacy edge info pos y; migrated into hud_layout.cfg")
 
-// Legacy HUD layout mirrors from BestClient 2.0 (load-only; migrated into hud_layout.cfg)
-MACRO_CONFIG_INT(BcHudMusicPlayerX, bc_hud_music_player_x, 198, -1000, 1000, CFGFLAG_CLIENT, "Legacy music player HUD X")
-MACRO_CONFIG_INT(BcHudMusicPlayerY, bc_hud_music_player_y, 0, -1000, 1000, CFGFLAG_CLIENT, "Legacy music player HUD Y")
-MACRO_CONFIG_INT(BcHudMusicPlayerScale, bc_hud_music_player_scale, 100, 25, 300, CFGFLAG_CLIENT, "Legacy music player HUD scale")
-MACRO_CONFIG_INT(BcHudMusicPlayerLayoutMigrated, bc_hud_music_player_layout_migrated, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Music player HUD layout anchor migration from BestClient 2.0")
 // Voice chat
 MACRO_CONFIG_INT(BcVoiceChatEnable, bc_voice_chat_enable, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable integrated voice chat")
 MACRO_CONFIG_INT(BcVoiceChatActivationMode, bc_voice_chat_activation_mode, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Voice activation mode (0 = automatic activation, 1 = push-to-talk)")
@@ -549,27 +528,11 @@ MACRO_CONFIG_INT(BcFinishPredictionShowPercentage, bc_finish_prediction_show_per
 MACRO_CONFIG_INT(BcFinishPredictionShowMillis, bc_finish_prediction_show_millis, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show finish prediction milliseconds")
 MACRO_CONFIG_INT(BcFinishPredictionConsiderFreezeWalls, bc_finish_prediction_consider_freeze_walls, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Experimental: treat jumpable freeze walls as passable for finish prediction")
 
-// Music Player
-#if defined(CONF_PLATFORM_IOS)
-MACRO_CONFIG_INT(BcMusicPlayer, bc_music_player, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable Music Player HUD element")
-#else
-MACRO_CONFIG_INT(BcMusicPlayer, bc_music_player, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable Music Player HUD element")
-#endif
-MACRO_CONFIG_INT(BcMusicPlayerVisualizerMode, bc_music_player_visualizer_mode, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Music player visualizer mode (0=bottom, 1=center, 2=up)")
-MACRO_CONFIG_INT(BcMusicPlayerVisualizerRounding, bc_music_player_visualizer_rounding, 0, 0, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Music player visualizer rounding (0=cube, 200=soft)")
-MACRO_CONFIG_INT(BcMusicPlayerVisualizerColumns, bc_music_player_visualizer_columns, 5, 5, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Music player visualizer bar count")
-MACRO_CONFIG_INT(BcMusicPlayerColorMode, bc_music_player_color_mode, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Music player color mode (0=static visualizer, 1=cover visualizer)")
-MACRO_CONFIG_COL(BcMusicPlayerStaticColor, bc_music_player_static_color, 128, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Static color for the music player when static color mode is selected")
-MACRO_CONFIG_INT(BcMusicPlayerTextScale, bc_music_player_text_scale, 110, 70, 150, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Music player text scale in percent")
-MACRO_CONFIG_INT(BcMusicPlayerShowLyrics, bc_music_player_show_lyrics, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show synchronized song lyrics in the music player")
-MACRO_CONFIG_INT(BcMusicPlayerShowCurrentTime, bc_music_player_show_current_time, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show current time tab under lyrics in the music player")
-
 // Focus Mode Settings
 MACRO_CONFIG_INT(ClFocusMode, p_focus_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable focus mode to minimize visual distractions")
 MACRO_CONFIG_INT(ClFocusModeHideNames, p_focus_mode_hide_names, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide player names in focus mode")
 MACRO_CONFIG_INT(ClFocusModeHideEffects, p_focus_mode_hide_effects, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide visual effects in focus mode")
 MACRO_CONFIG_INT(ClFocusModeHideHud, p_focus_mode_hide_hud, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide HUD in focus mode")
-MACRO_CONFIG_INT(ClFocusModeHideSongPlayer, p_focus_mode_hide_song_player, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide song player in focus mode")
 MACRO_CONFIG_INT(ClFocusModeHideUI, p_focus_mode_hide_ui, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide unnecessary UI elements in focus mode")
 MACRO_CONFIG_INT(ClFocusModeHideChat, p_focus_mode_hide_chat, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide chat in focus mode")
 MACRO_CONFIG_INT(ClFocusModeHideScoreboard, p_focus_mode_hide_scoreboard, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide scoreboard in focus mode")

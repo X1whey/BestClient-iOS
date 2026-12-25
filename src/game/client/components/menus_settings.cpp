@@ -9,7 +9,6 @@
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 // bestclient
-#include <engine/updater.h>
 
 #include <SDL.h>
 // bestclient
@@ -196,11 +195,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		// bestclient
 		CUIRect RestartWarning, RestartButton;
-#if defined(CONF_AUTOUPDATE)
-		const bool UpdateReady = Updater()->GetCurrentState() == IUpdater::NEED_RESTART;
-#else
 		const bool UpdateReady = false;
-#endif
 		if(UpdateReady)
 		{
 			TextRender()->TextColor(0.7f, 1.0f, 0.7f, 1.0f);

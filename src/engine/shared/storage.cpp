@@ -9,7 +9,13 @@
 #include <base/process.h>
 #include <base/str.h>
 
-#include <engine/client/updater.h>
+#if defined(CONF_FAMILY_WINDOWS)
+#define PLAT_EXT ".exe"
+#else
+#define PLAT_EXT ""
+#endif
+#define PLAT_SERVER_EXEC "DDNet-Server" PLAT_EXT
+#define PLAT_CLIENT_EXEC "DDNet" PLAT_EXT
 #include <engine/shared/linereader.h>
 #include <engine/storage.h>
 

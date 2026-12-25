@@ -13,7 +13,6 @@
 #include <base/str.h>
 #include <base/time.h>
 
-#include <engine/client/updater.h>
 #include <engine/console.h>
 #include <engine/editor.h>
 #include <engine/friends.h>
@@ -398,7 +397,6 @@ bool BestClientOpenDemoInNewClient(IStorage *pStorage, const char *pAbsoluteDemo
 	const char *apArguments[] = {
 		pAbsoluteDemoPath,
 		"cl_save_settings 0",
-		"bc_discord_rpc 0",
 		"logfile \"\"",
 		"cl_input_fifo \"\"",
 	};
@@ -646,7 +644,6 @@ void CBestClient::OnInit()
 			g_Config.m_ClPredictionMargin = 1;
 		g_Config.m_BcPingMarginTuned = 1;
 	}
-	m_MenuMediaBackground.Init(Graphics(), Storage());
 	m_AnimatedSkin.Init(Graphics(), Storage());
 	BestClientApplyMenuFont(TextRender());
 	BestClientUiTheme::LoadFile(Storage());
@@ -838,8 +835,6 @@ void CBestClient::OnShutdown()
 	m_SharedGunpacks.OnShutdown(*GameClient());
 	m_AnimatedSkin.Shutdown();
 	m_Changelog.Shutdown();
-	ResetFindHours();
-	m_MenuMediaBackground.Shutdown();
 	m_SavesNotifySchedule = false;
 	m_SavesNotifyDeadline = 0;
 }
@@ -915,8 +910,6 @@ void CBestClient::PrepareDynamicCamera(const CComponent *pComponent)
 {
 	if(pComponent == &GameClient()->m_Background)
 		Graphics()->SetScreenRotation(m_DynamicCameraRotation);
-	else if(pComponent == &GameClient()->m_MusicPlayer)
-		Graphics()->SetScreenRotation({});
 }
 
 vec2 CBestClient::DynamicCameraCursorPosition(const CScreenRect &Screen, vec2 Target) const

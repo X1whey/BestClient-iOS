@@ -31,7 +31,6 @@ class CAspectRatio : public CComponent
 	CAspectConfig m_Prev;
 	CAspectConfig m_Last;
 	bool m_HudAspectDisabled = false;
-	bool m_MusicPlayerAspectDisabled = false;
 	bool m_CachedUseGameNoHudAspect = false;
 	bool m_MenuRestoreGraphicsAspect = true;
 

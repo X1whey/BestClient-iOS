@@ -11,7 +11,6 @@
 #include <engine/shared/config.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
-#include <engine/updater.h>
 
 #include <generated/client_data.h>
 #include <generated/protocol.h>
@@ -25,7 +24,6 @@
 #include <game/client/components/bestclient/fast_actions.h>
 #include <game/client/components/bestclient/gradient.h>
 #include <game/client/components/bestclient/media_decoder.h>
-#include <game/client/components/bestclient/menu_media_background.h>
 #include <game/client/components/bestclient/physicball.h>
 #include <game/client/components/bestclient/settings_search.h>
 #include <game/client/components/bestclient/training/training_catalog.h>
@@ -1820,190 +1818,6 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 	}
 
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
-
-	const float MediaBackgroundBlockHeight = LineSize + MarginSmall + LineSize + MarginSmall + LineSize + MarginSmall + LineSize + MarginSmall + LineSize + MarginSmall + LineSize;
-
-	CUIRect MediaBackgroundBlock;
-	Column.HSplitTop(MediaBackgroundBlockHeight, &MediaBackgroundBlock, &Column);
-
-	CUIRect MediaBackgroundBlockBg = MediaBackgroundBlock;
-	MediaBackgroundBlockBg.w += BlockPadding;
-	MediaBackgroundBlockBg.h += BlockPadding;
-	MediaBackgroundBlockBg.x -= BlockPadding * 0.5f;
-	MediaBackgroundBlockBg.y -= BlockPadding * 0.5f;
-	BestClientUiTheme::DrawUiBlock(&MediaBackgroundBlockBg, IGraphics::CORNER_ALL, 10.0f);
-	BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_BcMenuMediaBackground, &MediaBackgroundBlockBg);
-
-	MainView = MediaBackgroundBlock;
-
-	MainView.HSplitTop(LineSize, &Label, &MainView);
-	Ui()->DoLabel(&Label, BcLocalize("Media Background"), HeadlineFontSize, TEXTALIGN_ML);
-	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-
-	MainView.HSplitTop(LineSize, &Content, &MainView);
-	const bool MenuMediaChanged = DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMenuMediaBackground, BcLocalize("Enable to main menu"), &g_Config.m_BcMenuMediaBackground, &Content, LineSize);
-
-	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-	MainView.HSplitTop(LineSize, &Content, &MainView);
-	const bool GameMediaChanged = DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcGameMediaBackground, BcLocalize("Enable to game background"), &g_Config.m_BcGameMediaBackground, &Content, LineSize);
-
-	auto ReloadMenuMediaFromConfig = [&]() {
-		CMenuMediaBackground &MediaBackground = GameClient()->m_BestClient.MenuMediaBackground();
-		const bool MediaStatusInGame = Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK;
-		if(MediaStatusInGame)
-			MediaBackground.ReloadFromConfig(g_Config.m_BcGameMediaBackground, g_Config.m_BcMenuMediaBackgroundPath);
-		else
-			MediaBackground.ReloadFromConfig(g_Config.m_BcMenuMediaBackground, g_Config.m_BcMenuMediaBackgroundPath);
-	};
-
-	if(MenuMediaChanged || GameMediaChanged)
-		ReloadMenuMediaFromConfig();
-
-	struct SMenuMediaFileListContext
-	{
-		std::vector<std::string> *m_pLabels;
-		std::vector<std::string> *m_pPaths;
-	};
-
-	auto MenuMediaFileListScan = [](const char *pName, int IsDir, int StorageType, void *pUser) {
-		(void)StorageType;
-		if(IsDir)
-			return 0;
-
-		auto *pContext = static_cast<SMenuMediaFileListContext *>(pUser);
-		const std::string Ext = MediaDecoder::ExtractExtensionLower(pName);
-		const bool SupportedImage = Ext == "png" || Ext == "jpg" || Ext == "jpeg" || Ext == "webp" || Ext == "bmp" || Ext == "avif" || Ext == "gif";
-		// Only list videos in builds that can decode them, so the list never offers a file
-		// that would fail with "Video backgrounds are unavailable in this build".
-#if defined(CONF_VIDEORECORDER)
-		const bool SupportedVideo = Ext == "mp4" || Ext == "webm" || Ext == "mov" || Ext == "m4v" || Ext == "mkv" || Ext == "avi";
-#else
-		const bool SupportedVideo = false;
-#endif
-		if(!SupportedImage && !SupportedVideo)
-			return 0;
-
-		pContext->m_pLabels->emplace_back(pName);
-		pContext->m_pPaths->emplace_back(std::string("BestClient/backgrounds/") + pName);
-		return 0;
-	};
-
-	Storage()->CreateFolder("BestClient", IStorage::TYPE_SAVE);
-	Storage()->CreateFolder("BestClient/backgrounds", IStorage::TYPE_SAVE);
-
-	// The list used to be rebuilt every frame, which caused disk I/O inside rendering.
-	// Rescan at most once per second so files copied in via the Files app still show up.
-	static std::vector<std::string> s_vMenuMediaFileLabels;
-	static std::vector<std::string> s_vMenuMediaFilePaths;
-	static std::vector<int> s_vMenuMediaSortedIndices;
-	static int64_t s_MenuMediaLastScan = 0;
-	const int64_t ScanNow = time_get();
-	if(s_MenuMediaLastScan == 0 || ScanNow - s_MenuMediaLastScan >= time_freq())
-	{
-		s_MenuMediaLastScan = ScanNow;
-		s_vMenuMediaFileLabels.clear();
-		s_vMenuMediaFilePaths.clear();
-		SMenuMediaFileListContext MenuMediaContext{&s_vMenuMediaFileLabels, &s_vMenuMediaFilePaths};
-		Storage()->ListDirectory(IStorage::TYPE_SAVE, "BestClient/backgrounds", MenuMediaFileListScan, &MenuMediaContext);
-
-		s_vMenuMediaSortedIndices.resize(s_vMenuMediaFileLabels.size());
-		for(size_t i = 0; i < s_vMenuMediaSortedIndices.size(); ++i)
-			s_vMenuMediaSortedIndices[i] = (int)i;
-		std::sort(s_vMenuMediaSortedIndices.begin(), s_vMenuMediaSortedIndices.end(), [&](int Left, int Right) {
-			return str_comp_nocase(s_vMenuMediaFileLabels[Left].c_str(), s_vMenuMediaFileLabels[Right].c_str()) < 0;
-		});
-	}
-
-	std::vector<int> vSortedIndices = s_vMenuMediaSortedIndices;
-
-	static std::vector<std::string> s_vMenuMediaDropDownLabels;
-	static std::vector<const char *> s_vMenuMediaDropDownLabelPtrs;
-	s_vMenuMediaDropDownLabels.clear();
-	s_vMenuMediaDropDownLabelPtrs.clear();
-	for(int SortedIndex : vSortedIndices)
-		s_vMenuMediaDropDownLabels.push_back(s_vMenuMediaFileLabels[SortedIndex]);
-	for(const std::string &LabelString : s_vMenuMediaDropDownLabels)
-		s_vMenuMediaDropDownLabelPtrs.push_back(LabelString.c_str());
-
-	int SelectedMediaFile = -1;
-	for(size_t i = 0; i < vSortedIndices.size(); ++i)
-	{
-		const int SortedIndex = vSortedIndices[i];
-		if(str_comp(g_Config.m_BcMenuMediaBackgroundPath, s_vMenuMediaFilePaths[SortedIndex].c_str()) == 0)
-		{
-			SelectedMediaFile = (int)i;
-			break;
-		}
-	}
-
-	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-	CUIRect MediaPathRow, MediaFileDropDown, MediaReloadButton, MediaFolderButton;
-	MainView.HSplitTop(LineSize, &MediaPathRow, &MainView);
-	MediaPathRow.VSplitRight(20.0f, &MediaPathRow, &MediaFolderButton);
-	MediaPathRow.VSplitRight(MarginSmall, &MediaPathRow, nullptr);
-	MediaPathRow.VSplitRight(20.0f, &MediaPathRow, &MediaReloadButton);
-	MediaPathRow.VSplitRight(MarginSmall, &MediaPathRow, nullptr);
-	MediaFileDropDown = MediaPathRow;
-
-	if(s_vMenuMediaDropDownLabelPtrs.empty())
-	{
-		static CButtonContainer s_MenuMediaEmptyButton;
-		DoButton_Menu(&s_MenuMediaEmptyButton, BcLocalize("No media files in backgrounds folder"), -1, &MediaFileDropDown);
-	}
-	else
-	{
-		static CUi::SDropDownState s_MenuMediaFileDropDownState;
-		static CScrollRegion s_MenuMediaFileDropDownScrollRegion;
-		s_MenuMediaFileDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_MenuMediaFileDropDownScrollRegion;
-		const int NewSelectedMediaFile = Ui()->DoDropDown(&MediaFileDropDown, SelectedMediaFile, s_vMenuMediaDropDownLabelPtrs.data(), s_vMenuMediaDropDownLabelPtrs.size(), s_MenuMediaFileDropDownState);
-		if(NewSelectedMediaFile != SelectedMediaFile && NewSelectedMediaFile >= 0 && NewSelectedMediaFile < (int)vSortedIndices.size())
-		{
-			const int SortedIndex = vSortedIndices[NewSelectedMediaFile];
-			str_copy(g_Config.m_BcMenuMediaBackgroundPath, s_vMenuMediaFilePaths[SortedIndex].c_str(), sizeof(g_Config.m_BcMenuMediaBackgroundPath));
-			ReloadMenuMediaFromConfig();
-		}
-	}
-
-	static CButtonContainer s_MenuMediaReloadButton;
-	if(Ui()->DoButton_FontIcon(&s_MenuMediaReloadButton, FontIcon::ARROW_ROTATE_RIGHT, 0, &MediaReloadButton, BUTTONFLAG_LEFT))
-		ReloadMenuMediaFromConfig();
-
-	static CButtonContainer s_MenuMediaFolderButton;
-	if(Ui()->DoButton_FontIcon(&s_MenuMediaFolderButton, FontIcon::FOLDER, 0, &MediaFolderButton, BUTTONFLAG_LEFT))
-	{
-		Storage()->CreateFolder("BestClient", IStorage::TYPE_SAVE);
-		Storage()->CreateFolder("BestClient/backgrounds", IStorage::TYPE_SAVE);
-		char aBuf[IO_MAX_PATH_LENGTH];
-		Storage()->GetCompletePath(IStorage::TYPE_SAVE, "BestClient/backgrounds", aBuf, sizeof(aBuf));
-		Client()->ViewFile(aBuf);
-	}
-
-	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-	MainView.HSplitTop(LineSize, &Button, &MainView);
-	Ui()->DoScrollbarOption(&g_Config.m_BcGameMediaBackgroundOffset, &g_Config.m_BcGameMediaBackgroundOffset, &Button, BcLocalize("Map offset"), 0, 100, &CUi::ms_LinearScrollbarScale, 0u, "%");
-	Ui()->DoToolTip(&g_Config.m_BcGameMediaBackgroundOffset, &Button, BcLocalize("0 keeps the image fixed to the screen. Higher values add camera parallax. Move the camera to see the effect."));
-
-	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-	MainView.HSplitTop(LineSize, &Button, &MainView);
-	const bool MediaStatusInGame = Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK;
-	const CMenuMediaBackground &MediaStatusSource = GameClient()->m_BestClient.MenuMediaBackground();
-	const char *pMediaStatusText = MediaStatusSource.StatusText();
-	char aMediaStatusBuf[256];
-	if(MediaStatusInGame && MediaStatusSource.IsLoaded() && g_Config.m_BcGameMediaBackground && g_Config.m_ClOverlayEntities == 0)
-	{
-		str_format(aMediaStatusBuf, sizeof(aMediaStatusBuf), "%s %s", pMediaStatusText, BcLocalize("Hidden: overlay entities is 0."));
-		pMediaStatusText = aMediaStatusBuf;
-		TextRender()->TextColor(ColorRGBA(1.0f, 0.85f, 0.45f, 1.0f));
-	}
-	else if(MediaStatusSource.HasError())
-		TextRender()->TextColor(ColorRGBA(1.0f, 0.45f, 0.45f, 1.0f));
-	else if(MediaStatusSource.IsLoaded())
-		TextRender()->TextColor(ColorRGBA(0.55f, 1.0f, 0.55f, 1.0f));
-	Ui()->DoLabel(&Button, pMediaStatusText, 11.0f, TEXTALIGN_ML);
-	TextRender()->TextColor(TextRender()->DefaultTextColor());
-
-	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
-
 	const bool CursorTrailExpanded = g_Config.m_BcCursorTrail != 0;
 	const bool CursorTrailCustom = CursorTrailExpanded && g_Config.m_BcCursorTrailMode == 1;
 	const float CursorTrailTargetHeight = 6.0f * (MarginSmall + LineSize) + (CursorTrailCustom ? MarginSmall + LineSize : 0.0f);
@@ -2865,166 +2679,6 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 
 		Ui()->ClipDisable();
 	}
-
-	RightColumn.HSplitTop(MarginBetweenViews, nullptr, &RightColumn);
-
-#if !defined(CONF_PLATFORM_IOS)
-	const float MusicPlayerColorPickerLineSize = 25.0f;
-	const float MusicPlayerColorPickerLabelSize = 13.0f;
-	const float MusicPlayerColorPickerSpacing = 5.0f;
-	const bool MusicPlayerEnabled = g_Config.m_BcMusicPlayer != 0;
-	const bool MusicPlayerShowStaticColor = MusicPlayerEnabled && g_Config.m_BcMusicPlayerColorMode == 0;
-	const bool MusicPlayerShowLyrics = MusicPlayerEnabled && g_Config.m_BcMusicPlayerShowLyrics != 0;
-	const float MusicPlayerBaseRows = 6.0f;
-	const float MusicPlayerLyricsTargetHeight = MarginSmall + LineSize;
-	const float MusicPlayerLyricsExpandedHeight = BC_MODULE_REVEAL(MusicPlayerShowLyrics, MusicPlayerLyricsTargetHeight, Client()->RenderFrameTime());
-	const float MusicPlayerExpandedTargetHeight =
-		(MarginSmall + LineSize) * MusicPlayerBaseRows +
-		(MusicPlayerShowStaticColor ? MusicPlayerColorPickerSpacing + MusicPlayerColorPickerLineSize : 0.0f) +
-		MusicPlayerLyricsExpandedHeight;
-	const float MusicPlayerExpandedHeight = BC_MODULE_REVEAL(MusicPlayerEnabled, MusicPlayerExpandedTargetHeight, Client()->RenderFrameTime());
-	const float MusicPlayerContentHeight = LineSize + MarginSmall + LineSize + MusicPlayerExpandedHeight;
-
-	CUIRect MusicPlayerBlock;
-	RightColumn.HSplitTop(MusicPlayerContentHeight, &MusicPlayerBlock, &RightColumn);
-
-	CUIRect MusicPlayerBlockBg = MusicPlayerBlock;
-	MusicPlayerBlockBg.w += BlockPadding;
-	MusicPlayerBlockBg.h += BlockPadding;
-	MusicPlayerBlockBg.x -= BlockPadding * 0.5f;
-	MusicPlayerBlockBg.y -= BlockPadding * 0.5f;
-	BestClientUiTheme::DrawUiBlock(&MusicPlayerBlockBg, IGraphics::CORNER_ALL, 10.0f);
-	BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_BcMusicPlayer, &MusicPlayerBlockBg);
-
-	MainView = MusicPlayerBlock;
-
-	MainView.HSplitTop(LineSize, &Label, &MainView);
-	CUIRect MusicPlayerTitleLabel, MusicPlayerHudEditorButton, MusicPlayerResetButton;
-	Label.VSplitRight(LineSize + 8.0f, &Label, &MusicPlayerResetButton);
-	Label.VSplitRight(MarginSmall, &Label, nullptr);
-	Label.VSplitRight(LineSize + 8.0f, &MusicPlayerTitleLabel, &MusicPlayerHudEditorButton);
-	static CButtonContainer s_MusicPlayerResetButton;
-	if(Ui()->DoButton_FontIcon(&s_MusicPlayerResetButton, FontIcon::ARROW_ROTATE_LEFT, 0, &MusicPlayerResetButton, BUTTONFLAG_LEFT))
-	{
-		g_Config.m_BcMusicPlayerColorMode = DefaultConfig::BcMusicPlayerColorMode;
-		g_Config.m_BcMusicPlayerStaticColor = DefaultConfig::BcMusicPlayerStaticColor;
-		g_Config.m_BcMusicPlayerTextScale = DefaultConfig::BcMusicPlayerTextScale;
-		g_Config.m_BcMusicPlayerVisualizerMode = DefaultConfig::BcMusicPlayerVisualizerMode;
-		g_Config.m_BcMusicPlayerVisualizerRounding = DefaultConfig::BcMusicPlayerVisualizerRounding;
-		g_Config.m_BcMusicPlayerVisualizerColumns = DefaultConfig::BcMusicPlayerVisualizerColumns;
-		g_Config.m_BcMusicPlayerShowLyrics = DefaultConfig::BcMusicPlayerShowLyrics;
-		g_Config.m_BcMusicPlayerShowCurrentTime = DefaultConfig::BcMusicPlayerShowCurrentTime;
-	}
-	Ui()->DoToolTip(&s_MusicPlayerResetButton, &MusicPlayerResetButton, BcLocalize("Reset to defaults"));
-	static CButtonContainer s_MusicPlayerHudEditorButton;
-	const bool MusicPlayerCanOpenHudEditor = Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK;
-	const bool MusicPlayerHudEditorClicked = Ui()->DoButton_FontIcon(&s_MusicPlayerHudEditorButton, FontIcon::UP_RIGHT_AND_DOWN_LEFT_FROM_CENTER, MusicPlayerCanOpenHudEditor ? 0 : -1, &MusicPlayerHudEditorButton, BUTTONFLAG_LEFT);
-	Ui()->DoToolTip(&s_MusicPlayerHudEditorButton, &MusicPlayerHudEditorButton, MusicPlayerCanOpenHudEditor ? BcLocalize("Open in HUD editor") : BcLocalize("Join a game first"));
-	Ui()->SetTooltipFadeTime(&s_MusicPlayerHudEditorButton, 0.0f);
-	if(MusicPlayerHudEditorClicked && MusicPlayerCanOpenHudEditor)
-	{
-		SetActive(false);
-		GameClient()->m_HudEditor.Activate();
-	}
-	Ui()->DoLabel(&MusicPlayerTitleLabel, BcLocalize("Music Player"), HeadlineFontSize, TEXTALIGN_ML);
-
-	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-	MainView.HSplitTop(LineSize, &Content, &MainView);
-	const CUIRect MusicPlayerEnableRow = Content;
-	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMusicPlayer, BcLocalize("Enable music player"), &g_Config.m_BcMusicPlayer, &Content, LineSize);
-	DoHighFpsIntakeTooltip(&g_Config.m_BcMusicPlayer, MusicPlayerEnableRow);
-
-	if(MusicPlayerExpandedHeight > 0.5f)
-	{
-		CUIRect Visible = MainView;
-		Visible.h = MusicPlayerExpandedHeight;
-		Ui()->ClipEnable(&Visible);
-
-		MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-
-		MainView.HSplitTop(LineSize, &Button, &MainView);
-		CUIRect MusicPlayerColorModeLabel, MusicPlayerColorModeSelect;
-		Button.VSplitLeft(150.0f, &MusicPlayerColorModeLabel, &MusicPlayerColorModeSelect);
-		Ui()->DoLabel(&MusicPlayerColorModeLabel, BcLocalize("Color mode"), 14.0f, TEXTALIGN_ML);
-		static CUi::SDropDownState s_MusicPlayerColorModeState;
-		static CScrollRegion s_MusicPlayerColorModeScrollRegion;
-		s_MusicPlayerColorModeState.m_SelectionPopupContext.m_pScrollRegion = &s_MusicPlayerColorModeScrollRegion;
-		const char *apMusicPlayerColorModes[2] = {
-			BcLocalize("Static"),
-			BcLocalize("Cover"),
-		};
-		g_Config.m_BcMusicPlayerColorMode = std::clamp(g_Config.m_BcMusicPlayerColorMode, 0, 1);
-		g_Config.m_BcMusicPlayerColorMode = Ui()->DoDropDown(&MusicPlayerColorModeSelect, g_Config.m_BcMusicPlayerColorMode, apMusicPlayerColorModes, (int)std::size(apMusicPlayerColorModes), s_MusicPlayerColorModeState);
-
-		if(MusicPlayerShowStaticColor)
-		{
-			static CButtonContainer s_MusicPlayerStaticColorButton;
-			MainView.HSplitTop(MusicPlayerColorPickerSpacing, nullptr, &MainView);
-			DoLine_ColorPicker(&s_MusicPlayerStaticColorButton, MusicPlayerColorPickerLineSize, MusicPlayerColorPickerLabelSize, MusicPlayerColorPickerSpacing, &MainView, BcLocalize("Static color"), &g_Config.m_BcMusicPlayerStaticColor, ColorRGBA(0.34f, 0.53f, 0.79f, 1.0f), false);
-		}
-
-		MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-		MainView.HSplitTop(LineSize, &Button, &MainView);
-		CUIRect MusicPlayerVisualizerModeLabel, MusicPlayerVisualizerModeSelect;
-		Button.VSplitLeft(150.0f, &MusicPlayerVisualizerModeLabel, &MusicPlayerVisualizerModeSelect);
-		Ui()->DoLabel(&MusicPlayerVisualizerModeLabel, BcLocalize("Visualizer mode"), 14.0f, TEXTALIGN_ML);
-		static CUi::SDropDownState s_MusicPlayerVisualizerModeState;
-		static CScrollRegion s_MusicPlayerVisualizerModeScrollRegion;
-		s_MusicPlayerVisualizerModeState.m_SelectionPopupContext.m_pScrollRegion = &s_MusicPlayerVisualizerModeScrollRegion;
-		const char *apMusicPlayerVisualizerModes[3] = {
-			BcLocalize("Bottom"),
-			BcLocalize("Center"),
-			BcLocalize("Up"),
-		};
-		g_Config.m_BcMusicPlayerVisualizerMode = std::clamp(g_Config.m_BcMusicPlayerVisualizerMode, 0, 2);
-		g_Config.m_BcMusicPlayerVisualizerMode = Ui()->DoDropDown(&MusicPlayerVisualizerModeSelect, g_Config.m_BcMusicPlayerVisualizerMode, apMusicPlayerVisualizerModes, (int)std::size(apMusicPlayerVisualizerModes), s_MusicPlayerVisualizerModeState);
-
-		MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-		MainView.HSplitTop(LineSize, &Button, &MainView);
-		Ui()->DoScrollbarOption(&g_Config.m_BcMusicPlayerTextScale, &g_Config.m_BcMusicPlayerTextScale, &Button, BcLocalize("Text scale"), 70, 150, &CUi::ms_LinearScrollbarScale, 0u, "%");
-
-		MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-		MainView.HSplitTop(LineSize, &Button, &MainView);
-		Ui()->DoScrollbarOption(&g_Config.m_BcMusicPlayerVisualizerColumns, &g_Config.m_BcMusicPlayerVisualizerColumns, &Button, BcLocalize("Columns"), 5, 10);
-
-		MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-		MainView.HSplitTop(LineSize, &Button, &MainView);
-		CUIRect MusicPlayerRoundingLabel, MusicPlayerRoundingButtons;
-		Button.VSplitLeft(150.0f, &MusicPlayerRoundingLabel, &MusicPlayerRoundingButtons);
-		Ui()->DoLabel(&MusicPlayerRoundingLabel, BcLocalize("Rounding"), 14.0f, TEXTALIGN_ML);
-		static CButtonContainer s_MusicPlayerVisualizerRoundingCube;
-		static CButtonContainer s_MusicPlayerVisualizerRoundingSoft;
-		if(g_Config.m_BcMusicPlayerVisualizerRounding > 200)
-			g_Config.m_BcMusicPlayerVisualizerRounding = 200;
-		const int MusicPlayerRoundingPreset = g_Config.m_BcMusicPlayerVisualizerRounding < 100 ? 0 : 1;
-		CUIRect MusicPlayerCubeButton, MusicPlayerSoftButton;
-		const float MusicPlayerRoundingSpacing = 2.0f;
-		const float MusicPlayerRoundingButtonWidth = (MusicPlayerRoundingButtons.w - MusicPlayerRoundingSpacing) / 2.0f;
-		MusicPlayerRoundingButtons.VSplitLeft(MusicPlayerRoundingButtonWidth, &MusicPlayerCubeButton, &MusicPlayerSoftButton);
-		MusicPlayerSoftButton.VSplitLeft(MusicPlayerRoundingSpacing, nullptr, &MusicPlayerSoftButton);
-		if(DoButton_Menu(&s_MusicPlayerVisualizerRoundingCube, BcLocalize("Cube"), MusicPlayerRoundingPreset == 0, &MusicPlayerCubeButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_L))
-			g_Config.m_BcMusicPlayerVisualizerRounding = 0;
-		if(DoButton_Menu(&s_MusicPlayerVisualizerRoundingSoft, BcLocalize("Soft"), MusicPlayerRoundingPreset == 1, &MusicPlayerSoftButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_R))
-			g_Config.m_BcMusicPlayerVisualizerRounding = 200;
-
-		MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-		MainView.HSplitTop(LineSize, &Content, &MainView);
-		{
-			CUIRect LyricsRow = Content;
-			BcMenuBadges::DrawBeta(Graphics(), Ui(), TextRender(), &LyricsRow, MarginSmall);
-			DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMusicPlayerShowLyrics, BcLocalize("Show song lyrics"), &g_Config.m_BcMusicPlayerShowLyrics, &LyricsRow, LineSize);
-		}
-
-		if(MusicPlayerLyricsExpandedHeight > 0.5f)
-		{
-			MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-			MainView.HSplitTop(LineSize, &Content, &MainView);
-			DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMusicPlayerShowCurrentTime, BcLocalize("Show current time"), &g_Config.m_BcMusicPlayerShowCurrentTime, &Content, LineSize);
-		}
-
-		Ui()->ClipDisable();
-	}
-#endif
 
 
 	RightColumn.HSplitTop(MarginBetweenViews, nullptr, &RightColumn);
@@ -4175,12 +3829,7 @@ void CMenus::RenderSettingsBestClientGameplay(CUIRect MainView)
 	CUIRect RightColumn = RightView;
 	RightColumn.HSplitTop(10.0f, nullptr, &RightColumn);
 
-#if defined(CONF_AUTOUPDATE)
-	const float AutoUpdateHeight = LineSize;
-#else
-	const float AutoUpdateHeight = 0.0f;
-#endif
-	const float GameplayQoLBlockHeight = LineSize + MarginSmall + 7.0f * LineSize + AutoUpdateHeight;
+	const float GameplayQoLBlockHeight = LineSize + MarginSmall + 7.0f * LineSize;
 	CUIRect GameplayQoLBlock;
 	RightColumn.HSplitTop(GameplayQoLBlockHeight, &GameplayQoLBlock, &RightColumn);
 
@@ -4190,15 +3839,11 @@ void CMenus::RenderSettingsBestClientGameplay(CUIRect MainView)
 	GameplayQoLBlockBg.x -= BlockPadding * 0.5f;
 	GameplayQoLBlockBg.y -= BlockPadding * 0.5f;
 	BestClientUiTheme::DrawUiBlock(&GameplayQoLBlockBg, IGraphics::CORNER_ALL, 10.0f);
-	BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_BcAutoUpdate, &GameplayQoLBlockBg);
 
 	GameplayQoLBlock.HSplitTop(LineSize, &Label, &GameplayQoLBlock);
 	Ui()->DoLabel(&Label, BcLocalize("Gameplay QoL"), HeadlineFontSize, TEXTALIGN_ML);
 	GameplayQoLBlock.HSplitTop(MarginSmall, nullptr, &GameplayQoLBlock);
 
-#if defined(CONF_AUTOUPDATE)
-	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcAutoUpdate, BcLocalize("Automatic update"), &g_Config.m_BcAutoUpdate, &GameplayQoLBlock, LineSize);
-#endif
 	{
 		CUIRect Row;
 		GameplayQoLBlock.HSplitTop(LineSize, &Row, &GameplayQoLBlock);
@@ -4927,69 +4572,6 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
 
 #if !defined(CONF_PLATFORM_IOS)
-	const float DiscordLogoStyleHeight = g_Config.m_BcDiscordRPCModernLogo ? LineSize + MarginSmall : 0.0f;
-	const float DiscordExpandedHeight = BC_MODULE_REVEAL(g_Config.m_BcDiscordRPC != 0, 3.0f * LineSize + MarginSmall + DiscordLogoStyleHeight, Client()->RenderFrameTime());
-	CUIRect DiscordBlock;
-	Column.HSplitTop(2.0f * LineSize + MarginSmall + DiscordExpandedHeight, &DiscordBlock, &Column);
-	CUIRect DiscordBlockBg = DiscordBlock;
-	DiscordBlockBg.w += BlockPadding;
-	DiscordBlockBg.h += BlockPadding;
-	DiscordBlockBg.x -= BlockPadding * 0.5f;
-	DiscordBlockBg.y -= BlockPadding * 0.5f;
-	BestClientUiTheme::DrawUiBlock(&DiscordBlockBg, IGraphics::CORNER_ALL, 10.0f);
-	BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_BcDiscordRPC, &DiscordBlockBg);
-
-	DiscordBlock.HSplitTop(LineSize, &Label, &DiscordBlock);
-	BcMenuBadges::DrawNew(Graphics(), Ui(), TextRender(), &Label, MarginSmall);
-	Ui()->DoLabel(&Label, BcLocalize("Discord RPC"), HeadlineFontSize, TEXTALIGN_ML);
-	DiscordBlock.HSplitTop(MarginSmall, nullptr, &DiscordBlock);
-	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcDiscordRPC, BcLocalize("Enable Discord RPC"), &g_Config.m_BcDiscordRPC, &DiscordBlock, LineSize);
-	if(DiscordExpandedHeight > 0.5f)
-	{
-		Ui()->ClipEnable(&DiscordBlock);
-		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcDiscordRPCShowNick, BcLocalize("Show nickname and skin in Discord"), &g_Config.m_BcDiscordRPCShowNick, &DiscordBlock, LineSize);
-		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcDiscordRPCShowMap, BcLocalize("Show map and player count in Discord"), &g_Config.m_BcDiscordRPCShowMap, &DiscordBlock, LineSize);
-
-		auto RenderLogoButtons = [&](CButtonContainer *pButtons, const char *const *ppNames, int NumButtons, int &Selected) {
-			DiscordBlock.HSplitTop(MarginSmall, nullptr, &DiscordBlock);
-			DiscordBlock.HSplitTop(LineSize, &Button, &DiscordBlock);
-			BestClientSettingsSearch::DrawItemHighlight(&Selected, &Button);
-			if(&Selected == &g_Config.m_BcDiscordRPCModernLogo && DiscordLogoStyleHeight == 0.0f)
-				BestClientSettingsSearch::DrawItemHighlight(&g_Config.m_BcDiscordRPCLogoStyle, &Button);
-			Button.HMargin(2.0f, &Button);
-			const float Spacing = 2.0f;
-			const float ButtonWidth = (Button.w - Spacing * (NumButtons - 1)) / NumButtons;
-			for(int Index = 0; Index < NumButtons; ++Index)
-			{
-				const bool Last = Index == NumButtons - 1;
-				CUIRect Segment = Button;
-				if(!Last)
-				{
-					Button.VSplitLeft(ButtonWidth, &Segment, &Button);
-					Button.VSplitLeft(Spacing, nullptr, &Button);
-				}
-				const int Corners = Index == 0 ? IGraphics::CORNER_L : Last ? IGraphics::CORNER_R :
-											      IGraphics::CORNER_NONE;
-				if(DoButton_Menu(&pButtons[Index], ppNames[Index], Selected == Index, &Segment, BUTTONFLAG_LEFT, nullptr, Corners))
-					Selected = Index;
-			}
-		};
-
-		static CButtonContainer s_aLogoModeButtons[2];
-		const char *apLogoModes[] = {BcLocalize("Legacy"), BcLocalize("Modern")};
-		RenderLogoButtons(s_aLogoModeButtons, apLogoModes, std::size(apLogoModes), g_Config.m_BcDiscordRPCModernLogo);
-
-		if(DiscordLogoStyleHeight > 0.0f)
-		{
-			static CButtonContainer s_aLogoStyleButtons[5];
-			const char *apLogoStyles[] = {BcLocalize("Default"), BcLocalize("Gold"), BcLocalize("Pink"), BcLocalize("Blue"), BcLocalize("Purple")};
-			RenderLogoButtons(s_aLogoStyleButtons, apLogoStyles, std::size(apLogoStyles), g_Config.m_BcDiscordRPCLogoStyle);
-		}
-		Ui()->ClipDisable();
-	}
-#endif
-
-#if !defined(CONF_PLATFORM_IOS)
 	const bool VoiceExpanded = g_Config.m_BcVoiceChatEnable != 0;
 	static float s_VoiceRevealPhase = 0.0f;
 	BCUiAnimations::UpdateModuleRevealPhase(s_VoiceRevealPhase, VoiceExpanded, Client()->RenderFrameTime());
@@ -5311,10 +4893,6 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 		Client()->ViewLink("https://bestclient.fun");
 #if defined(CONF_AUTOUPDATE)
 	static CButtonContainer s_CheckUpdateButton;
-	if(DoButtonLineSize_Menu(&s_CheckUpdateButton, BcLocalize("Check update"), 0, &ButtonRight, LineSize, false, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
-		Updater()->CheckForUpdate();
-#endif
-
 	// ── Config Files (anchored to the bottom of the left column) ──────────
 	LeftView = LowerLeftView;
 	LeftView.HSplitBottom(LineSize * 2.0f + MarginSmall * 2.0f + HeadlineFontSize, nullptr, &LeftView);

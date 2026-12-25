@@ -70,7 +70,6 @@
 #include <engine/sound.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
-#include <engine/updater.h>
 
 #include <generated/client_data.h>
 #include <generated/client_data7.h>
@@ -119,9 +118,6 @@ void CGameClient::OnConsoleInit()
 	m_pFriends = Kernel()->RequestInterface<IFriends>();
 	m_pFoes = Client()->Foes();
 	m_pDiscord = Kernel()->RequestInterface<IDiscord>();
-#if defined(CONF_AUTOUPDATE)
-	m_pUpdater = Kernel()->RequestInterface<IUpdater>();
-#endif
 	m_pHttp = Kernel()->RequestInterface<IHttp>();
 	m_pMap = CreateMap();
 
@@ -196,7 +192,6 @@ void CGameClient::OnConsoleInit()
 					      &m_PlayerIndicator, // TClient
 					      &m_Mod, // TClient
 					      &m_CustomCommunities, // TClient
-					      &m_MusicPlayer, // bestclient
 					      &m_BrowserUtils, // bestclient
 					      &m_TwitchChat, // bestclient
 					      &m_EgoFinishedMaps, // bestclient
@@ -6207,8 +6202,6 @@ const char *CGameClient::GetComponentName(const CComponent *pComp) const
 		return "Mod";
 	if(pComp == &m_CustomCommunities)
 		return "CustomCommunities";
-	if(pComp == &m_MusicPlayer)
-		return "MusicPlayer";
 	if(pComp == &m_BrowserUtils)
 		return "BrowserUtils";
 	if(pComp == &m_TwitchChat)

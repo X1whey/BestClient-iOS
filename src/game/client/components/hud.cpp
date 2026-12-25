@@ -42,12 +42,10 @@ namespace
 	// bestclient
 	CUIRect PushHudRectFromMusicPlayer(CGameClient *pGameClient, CUIRect Rect, float HudWidth, float HudHeight, bool ForcePreview)
 	{
-		if(ForcePreview || pGameClient == nullptr || Rect.w <= 0.0f || Rect.h <= 0.0f)
-			return Rect;
-
-		const vec2 Offset = pGameClient->m_MusicPlayer.GetHudPushOffsetForRect(Rect, HudWidth, HudHeight, 2.0f);
-		Rect.x += Offset.x;
-		Rect.y += Offset.y;
+		(void)pGameClient;
+		(void)HudWidth;
+		(void)HudHeight;
+		(void)ForcePreview;
 		return Rect;
 	}
 
@@ -184,10 +182,6 @@ void CHud::RenderGameTimer()
 		return;
 	}
 	// bestclient
-	// bestclient
-	const bool MusicPlayerOccupiesTimerSlot = g_Config.m_BcMusicPlayer != 0 && !(g_Config.m_ClFocusMode && g_Config.m_ClFocusModeHideSongPlayer);
-	if(MusicPlayerOccupiesTimerSlot)
-		return;
 	// bestclient
 
 	float Half = m_Width / 2.0f;

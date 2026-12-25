@@ -2595,7 +2595,6 @@ set_src(ENGINE_INTERFACE GLOB src/engine
   steam.h
   storage.h
   textrender.h
-  updater.h
   uuid.h
   warning.h
   # tidy-alphabetical-end
@@ -2925,7 +2924,6 @@ if(CLIENT)
     sqlite.cpp
     steam.cpp
     text.cpp
-    updater.h
     video.cpp
     video.h
     warning.cpp
@@ -2998,8 +2996,6 @@ if(CLIENT)
     components/bestclient/cursor_trail.h
     components/bestclient/demo_tee_editor.cpp
     components/bestclient/demo_tee_editor.h
-    components/bestclient/discord_rpc.cpp
-    components/bestclient/discord_rpc.h
     components/bestclient/edgehelper.cpp
     components/bestclient/edgehelper.h
     components/bestclient/ego_finished_maps.cpp
@@ -3071,8 +3067,6 @@ if(CLIENT)
     components/bestclient/legit_finished_maps.h
     components/bestclient/media_decoder.cpp
     components/bestclient/media_decoder.h
-    components/bestclient/menu_media_background.cpp
-    components/bestclient/menu_media_background.h
     components/bestclient/menus_assets_editor.cpp
     components/bestclient/menus_bestclient.cpp
     components/bestclient/menus_fx.cpp
@@ -3085,10 +3079,6 @@ if(CLIENT)
     components/bestclient/motion_blur_vulkan.inl
     components/bestclient/motion_blur_vulkan_members.inl
     components/bestclient/motion_blur_vulkan_state.inl
-    components/bestclient/music_player.cpp
-    components/bestclient/music_player.h
-    components/bestclient/music_player_lyrics.cpp
-    components/bestclient/music_player_lyrics.h
     components/bestclient/next_input.cpp
     components/bestclient/next_input.h
     components/bestclient/nuke_vfx.cpp
@@ -3144,8 +3134,6 @@ if(CLIENT)
     components/bestclient/ui_theme/style.h
     components/bestclient/ui_theme/widgets.cpp
     components/bestclient/ui_theme/widgets.h
-    components/bestclient/updater.cpp
-    components/bestclient/updater.h
     components/bestclient/version.h
     components/bestclient/visualizer/analyzer.cpp
     components/bestclient/visualizer/analyzer.h

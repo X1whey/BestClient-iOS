@@ -358,11 +358,6 @@ CHudEditor::SModuleVisual CHudEditor::GetModuleVisual(HudLayout::EModule Module)
 	case HudLayout::MODULE_VOICE_STATUS:
 		Visual.m_Rect = GameClient()->m_VoiceChat.GetHudMuteStatusIndicatorRect(Width, Height, true);
 		break;
-	case HudLayout::MODULE_MUSIC_PLAYER:
-		Visual.m_Rect = GameClient()->m_MusicPlayer.GetHudEditorRect(false);
-		if(Visual.m_Rect.w <= 0.0f || Visual.m_Rect.h <= 0.0f)
-			Visual.m_Rect = GameClient()->m_MusicPlayer.GetHudEditorRect(true);
-		break;
 	case HudLayout::MODULE_EDGE_INFO:
 		Visual.m_Rect = GameClient()->m_EdgeHelper.GetHudEditorRect();
 		break;
@@ -413,7 +408,6 @@ void CHudEditor::CollectModuleVisuals(SModuleVisual *pOut, int &Count) const
 	AddModule(HudLayout::MODULE_FROZEN_HUD);
 	AddModule(HudLayout::MODULE_NOTIFY_LAST);
 #if !defined(CONF_PLATFORM_IOS)
-	AddModule(HudLayout::MODULE_MUSIC_PLAYER);
 #endif
 	AddModule(HudLayout::MODULE_WATERMARK);
 	if(!CHudModules::WatermarkReplacesCounter(true) && g_Config.m_ClShowfps)
@@ -520,16 +514,6 @@ void CHudEditor::ApplyDraggedPosition(HudLayout::EModule Module, const CUIRect &
 			AnchorX = Rect.x + Rect.w * 0.5f;
 		HudLayout::SetPosition(Module, AnchorX * CanvasScale, Rect.y);
 	}
-	else if(Module == HudLayout::MODULE_MUSIC_PLAYER)
-	{
-		const auto Layout = HudLayout::Get(HudLayout::MODULE_MUSIC_PLAYER, HudWidth(), HudHeight());
-		const CUIRect CurrentRect = GameClient()->m_MusicPlayer.GetHudEditorRect(true);
-		const float AnchorOffsetX = CurrentRect.w > 0.0f ? (CurrentRect.x - Layout.m_X) : 0.0f;
-		const float BaseX = Rect.x - AnchorOffsetX;
-		HudLayout::SetPosition(Module, BaseX * CanvasScale, Rect.y);
-	}
-	else if(Module == HudLayout::MODULE_WATERMARK)
-		CHudModules::SetWatermarkPosition(Rect, HudWidth());
 	else
 		HudLayout::SetPosition(Module, Rect.x * CanvasScale, Rect.y);
 }
@@ -704,9 +688,7 @@ void CHudEditor::StartResetAnimation(HudLayout::EModule Module, int Kind)
 	else
 		HudLayout::ResetSettings(Module);
 
-	pAnim->m_TargetRect = Module == HudLayout::MODULE_MUSIC_PLAYER ?
-				      ClampToBounds(GameClient()->m_MusicPlayer.GetHudEditorRect(true), HudWidth(), HudHeight()) :
-				      GetModuleVisual(Module).m_Rect;
+	pAnim->m_TargetRect = GetModuleVisual(Module).m_Rect;
 	pAnim->m_TargetScale = HudLayout::Get(Module, HudWidth(), HudHeight()).m_Scale;
 
 	HudLayout::SetScale(Module, pAnim->m_StartScale);
@@ -1020,8 +1002,6 @@ void CHudEditor::RenderOverlay(vec2 MousePos)
 	GameClient()->m_Hud.RenderFrozenHudPreview();
 	GameClient()->m_Hud.RenderNotifyLastPreview();
 #if !defined(CONF_PLATFORM_IOS)
-	const bool MusicPlayerHasLiveRect = g_Config.m_BcMusicPlayer != 0 && GameClient()->m_MusicPlayer.HudReservation().m_Visible;
-	GameClient()->m_MusicPlayer.RenderHudEditor(!MusicPlayerHasLiveRect);
 	GameClient()->m_VoiceChat.RenderHudTalkingIndicator(Width, Height, true);
 	GameClient()->m_VoiceChat.RenderHudMuteStatusIndicator(Width, Height, true);
 #endif

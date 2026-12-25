@@ -47,7 +47,6 @@
 #include "components/bestclient/jelly_tee.h" // bestclient
 #include "components/bestclient/keystrokes.h" // bestclient
 #include "components/bestclient/legit_finished_maps.h" // bestclient
-#include "components/bestclient/music_player.h" // bestclient
 #include "components/bestclient/optimizer.h" // bestclient
 #include "components/bestclient/process_priority.h" // bestclient
 #include "components/bestclient/quick_binds.h" // bestclient
@@ -266,8 +265,6 @@ public:
 	CDemoTeeEditor m_DemoTeeEditor; // bestclient
 	CBcAutoMargin m_BcAutoMargin; // bestclient
 	COptimizer m_Optimizer; // bestclient
-	CProcessPriority m_ProcessPriority; // bestclient
-	CMusicPlayer m_MusicPlayer; // bestclient
 	CBrowserUtils m_BrowserUtils; // bestclient
 	CTwitchChat m_TwitchChat; // bestclient
 	CEgoFinishedMaps m_EgoFinishedMaps; // bestclient
@@ -388,9 +385,6 @@ private:
 	class IFriends *m_pFriends;
 	class IFriends *m_pFoes;
 	class IDiscord *m_pDiscord;
-#if defined(CONF_AUTOUPDATE)
-	class IUpdater *m_pUpdater;
-#endif
 	class IHttp *m_pHttp;
 
 	CLayers m_Layers;
@@ -470,12 +464,6 @@ public:
 	class IEditor *Editor() { return m_pEditor; }
 	class IFriends *Friends() { return m_pFriends; }
 	class IFriends *Foes() { return m_pFoes; }
-#if defined(CONF_AUTOUPDATE)
-	class IUpdater *Updater()
-	{
-		return m_pUpdater;
-	}
-#endif
 	class IHttp *Http()
 	{
 		return m_pHttp;

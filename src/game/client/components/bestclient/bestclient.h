@@ -4,7 +4,6 @@
 
 #include "animated_skin.h"
 #include "changelog.h"
-#include "menu_media_background.h"
 #include "shared_gunpacks.h"
 
 #include <base/color.h>
@@ -50,7 +49,6 @@ void BestClientPlayHammerHit(CGameClient *pGameClient, vec2 Pos, float Alpha, fl
 
 class CBestClient : public CComponent
 {
-	CMenuMediaBackground m_MenuMediaBackground;
 	IGraphics::CTextureHandle m_SeasonalButtonsTexture;
 	CChangelog m_Changelog;
 	CSharedGunpacks m_SharedGunpacks;
@@ -99,8 +97,6 @@ public:
 	void OnStateChange(int NewState, int OldState) override;
 	void OnConsoleInit() override;
 
-	CMenuMediaBackground &MenuMediaBackground() { return m_MenuMediaBackground; }
-	const CMenuMediaBackground &MenuMediaBackground() const { return m_MenuMediaBackground; }
 	void RenderSeasonalButtonSnow(const CUIRect &Button);
 	void RenderSeasonalBestClientTabOrnament(const CUIRect &Button, const SUIAnimator *pAnimator = nullptr);
 	CChangelog &Changelog() { return m_Changelog; }

@@ -4,7 +4,6 @@
 #include "menus.h"
 
 // bestclient
-#include <game/client/components/bestclient/menu_media_background.h>
 #include <game/client/components/bestclient/settings_search.h>
 #include <game/client/components/bestclient/ui_theme/style.h>
 #include <game/client/components/bestclient/ui_theme/widgets.h>
@@ -19,7 +18,6 @@
 #include <base/vmath.h>
 
 #include <engine/client.h>
-#include <engine/client/updater.h>
 #include <engine/config.h>
 #include <engine/editor.h>
 #include <engine/font_icons.h>
@@ -644,13 +642,6 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 
 		bool GotNewsOrUpdate = false;
 
-#if defined(CONF_AUTOUPDATE)
-		// bestclient
-		if(Updater()->GetCurrentState() == IUpdater::VERSION_AVAILABLE)
-			GotNewsOrUpdate = true;
-		// bestclient
-#endif
-
 		GotNewsOrUpdate |= (bool)g_Config.m_UiUnreadNews;
 
 		ColorRGBA HomeButtonColorAlert(0, 1, 0, 0.25f);
@@ -1217,18 +1208,10 @@ void CMenus::Render()
 	}
 	else
 	{
-		// bestclient
-		CBestClient &BestClient = GameClient()->m_BestClient;
-		CMenuMediaBackground &MediaBackground = BestClient.MenuMediaBackground();
-		MediaBackground.SyncFromConfig(g_Config.m_BcMenuMediaBackground, g_Config.m_BcMenuMediaBackgroundPath);
-		const float MediaScreenHeight = 300.0f;
-		const float MediaScreenWidth = MediaScreenHeight * Graphics()->ScreenAspect();
-		MediaBackground.Update();
-		if(!MediaBackground.Render(MediaScreenWidth, MediaScreenHeight) && !GameClient()->m_MenuBackground.Render())
+		if(!GameClient()->m_MenuBackground.Render())
 		{
 			RenderBackground();
 		}
-		// bestclient
 		ms_ColorTabbarInactive = ms_ColorTabbarInactiveOutgame;
 		ms_ColorTabbarActive = ms_ColorTabbarActiveOutgame;
 		ms_ColorTabbarHover = ms_ColorTabbarHoverOutgame;

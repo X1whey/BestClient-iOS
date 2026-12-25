@@ -503,12 +503,10 @@ void CTrainingClient::RenderTimer()
 	if(GameClient()->m_Snap.m_SpecInfo.m_Active)
 		return;
 
-	const auto &MusicPlayer = GameClient()->m_MusicPlayer;
 	char aTimer[32] = "";
 	char aFinish[256] = "";
 	char aNotice[256] = "";
-	if(!MusicPlayer.HudReservation().m_ShowsGameTimer)
-		FormatTimer(aTimer, sizeof(aTimer));
+	FormatTimer(aTimer, sizeof(aTimer));
 	if(m_Prepared.m_FinishBoth)
 		str_format(aFinish, sizeof(aFinish), "%s [%c]   %s [%c]", BcLocalize("Player"), m_Finish & 1 ? '+' : ' ', BcLocalize("Dummy"), m_Finish & 2 ? '+' : ' ');
 	if(m_Freeze >= 0)
@@ -541,7 +539,7 @@ void CTrainingClient::RenderTimer()
 		Bottom = std::max(Bottom, Line.m_Y + Line.m_Size);
 	}
 	const CUIRect Rect = {(Screen.Width() - Width) * 0.5f, Top, Width, Bottom - Top};
-	const vec2 Offset = MusicPlayer.GetHudPushOffsetForRect(Rect, Screen.Width(), Screen.Height());
+	const vec2 Offset = vec2(0.0f, 0.0f);
 	const float Half = Screen.Width() * 0.5f + Offset.x;
 	for(const auto &Line : aLines)
 	{

@@ -70,9 +70,6 @@
 	{"Color mode", SETTINGS_NAV_LEAF_BC_VISUALS, "3D Particles", &g_Config.m_Bc3dParticlesColorMode, &g_Config.m_Bc3dParticles},
 	{"Glow", SETTINGS_NAV_LEAF_BC_VISUALS, "3D Particles", &g_Config.m_Bc3dParticlesGlow, &g_Config.m_Bc3dParticles},
 
-	{"Media Background", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcMenuMediaBackground, nullptr},
-	{"Enable to game background", SETTINGS_NAV_LEAF_BC_VISUALS, "Media Background", &g_Config.m_BcGameMediaBackground, nullptr},
-	{"Map offset", SETTINGS_NAV_LEAF_BC_VISUALS, "Media Background", &g_Config.m_BcGameMediaBackgroundOffset, &g_Config.m_BcGameMediaBackground},
 
 	{"Cursor Trail", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcCursorTrail, nullptr},
 	{"Trail size", SETTINGS_NAV_LEAF_BC_VISUALS, "Cursor Trail", &g_Config.m_BcCursorTrailTrailSize, &g_Config.m_BcCursorTrail},
@@ -99,12 +96,6 @@
 	{"Main menu speed", SETTINGS_NAV_LEAF_BC_VISUALS, "Animations", &g_Config.m_BcMainMenuAnimationSpeed, &g_Config.m_BcAnimations},
 
 #if !defined(CONF_PLATFORM_IOS)
-	{"Music Player", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcMusicPlayer, nullptr},
-	{"Show song lyrics", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerShowLyrics, &g_Config.m_BcMusicPlayer},
-	{"Show current time", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerShowCurrentTime, &g_Config.m_BcMusicPlayer},
-	{"Text scale", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerTextScale, &g_Config.m_BcMusicPlayer},
-	{"Columns", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerVisualizerColumns, &g_Config.m_BcMusicPlayer},
-	{"Rounding", SETTINGS_NAV_LEAF_BC_VISUALS, "Music Player", &g_Config.m_BcMusicPlayerVisualizerRounding, &g_Config.m_BcMusicPlayer},
 #endif
 
 	{"Keystrokes", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcKeystrokesKeyboard, nullptr},
@@ -271,7 +262,6 @@
 	{"Lower Discords Process Priority", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Performance", &g_Config.m_BcDiscordNormalProcessPriority, nullptr},
 #endif
 
-	{"Automatic update", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Gameplay QoL", &g_Config.m_BcAutoUpdate, nullptr},
 	{"Cinematic camera", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Gameplay QoL", &g_Config.m_BcCinematicCamera, nullptr},
 	{"Strength", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Gameplay QoL", &g_Config.m_BcCinematicCameraStrength, &g_Config.m_BcCinematicCamera},
 	{"Enable Dynamic Camera", SETTINGS_NAV_LEAF_BC_GAMEPLAY, "Dynamic Camera", &g_Config.m_BcDynamicCamera, nullptr},
@@ -308,13 +298,6 @@
 
 	{"Twitch Chat", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_BcTwitchChatNick, nullptr},
 
-#if !defined(CONF_PLATFORM_IOS)
-	{"Enable Discord RPC", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPC, nullptr},
-	{"Show nickname and skin in Discord", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCShowNick, &g_Config.m_BcDiscordRPC},
-	{"Show map and player count in Discord", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCShowMap, &g_Config.m_BcDiscordRPC},
-	{"Discord logo mode", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCModernLogo, &g_Config.m_BcDiscordRPC},
-	{"Discord logo style", SETTINGS_NAV_LEAF_BC_OTHERS, "Discord RPC", &g_Config.m_BcDiscordRPCLogoStyle, &g_Config.m_BcDiscordRPC},
-#endif
 
 	{"Browser Utils", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_BcAutoServerListRefresh, nullptr},
 	{"Short EGO/KoG server name", SETTINGS_NAV_LEAF_BC_OTHERS, "Browser Utils", &g_Config.m_BcUseShortKogServerName, nullptr},
