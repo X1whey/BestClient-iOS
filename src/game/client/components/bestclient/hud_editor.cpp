@@ -352,12 +352,6 @@ CHudEditor::SModuleVisual CHudEditor::GetModuleVisual(HudLayout::EModule Module)
 	case HudLayout::MODULE_NOTIFY_LAST:
 		Visual.m_Rect = GameClient()->m_Hud.GetNotifyLastHudEditorRect();
 		break;
-	case HudLayout::MODULE_VOICE_TALKERS:
-		Visual.m_Rect = GameClient()->m_VoiceChat.GetHudTalkingIndicatorRect(Width, Height, true);
-		break;
-	case HudLayout::MODULE_VOICE_STATUS:
-		Visual.m_Rect = GameClient()->m_VoiceChat.GetHudMuteStatusIndicatorRect(Width, Height, true);
-		break;
 	case HudLayout::MODULE_EDGE_INFO:
 		Visual.m_Rect = GameClient()->m_EdgeHelper.GetHudEditorRect();
 		break;
@@ -412,10 +406,6 @@ void CHudEditor::CollectModuleVisuals(SModuleVisual *pOut, int &Count) const
 		AddModule(HudLayout::MODULE_FPS);
 	if(!CHudModules::WatermarkReplacesCounter(false) && g_Config.m_ClShowpred)
 		AddModule(HudLayout::MODULE_PING);
-#if !defined(CONF_PLATFORM_IOS)
-	AddModule(HudLayout::MODULE_VOICE_TALKERS);
-	AddModule(HudLayout::MODULE_VOICE_STATUS);
-#endif
 	AddModule(HudLayout::MODULE_EDGE_INFO);
 	AddModule(HudLayout::MODULE_FINISH_PREDICTION);
 	AddModule(HudLayout::MODULE_KEYSTROKES_KEYBOARD);
@@ -999,10 +989,6 @@ void CHudEditor::RenderOverlay(vec2 MousePos)
 	GameClient()->m_Hud.RenderLocalTimePreview();
 	GameClient()->m_Hud.RenderFrozenHudPreview();
 	GameClient()->m_Hud.RenderNotifyLastPreview();
-#if !defined(CONF_PLATFORM_IOS)
-	GameClient()->m_VoiceChat.RenderHudTalkingIndicator(Width, Height, true);
-	GameClient()->m_VoiceChat.RenderHudMuteStatusIndicator(Width, Height, true);
-#endif
 	GameClient()->m_EdgeHelper.RenderPreview();
 	GameClient()->m_FinishPrediction.RenderPreview();
 	GameClient()->m_Keystrokes.RenderKeyboardPreview();

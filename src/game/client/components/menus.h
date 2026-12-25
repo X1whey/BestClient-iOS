@@ -688,11 +688,6 @@ protected:
 	static float FrozenSkinSettingsHeight();
 	void RenderFrozenSkinSettings(CUIRect &View);
 	void RenderClientSideSkinSettings(const CUIRect &View); // bestclient
-	struct SPopupVoiceModerationContext
-	{
-		CMenus *m_pMenus;
-	};
-	static CUi::EPopupMenuFunctionResult PopupVoiceModeration(void *pContext, CUIRect View, bool Active);
 	// bestclient
 
 	// found in menus_settings_tee.cpp

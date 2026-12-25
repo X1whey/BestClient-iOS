@@ -36,9 +36,6 @@
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 
-		<!-- Microphone access for voice chat -->
-		<key>NSMicrophoneUsageDescription</key>
-		<string>Микрофон нужен для голосового чата</string>
 		<!-- SDL references CoreBluetooth for wireless game controllers -->
 		<key>NSBluetoothAlwaysUsageDescription</key>
 		<string>BestClient uses Bluetooth to connect wireless game controllers.</string>

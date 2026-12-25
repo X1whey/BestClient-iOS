@@ -62,7 +62,6 @@ public:
 	bool m_ShowBClientVersion;
 	float m_FontSizeBClientVersion;
 	char m_aBClientVersion[32];
-	bool m_ShowVoiceTalking;
 	bool m_ShowTeeCoords;
 	int m_TeeCoordX100;
 	float m_FontSizeTeeCoords;
@@ -893,47 +892,6 @@ public:
 	}
 };
 
-// bestclient
-class CNamePlatePartVoiceTalking : public CNamePlatePartText
-{
-	float m_FontSize = -INFINITY;
-
-protected:
-	bool UpdateNeeded(CGameClient &This, const CNamePlateData &Data) override
-	{
-		(void)This;
-		m_Visible = Data.m_ShowVoiceTalking;
-		if(!m_Visible)
-			return false;
-		m_Color = ColorRGBA(0.68f, 1.0f, 0.68f, Data.m_Color.a);
-		return m_FontSize != Data.m_FontSize;
-	}
-
-	void UpdateText(CGameClient &This, const CNamePlateData &Data) override
-	{
-		m_FontSize = Data.m_FontSize;
-		CTextCursor Cursor;
-		This.TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-		Cursor.m_FontSize = m_FontSize;
-		This.TextRender()->CreateOrAppendTextContainer(m_TextContainerIndex, &Cursor, FontIcon::MICROPHONE);
-		This.TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-	}
-
-	void Render(CGameClient &This, vec2 Pos) const override
-	{
-		Pos.x += (float)g_Config.m_BcNameplateVoiceOffsetX;
-		Pos.y += (float)g_Config.m_BcNameplateVoiceOffsetY;
-		CNamePlatePartText::Render(This, Pos);
-	}
-
-public:
-	CNamePlatePartVoiceTalking(CGameClient &This) :
-		CNamePlatePartText(This)
-	{
-		m_Padding = vec2(0.0f, 0.0f);
-	}
-};
-
 class CNamePlatePartTeeCoord : public CNamePlatePartText
 {
 private:
@@ -1132,7 +1090,6 @@ private:
 			AddPart<CNamePlatePartClientId>(This, false);
 			// bestclient
 			AddPart<CNamePlatePartBClientIndicator>(This);
-			AddPart<CNamePlatePartVoiceTalking>(This);
 			// bestclient
 			AddPart<CNamePlatePartName>(This);
 			AddPart<CNamePlatePartNewLine>(This);
@@ -1438,8 +1395,6 @@ void CNamePlates::RenderNamePlateGame(vec2 Position, const CNetObj_PlayerInfo *p
 				      (!pPlayerInfo->m_Local || g_Config.m_BcClientIndicatorInNamePlateAboveSelf);
 	bool IsBestClient = false;
 	Data.m_ClientIndicatorImage = Data.m_ShowBClientIndicator ? GameClient()->m_ClientIndicator.PlayerIndicatorImage(pPlayerInfo->m_ClientId, &IsBestClient) : -1;
-	Data.m_ShowVoiceTalking = g_Config.m_BcVoiceChatNameplateIcon != 0 &&
-				  GameClient()->m_VoiceChat.IsClientTalking(pPlayerInfo->m_ClientId);
 	Data.m_ShowBClientVersion = false;
 	Data.m_FontSizeBClientVersion = 0.0f;
 	Data.m_aBClientVersion[0] = '\0';
@@ -1594,7 +1549,6 @@ void CNamePlates::RenderNamePlatePreview(vec2 Position, int Dummy)
 				      (Dummy != 0 || g_Config.m_BcClientIndicatorInNamePlateAboveSelf);
 	Data.m_FontSizeBClientIndicator = FontSizeBClientIndicator;
 	Data.m_ClientIndicatorImage = Data.m_ShowBClientIndicator ? IMAGE_BCICON : -1;
-	Data.m_ShowVoiceTalking = g_Config.m_BcVoiceChatNameplateIcon != 0;
 	Data.m_ShowBClientVersion = false;
 	Data.m_FontSizeBClientVersion = std::max(10.0f, FontSize * 0.75f);
 	Data.m_aBClientVersion[0] = '\0';

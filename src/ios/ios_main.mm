@@ -139,29 +139,6 @@ void IosHapticImpact()
 	[s_pGenerator impactOccurred];
 }
 
-void IosAudioSessionConfigureForVoice()
-{
-	AVAudioSession *pSession = [AVAudioSession sharedInstance];
-	NSError *pError = nil;
-	[pSession setCategory:AVAudioSessionCategoryPlayAndRecord
-			withOptions:AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionMixWithOthers
-				  error:&pError];
-	if(pError)
-	{
-		log_warn("ios", "Failed to set audio session category: %s", [[pError localizedDescription] UTF8String]);
-	}
-	[pSession setMode:AVAudioSessionModeVoiceChat error:&pError];
-	if(pError)
-	{
-		log_warn("ios", "Failed to set audio session mode: %s", [[pError localizedDescription] UTF8String]);
-	}
-	[pSession setActive:YES withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:&pError];
-	if(pError)
-	{
-		log_warn("ios", "Failed to activate audio session: %s", [[pError localizedDescription] UTF8String]);
-	}
-}
-
 void IosAudioSessionDeactivate()
 {
 	AVAudioSession *pSession = [AVAudioSession sharedInstance];
@@ -171,18 +148,6 @@ void IosAudioSessionDeactivate()
 	{
 		log_warn("ios", "Failed to deactivate audio session: %s", [[pError localizedDescription] UTF8String]);
 	}
-}
-
-bool IosMicrophonePermissionGranted()
-{
-	return [AVAudioSession sharedInstance].recordPermission == AVAudioSessionRecordPermissionGranted;
-}
-
-void IosRequestMicrophonePermission()
-{
-	[[AVAudioSession sharedInstance] requestRecordPermission:^(BOOL granted) {
-		(void)granted;
-	}];
 }
 
 const char *InitIos()

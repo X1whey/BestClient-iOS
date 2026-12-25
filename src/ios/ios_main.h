@@ -76,31 +76,10 @@ void IosHapticImpact();
 const char *InitIos();
 
 /**
- * Configures the iOS audio session for simultaneous recording and playback.
- *
- * @ingroup iOS
- */
-void IosAudioSessionConfigureForVoice();
-
-/**
  * Deactivates the iOS audio session after voice chat stops.
  *
  * @ingroup iOS
  */
 void IosAudioSessionDeactivate();
-
-/**
- * @return true if microphone access is granted.
- *
- * @ingroup iOS
- */
-bool IosMicrophonePermissionGranted();
-
-/**
- * Requests microphone permission if it has not been granted yet.
- *
- * @ingroup iOS
- */
-void IosRequestMicrophonePermission();
 
 #endif // IOS_IOS_MAIN_H

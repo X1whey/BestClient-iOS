@@ -34,8 +34,6 @@ namespace HudLayout
 			{110.0f, 2.0f, 100, 0, true, true, 0x66000000U, 100},
 			{500.0f, 141.0f, 100, 0, true, true, 0x66000000U, 100},
 			{460.0f, 229.0f, 100, 0, true, true, 0x40000000U, 100},
-			{0.0f, 100.0f, 100, 0, true, false, 0x66000000U, 100},
-			{136.0f, 0.0f, 100, 0, true, false, 0x66000000U, 100},
 			{5.0f, 278.0f, 100, 0, true, false, 0x66000000U, 100},
 			{0.0f, 60.0f, 100, 0, true, true, 0x66000000U, 100},
 			{250.0f, 200.0f, 65, 0, true, true, 0x66000000U, 100},
@@ -62,8 +60,6 @@ namespace HudLayout
 			"local_time",
 			"spectator_count",
 			"score",
-			"voice_hud",
-			"voice_mute_icons",
 			"chat",
 			"votes",
 			"lock_cam",
@@ -90,8 +86,6 @@ namespace HudLayout
 			"Local Time",
 			"Spectator Count",
 			"Score",
-			"Voice HUD",
-			"Voice Mute Icons",
 			"Ingame Chat",
 			"Votes",
 			"Lock Cam",
@@ -340,8 +334,6 @@ namespace HudLayout
 				ApplyLayout(Module, Layout);
 			};
 
-			MigrateIfDefault(MODULE_VOICE_TALKERS, (float)g_Config.m_BcHudVoiceHudX, (float)g_Config.m_BcHudVoiceHudY, g_Config.m_BcHudVoiceHudScale);
-			MigrateIfDefault(MODULE_VOICE_STATUS, (float)g_Config.m_BcHudVoiceMuteIconsX, (float)g_Config.m_BcHudVoiceMuteIconsY, g_Config.m_BcHudVoiceMuteIconsScale);
 			MigrateIfDefault(MODULE_CHAT, (float)g_Config.m_BcHudChatX, (float)g_Config.m_BcHudChatY, g_Config.m_BcHudChatScale);
 			MigrateIfDefault(MODULE_VOTES, (float)g_Config.m_BcHudVotesX, (float)g_Config.m_BcHudVotesY, g_Config.m_BcHudVotesScale);
 
@@ -360,12 +352,6 @@ namespace HudLayout
 				Layout.m_Y = (g_Config.m_TcNotifyWhenLastY / 100.0f) * CANVAS_HEIGHT;
 				ApplyLayout(MODULE_NOTIFY_LAST, Layout);
 			}
-			g_Config.m_BcHudVoiceHudX = (int)gs_aModuleLayouts[MODULE_VOICE_TALKERS].m_X;
-			g_Config.m_BcHudVoiceHudY = (int)gs_aModuleLayouts[MODULE_VOICE_TALKERS].m_Y;
-			g_Config.m_BcHudVoiceHudScale = gs_aModuleLayouts[MODULE_VOICE_TALKERS].m_Scale;
-			g_Config.m_BcHudVoiceMuteIconsX = (int)gs_aModuleLayouts[MODULE_VOICE_STATUS].m_X;
-			g_Config.m_BcHudVoiceMuteIconsY = (int)gs_aModuleLayouts[MODULE_VOICE_STATUS].m_Y;
-			g_Config.m_BcHudVoiceMuteIconsScale = gs_aModuleLayouts[MODULE_VOICE_STATUS].m_Scale;
 			g_Config.m_BcHudChatX = (int)gs_aModuleLayouts[MODULE_CHAT].m_X;
 			g_Config.m_BcHudChatY = (int)gs_aModuleLayouts[MODULE_CHAT].m_Y;
 			g_Config.m_BcHudChatScale = gs_aModuleLayouts[MODULE_CHAT].m_Scale;
@@ -401,12 +387,6 @@ namespace HudLayout
 		case MODULE_LOCAL_TIME:
 		case MODULE_FROZEN_HUD:
 		case MODULE_NOTIFY_LAST:
-#if !defined(CONF_PLATFORM_IOS)
-		// bestclient
-		case MODULE_VOICE_TALKERS:
-		case MODULE_VOICE_STATUS:
-		// bestclient
-#endif
 		case MODULE_EDGE_INFO:
 		// bestclient
 		case MODULE_FINISH_PREDICTION:
