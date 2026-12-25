@@ -82,6 +82,7 @@ public:
 	int GetNameVolumePercent(const char *pName) const;
 	void RenderHudTalkingIndicator(float HudWidth, float HudHeight, bool ForcePreview = false);
 	void RenderHudMuteStatusIndicator(float HudWidth, float HudHeight, bool ForcePreview = false);
+	void RenderMicButton();
 	CUIRect GetHudTalkingIndicatorRect(float HudWidth, float HudHeight, bool ForcePreview = false) const;
 	CUIRect GetHudMuteStatusIndicatorRect(float HudWidth, float HudHeight, bool ForcePreview = false) const;
 	void RenderMenuSettingsBlock(const CUIRect &View, float RevealPhase = 1.0f);
@@ -280,7 +281,14 @@ private:
 	CButtonContainer m_EnableYourGroupButton;
 	CButtonContainer m_RadiusFilterButton;
 	CButtonContainer m_MicCheckButton;
+	CButtonContainer m_ShowMicButton;
 	CButtonContainer m_ReloadServerListButton;
+
+	int m_MicButtonOp = 0;
+	vec2 m_MicButtonInitialMouse = vec2(0.0f, 0.0f);
+	vec2 m_MicButtonDragOffset = vec2(0.0f, 0.0f);
+	CUIRect m_MicButtonRect = {};
+	int m_MicButtonUpdateCount = -1;
 
 	void StartVoice();
 	void StopVoice();

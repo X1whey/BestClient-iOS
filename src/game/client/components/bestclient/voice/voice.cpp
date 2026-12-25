@@ -30,6 +30,9 @@
 #include <game/client/bc_ui_animations.h>
 #include <game/client/components/hud_layout.h>
 #include <game/client/gameclient.h>
+#if defined(CONF_PLATFORM_IOS)
+#include <ios/ios_main.h>
+#endif
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
 
@@ -799,12 +802,6 @@ void CVoiceChat::SyncNameLists()
 void CVoiceChat::OnStateChange(int NewState, int OldState)
 {
 	(void)OldState;
-#if defined(CONF_PLATFORM_IOS)
-	// Voice chat is disabled on iOS for now: it starts audio and network tasks
-	// that cause heavy lag on device.
-	StopVoice();
-	return;
-#endif
 	if(NewState == IClient::STATE_OFFLINE)
 	{
 		StopVoice();
@@ -827,22 +824,6 @@ void CVoiceChat::OnStateChange(int NewState, int OldState)
 
 void CVoiceChat::OnUpdate()
 {
-#if defined(CONF_PLATFORM_IOS)
-	if(m_Socket)
-		StopVoice();
-	if(g_Config.m_BcVoiceChatEnable != 0)
-	{
-		// Never keep the flag enabled on iOS and tell the player why once.
-		g_Config.m_BcVoiceChatEnable = 0;
-		static bool s_Notified = false;
-		if(!s_Notified)
-		{
-			s_Notified = true;
-			GameClient()->m_Chat.Echo(Localize("Voice chat is not available on iOS"));
-		}
-	}
-	return;
-#endif
 	FinishServerList();
 
 	SyncNameLists();
@@ -1247,6 +1228,12 @@ void CVoiceChat::RenderMenuSettingsBlock(const CUIRect &View, float RevealPhase)
 			if(!g_Config.m_BcVoiceChatEnable && m_Socket)
 				StopVoice();
 		}
+	}
+
+	if(AddRow(kVoiceMenuEnableRowHeight, Row))
+	{
+		if(GameClient()->m_Menus.DoButton_CheckBox(&m_ShowMicButton, BcLocalize("Показывать кнопку микрофона"), g_Config.m_BcVoiceChatShowMicButton, &Row))
+			g_Config.m_BcVoiceChatShowMicButton ^= 1;
 	}
 
 	if(!g_Config.m_BcVoiceChatEnable || RevealPhase <= 0.0f)
@@ -1759,6 +1746,120 @@ void CVoiceChat::RenderHudMuteStatusIndicator(float HudWidth, float HudHeight, b
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 }
 
+void CVoiceChat::RenderMicButton()
+{
+	if(!g_Config.m_BcVoiceChatShowMicButton)
+		return;
+
+	Ui()->MapScreen();
+	const CUIRect *pScreen = Ui()->Screen();
+	if(!pScreen || pScreen->w <= 0.0f || pScreen->h <= 0.0f)
+		return;
+
+	const float Size = pScreen->h * 0.10f;
+	constexpr float PositionScale = 1000000.0f;
+	const auto ClampPos = [&](vec2 Pos) {
+		Pos.x = std::clamp(Pos.x, 0.0f, pScreen->w - Size);
+		Pos.y = std::clamp(Pos.y, 0.0f, pScreen->h - Size);
+		return Pos;
+	};
+
+	vec2 ButtonPos = ClampPos({g_Config.m_BcVoiceChatMicButtonX / PositionScale * pScreen->w,
+		g_Config.m_BcVoiceChatMicButtonY / PositionScale * pScreen->h});
+	CUIRect ButtonRect{ButtonPos.x, ButtonPos.y, Size, Size};
+
+	if(m_MicButtonUpdateCount != Ui()->UpdateCount())
+	{
+		m_MicButtonUpdateCount = Ui()->UpdateCount();
+	}
+
+	bool Clicked = false;
+	bool Abrupted = false;
+	void *pId = &m_MicButtonOp;
+	const int Result = Ui()->DoDraggableButtonLogic(pId, 0, &ButtonRect, &Clicked, &Abrupted);
+
+	if(m_MicButtonOp == 0 && Ui()->CheckActiveItem(pId))
+	{
+		m_MicButtonInitialMouse = Ui()->MousePos();
+		m_MicButtonDragOffset = ButtonPos - Ui()->MousePos();
+		m_MicButtonOp = 1;
+	}
+
+	if(m_MicButtonOp == 1 && length(Ui()->MousePos() - m_MicButtonInitialMouse) > 5.0f)
+		m_MicButtonOp = 2;
+
+	if(m_MicButtonOp == 2)
+	{
+		ButtonPos = ClampPos(Ui()->MousePos() + m_MicButtonDragOffset);
+		g_Config.m_BcVoiceChatMicButtonX = (int)round(ButtonPos.x / pScreen->w * PositionScale);
+		g_Config.m_BcVoiceChatMicButtonY = (int)round(ButtonPos.y / pScreen->h * PositionScale);
+		ButtonRect.x = ButtonPos.x;
+		ButtonRect.y = ButtonPos.y;
+	}
+
+	if(Clicked || Abrupted)
+	{
+		if(Result && Clicked && m_MicButtonOp == 1)
+		{
+#if defined(CONF_PLATFORM_IOS)
+			if(!IosMicrophonePermissionGranted())
+				IosRequestMicrophonePermission();
+			else
+#endif
+			{
+				if(!g_Config.m_BcVoiceChatEnable)
+				{
+					g_Config.m_BcVoiceChatEnable = 1;
+					g_Config.m_BcVoiceChatMicMuted = 0;
+				}
+				else
+				{
+					g_Config.m_BcVoiceChatMicMuted ^= 1;
+				}
+			}
+		}
+		m_MicButtonOp = 0;
+	}
+
+	m_MicButtonRect = ButtonRect;
+
+	const bool HasPermission =
+#if defined(CONF_PLATFORM_IOS)
+		IosMicrophonePermissionGranted();
+#else
+		true;
+#endif
+	const bool Muted = g_Config.m_BcVoiceChatMicMuted != 0 || !HasPermission;
+	const bool On = g_Config.m_BcVoiceChatEnable != 0 && !Muted;
+
+	ColorRGBA Fill = ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f);
+	ButtonRect.Draw(Fill, IGraphics::CORNER_ALL, Size / 2.0f);
+	ButtonRect.DrawOutline(ColorRGBA(0.6f, 0.6f, 0.6f, 0.8f));
+
+	ColorRGBA IconColor = On ? ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f) : ColorRGBA(0.6f, 0.6f, 0.6f, 1.0f);
+	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH |
+		ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING |
+		ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
+	TextRender()->TextColor(IconColor.r, IconColor.g, IconColor.b, IconColor.a);
+	DoLabel(&ButtonRect, FontIcon::MICROPHONE, Size * 0.5f, TEXTALIGN_MC);
+	TextRender()->SetRenderFlags(0);
+	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+	TextRender()->TextColor(TextRender()->DefaultTextColor());
+
+	if(Muted)
+	{
+		// strikethrough
+		IGraphics::CLineItem aLine[1] = {
+			IGraphics::CLineItem(ButtonRect.x + Size * 0.2f, ButtonRect.y + Size * 0.2f,
+				ButtonRect.x + Size * 0.8f, ButtonRect.y + Size * 0.8f)};
+		Graphics()->SetColor(ColorRGBA(0.9f, 0.2f, 0.2f, 0.9f));
+		Graphics()->LinesBegin();
+		Graphics()->LinesDraw(aLine, 1);
+		Graphics()->LinesEnd();
+	}
+}
+
 CUIRect CVoiceChat::GetHudMuteStatusIndicatorRect(float HudWidth, float HudHeight, bool ForcePreview) const
 {
 	const bool ShowMicMuted = g_Config.m_BcVoiceChatMicMuted != 0;
@@ -2247,6 +2348,9 @@ void CVoiceChat::StopServerListPings()
 
 bool CVoiceChat::OpenAudioDevices()
 {
+#if defined(CONF_PLATFORM_IOS)
+	IosAudioSessionConfigureForVoice();
+#endif
 	if(SDL_WasInit(SDL_INIT_AUDIO) == 0)
 	{
 #ifndef SDL_HINT_AUDIO_INCLUDE_MONITORS
@@ -2332,6 +2436,9 @@ bool CVoiceChat::OpenAudioDevices()
 
 void CVoiceChat::CloseAudioDevices()
 {
+#if defined(CONF_PLATFORM_IOS)
+	IosAudioSessionDeactivate();
+#endif
 	if(m_CaptureDevice != 0)
 	{
 		SDL_CloseAudioDevice(m_CaptureDevice);
@@ -4166,12 +4273,6 @@ void CVoiceChat::StartServerListPings()
 void CVoiceChat::ConVoiceConnect(IConsole::IResult *pResult, void *pUserData)
 {
 	CVoiceChat *pSelf = static_cast<CVoiceChat *>(pUserData);
-#if defined(CONF_PLATFORM_IOS)
-	// Voice chat is not built for iOS: never store the flag as enabled.
-	g_Config.m_BcVoiceChatEnable = 0;
-	pSelf->GameClient()->m_Chat.Echo(Localize("Voice chat is not available on iOS"));
-	return;
-#endif
 	if(pResult->NumArguments() > 0)
 		str_copy(g_Config.m_BcVoiceChatServerAddress, pResult->GetString(0), sizeof(g_Config.m_BcVoiceChatServerAddress));
 	g_Config.m_BcVoiceChatEnable = 1;

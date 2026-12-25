@@ -1854,8 +1854,7 @@ public:
 			View.HSplitBottom(4.0f, &View, nullptr);
 			constexpr float ButtonWidth = 85.0f;
 			constexpr float LabelWidth = 80.0f;
-			constexpr float Gap = 5.0
-f;
+			constexpr float Gap = 5.0f;
 		constexpr float PagerWidth = 2.0f * (ButtonWidth + Gap) + LabelWidth;
 		Footer.VMargin(std::max(0.0f, (Footer.w - PagerWidth) / 2.0f), &Footer);
 		const float Scale = Footer.w / PagerWidth;

@@ -11,6 +11,8 @@
 
 #include <cmath>
 
+#import <AVFoundation/AVFoundation.h>
+
 extern "C" int SDL_UIKitRunApp(int argc, char **argv, int (*mainFunction)(int, char **));
 extern "C" int SDL_main(int argc, char **argv);
 
@@ -135,6 +137,52 @@ void IosHapticImpact()
 {
 	static UIImpactFeedbackGenerator *s_pGenerator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
 	[s_pGenerator impactOccurred];
+}
+
+void IosAudioSessionConfigureForVoice()
+{
+	AVAudioSession *pSession = [AVAudioSession sharedInstance];
+	NSError *pError = nil;
+	[pSession setCategory:AVAudioSessionCategoryPlayAndRecord
+			withOptions:AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionMixWithOthers
+				  error:&pError];
+	if(pError)
+	{
+		log_warn("ios", "Failed to set audio session category: %s", [[pError localizedDescription] UTF8String]);
+	}
+	[pSession setMode:AVAudioSessionModeVoiceChat error:&pError];
+	if(pError)
+	{
+		log_warn("ios", "Failed to set audio session mode: %s", [[pError localizedDescription] UTF8String]);
+	}
+	[pSession setActive:YES withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:&pError];
+	if(pError)
+	{
+		log_warn("ios", "Failed to activate audio session: %s", [[pError localizedDescription] UTF8String]);
+	}
+}
+
+void IosAudioSessionDeactivate()
+{
+	AVAudioSession *pSession = [AVAudioSession sharedInstance];
+	NSError *pError = nil;
+	[pSession setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:&pError];
+	if(pError)
+	{
+		log_warn("ios", "Failed to deactivate audio session: %s", [[pError localizedDescription] UTF8String]);
+	}
+}
+
+bool IosMicrophonePermissionGranted()
+{
+	return [AVAudioSession sharedInstance].recordPermission == AVAudioSessionRecordPermissionGranted;
+}
+
+void IosRequestMicrophonePermission()
+{
+	[[AVAudioSession sharedInstance] requestRecordPermission:^(BOOL granted) {
+		(void)granted;
+	}];
 }
 
 const char *InitIos()
