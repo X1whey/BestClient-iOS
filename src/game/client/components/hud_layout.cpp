@@ -209,6 +209,12 @@ namespace HudLayout
 				Layout.m_X = (float)round_to_int(HudWidth * 0.5f);
 				Layout.m_Y = 258.0f;
 				break;
+			default:
+				break;
+			}
+			return Layout;
+		}
+
 		SModuleLayout ResolveBaseLayout(EModule Module, float HudWidth, float HudHeight)
 		{
 			SModuleLayout Layout;
@@ -374,6 +380,7 @@ namespace HudLayout
 			gs_LegacyMigrated = true;
 		}
 
+	} // namespace
 
 	bool IsEditorModule(EModule Module)
 	{
