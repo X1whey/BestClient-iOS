@@ -76,6 +76,8 @@ namespace
 		MAPRES,
 		SKINS,
 		CURSORS,
+		HUD,
+		EXTRAS,
 		NUM_CATEGORIES,
 	};
 
@@ -84,6 +86,7 @@ namespace
 		SOURCE_TEEDATA,
 		SOURCE_DDNET,
 		SOURCE_DDSTATS,
+		SOURCE_DDNET_WORKSHOP,
 		NUM_SOURCES,
 	};
 
@@ -103,12 +106,16 @@ namespace
 		{"mapres", "mapres", "downloaded", "Map Assets Catalog"},
 		{"skin", "skins", "", "Skins"},
 		{"cursor", "cursors", "cursor", "Cursors"},
+		{"hud", "hud", "hud", "HUD"},
+		{"extras", "extras", "extras", "Extras"},
 	};
 
 	bool CategoryHasSource(int Category, int Source)
 	{
 		if(Category == SKINS)
 			return true;
+		if(Category == HUD || Category == EXTRAS)
+			return Source == SOURCE_DDNET_WORKSHOP;
 		return Source == SOURCE_TEEDATA;
 	}
 
@@ -118,6 +125,7 @@ namespace
 		{
 		case SOURCE_DDNET: return "ddnet-";
 		case SOURCE_DDSTATS: return "ddstats-";
+		case SOURCE_DDNET_WORKSHOP: return "ddnet-";
 		default: return "teedata-";
 		}
 	}
@@ -128,6 +136,7 @@ namespace
 		{
 		case SOURCE_DDNET: return "DDNet";
 		case SOURCE_DDSTATS: return "DDStats";
+		case SOURCE_DDNET_WORKSHOP: return "DDNet Workshop";
 		default: return "TeeData";
 		}
 	}
@@ -207,6 +216,25 @@ namespace
 		auto operator<=>(const SKey &) const = default;
 	};
 
+	std::string SanitizeFileName(std::string_view Text)
+	{
+		std::string Result;
+		for(const unsigned char C : Text)
+		{
+			if((C >= 'a' && C <= 'z') || (C >= 'A' && C <= 'Z') || (C >= '0' && C <= '9') || C == '-' || C == '_' || C == '.')
+				Result.push_back(C);
+			else
+				Result.push_back('_');
+		}
+		while(!Result.empty() && (Result.front() == '.' || Result.front() == '_'))
+			Result.erase(Result.begin());
+		while(!Result.empty() && (Result.back() == '.' || Result.back() == '_'))
+			Result.pop_back();
+		if(Result.empty() || Result == "." || Result == "..")
+			return {};
+		return Result;
+	}
+
 	struct SAsset
 	{
 		SKey m_Key;
@@ -238,6 +266,15 @@ namespace
 
 		std::string FileName() const
 		{
+			if(m_Source == SOURCE_DDNET_WORKSHOP)
+			{
+				std::string Safe = SanitizeFileName(m_Name);
+				if(Safe.empty())
+					Safe = m_Checksum;
+				if(Safe.empty())
+					Safe = std::to_string(m_Key.m_Id);
+				return Safe;
+			}
 			const char *pPrefix = SourcePrefix(m_Source);
 			const std::string Base = std::string(pPrefix) + std::to_string(m_Key.m_Id);
 			if(m_Source == SOURCE_TEEDATA && !m_Checksum.empty())
@@ -737,6 +774,103 @@ namespace
 		}
 	};
 
+	class CDDNetWorkshopJob : public CBaseIndexJob
+	{
+		IStorage &m_Storage;
+		int m_Category;
+		std::shared_ptr<IHttpRequest> m_pRequest;
+
+		void Run() override
+		{
+			unsigned char *pData;
+			size_t Size;
+			m_pRequest->Result(&pData, &Size);
+			if(Size == 0 || !ShallowJson(pData, Size))
+				return;
+			json_settings Settings{};
+			Settings.max_memory = 8 * 1024 * 1024;
+			char aError[json_error_max];
+			std::unique_ptr<json_value, decltype(&json_value_free)> pJson(JsonParseEx(&Settings, reinterpret_cast<const char *>(pData), Size, aError), json_value_free);
+			if(!pJson || pJson->type != json_object)
+				return;
+			const json_value *pCode = json_object_get(pJson.get(), "code");
+			if(JsonInt(pCode, -1) != 0)
+				return;
+			const json_value *pDataObj = json_object_get(pJson.get(), "data");
+			if(pDataObj->type != json_object)
+				return;
+			const std::string Base = std::string(JsonString(json_object_get(pDataObj, "base")));
+			const std::string Suffix = std::string(JsonString(json_object_get(pDataObj, "suffix")));
+			const json_value *pAssets = json_object_get(pDataObj, "assets");
+			if(pAssets->type != json_array)
+				return;
+			const int Count = json_array_length(pAssets);
+			for(int i = 0; i < Count; ++i)
+			{
+				const json_value *pItem = json_array_get(pAssets, i);
+				const auto CategoryView = JsonString(json_object_get(pItem, "c"));
+				if(m_Category == HUD && CategoryView != "HUD")
+					continue;
+				if(m_Category == EXTRAS && CategoryView != "其他")
+					continue;
+				const auto NameView = JsonString(json_object_get(pItem, "n"));
+				const auto HashView = JsonString(json_object_get(pItem, "h"));
+				const auto IdView = JsonString(json_object_get(pItem, "id"));
+				const auto AuthorView = JsonString(json_object_get(pItem, "a"));
+				const auto UrlView = JsonString(json_object_get(pItem, "u"));
+				const auto ImageView = JsonString(json_object_get(pItem, "i"));
+				if(NameView.empty() || HashView.size() != 12)
+					continue;
+				bool ValidHash = true;
+				for(const char C : HashView)
+					if(!((C >= '0' && C <= '9') || (C >= 'a' && C <= 'f')))
+						ValidHash = false;
+				if(!ValidHash)
+					continue;
+				std::string Name(NameView);
+				std::string FileUrl;
+				if(!UrlView.empty())
+					FileUrl = std::string(UrlView);
+				else
+					FileUrl = Base + std::string(HashView) + ".png";
+				std::string ThumbUrl;
+				if(!ImageView.empty())
+					ThumbUrl = std::string(ImageView);
+				else if(!UrlView.empty())
+					ThumbUrl = FileUrl;
+				else
+					ThumbUrl = FileUrl + Suffix;
+				if(FileUrl.empty())
+					continue;
+				SAsset Asset;
+				Asset.m_Source = SOURCE_DDNET_WORKSHOP;
+				Asset.m_Key = {m_Category, static_cast<int64_t>(StableId(SOURCE_DDNET_WORKSHOP, IdView.empty() ? NameView : IdView))};
+				Asset.m_Name = DisplayString(json_object_get(pItem, "n"), 180);
+				if(Asset.m_Name.empty())
+					Asset.m_Name = Name;
+				Asset.m_Author = DisplayString(json_object_get(pItem, "a"), 120);
+				Asset.m_FileUrl = FileUrl;
+				Asset.m_ThumbUrl = ThumbUrl;
+				Asset.m_Checksum = std::string(HashView);
+				Asset.m_SearchName = Normalize(Asset.m_Name);
+				Asset.m_SearchAuthor = Normalize(Asset.m_Author);
+				Asset.m_Installed = CheckInstalled(m_Storage, Asset);
+				m_vAssets.push_back(std::move(Asset));
+			}
+			m_Total = static_cast<int64_t>(m_vAssets.size());
+			m_Count = static_cast<int>(m_vAssets.size());
+		}
+
+	public:
+		CDDNetWorkshopJob(IStorage &Storage, int Category, std::shared_ptr<IHttpRequest> pRequest) :
+			m_Storage(Storage),
+			m_Category(Category),
+			m_pRequest(std::move(pRequest))
+		{
+			Abortable(true);
+		}
+	};
+
 	uint32_t ReadU32(const uint8_t *pData)
 	{
 		return (uint32_t(pData[0]) << 24) | (uint32_t(pData[1]) << 16) | (uint32_t(pData[2]) << 8) | pData[3];
@@ -751,6 +885,14 @@ namespace
 			return true;
 		if(Asset.m_Key.m_Category == CURSORS)
 			return Image.m_Format == CImageInfo::FORMAT_RGBA;
+		if(Asset.m_Key.m_Category == HUD)
+			return Image.m_Format == CImageInfo::FORMAT_RGBA &&
+				Image.m_Width % g_pData->m_aSprites[SPRITE_HUD_AIRJUMP].m_pSet->m_Gridx == 0 &&
+				Image.m_Height % g_pData->m_aSprites[SPRITE_HUD_AIRJUMP].m_pSet->m_Gridy == 0;
+		if(Asset.m_Key.m_Category == EXTRAS)
+			return Image.m_Format == CImageInfo::FORMAT_RGBA &&
+				Image.m_Width % g_pData->m_aSprites[SPRITE_PART_SNOWFLAKE].m_pSet->m_Gridx == 0 &&
+				Image.m_Height % g_pData->m_aSprites[SPRITE_PART_SNOWFLAKE].m_pSet->m_Gridy == 0;
 		if(Image.m_Format != CImageInfo::FORMAT_RGBA)
 			return false;
 		if(Asset.m_Key.m_Category == ENTITIES)
@@ -939,6 +1081,14 @@ namespace
 			m_pRequest->Result(&pData, &Size);
 			if(m_Install && m_Asset.m_Source == SOURCE_TEEDATA && (Size != static_cast<size_t>(m_Asset.m_Size) || md5(pData, Size) != m_Asset.m_Digest))
 				return;
+			if(m_Install && m_Asset.m_Source == SOURCE_DDNET_WORKSHOP)
+			{
+				const SHA256_DIGEST Digest = sha256(pData, Size);
+				char aDigest[SHA256_MAXSTRSIZE];
+				sha256_str(Digest, aDigest, sizeof(aDigest));
+				if(std::string(aDigest).substr(0, 12) != m_Asset.m_Checksum)
+					return;
+			}
 			CImageInfo Image;
 			std::vector<uint8_t> vFiltered;
 			if(!DecodePng(pData, Size, Image, m_Install ? &vFiltered : nullptr))
@@ -952,6 +1102,14 @@ namespace
 			{
 				if(m_Asset.m_Source == SOURCE_TEEDATA && (Size != static_cast<size_t>(m_Asset.m_Size) || md5(pData, Size) != m_Asset.m_Digest))
 					return;
+				if(m_Asset.m_Source == SOURCE_DDNET_WORKSHOP)
+				{
+					const SHA256_DIGEST Digest = sha256(pData, Size);
+					char aDigest[SHA256_MAXSTRSIZE];
+					sha256_str(Digest, aDigest, sizeof(aDigest));
+					if(std::string(aDigest).substr(0, 12) != m_Asset.m_Checksum)
+						return;
+				}
 				if(m_Detail && !CheckSpriteLayout(m_Asset, Image))
 					return;
 				ConvertToRgba(Image);
@@ -1212,8 +1370,10 @@ class CAssetCatalog::CImpl
 					m_pIndexJob = std::make_shared<CIndexJob>(*Game.Storage(), m_IndexCategory, m_pIndexRequest);
 				else if(m_IndexSource == SOURCE_DDNET)
 					m_pIndexJob = std::make_shared<CDDNetSkinsJob>(*Game.Storage(), m_pIndexRequest);
-				else
+				else if(m_IndexSource == SOURCE_DDSTATS)
 					m_pIndexJob = std::make_shared<CDDStatsSkinsJob>(*Game.Storage(), m_pIndexRequest);
+				else
+					m_pIndexJob = std::make_shared<CDDNetWorkshopJob>(*Game.Storage(), m_IndexCategory, m_pIndexRequest);
 				Game.Engine()->AddJob(m_pIndexJob);
 			}
 			else
@@ -1248,8 +1408,10 @@ class CAssetCatalog::CImpl
 			}
 			else if(m_IndexSource == SOURCE_DDNET)
 				m_pIndexRequest = Request(*Game.Http(), DDNET_SKINS_URL, MAX_INDEX_BYTES, HTTPLOG::FAILURE);
-			else
+			else if(m_IndexSource == SOURCE_DDSTATS)
 				m_pIndexRequest = Request(*Game.Http(), DDSTATS_URL, MAX_DDSTATS_INDEX_BYTES, HTTPLOG::FAILURE);
+			else
+				m_pIndexRequest = Request(*Game.Http(), "https://ddrace.cn/api/community/v1/textures", MAX_INDEX_BYTES, HTTPLOG::FAILURE);
 		}
 	}
 
@@ -1504,6 +1666,8 @@ class CAssetCatalog::CImpl
 		case ENTITIES: return g_Config.m_ClAssetsEntities;
 		case SKINS: return g_Config.m_ClPlayerSkin;
 		case CURSORS: return g_Config.m_ClAssetCursor;
+		case HUD: return g_Config.m_ClAssetHud;
+		case EXTRAS: return g_Config.m_ClAssetExtras;
 		default: return "";
 		}
 	}
@@ -1551,6 +1715,14 @@ class CAssetCatalog::CImpl
 		case CURSORS:
 			str_copy(g_Config.m_ClAssetCursor, Name.c_str());
 			Game.LoadCursorAsset(g_Config.m_ClAssetCursor);
+			return true;
+		case HUD:
+			str_copy(g_Config.m_ClAssetHud, Name.c_str());
+			Game.LoadHudSkin(g_Config.m_ClAssetHud);
+			return true;
+		case EXTRAS:
+			str_copy(g_Config.m_ClAssetExtras, Name.c_str());
+			Game.LoadExtrasSkin(g_Config.m_ClAssetExtras);
 			return true;
 		}
 		return false;
@@ -1760,6 +1932,16 @@ public:
 						m_Tab = Category;
 				}
 			}
+			CUIRect ThirdRow;
+			Categories.HSplitTop(20.0f, &ThirdRow, &Categories);
+			CUIRect ThirdTabs = ThirdRow;
+			CUIRect ThirdButton;
+			ThirdTabs.VSplitLeft(ThirdTabs.w / 2.0f, &ThirdButton, &ThirdTabs);
+			if(Context.m_pMenus->DoButton_MenuTab(&m_aCategoryButtons[HUD], BcLocalize(aCategories[HUD].m_pLabel), m_Tab == HUD, &ThirdButton, IGraphics::CORNER_L, nullptr, nullptr, nullptr, nullptr, 4.0f))
+				m_Tab = HUD;
+			ThirdTabs.VSplitLeft(ThirdTabs.w, &ThirdButton, &ThirdTabs);
+			if(Context.m_pMenus->DoButton_MenuTab(&m_aCategoryButtons[EXTRAS], BcLocalize(aCategories[EXTRAS].m_pLabel), m_Tab == EXTRAS, &ThirdButton, IGraphics::CORNER_R, nullptr, nullptr, nullptr, nullptr, 4.0f))
+				m_Tab = EXTRAS;
 		}
 
 		const int Category = Context.m_pEditor ? MAPRES : m_Tab;
