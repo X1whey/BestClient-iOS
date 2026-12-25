@@ -25,6 +25,14 @@
 #include "../../../ios/ios_server.h"
 #endif
 
+#if defined(CONF_PLATFORM_IOS)
+struct SIosServerThreadContext
+{
+	CLocalServer *m_pSelf;
+	std::vector<std::string> m_vArguments;
+};
+#endif
+
 // File that the server writes its port to, unique per client process
 static const char *PortFile(char *pBuf, unsigned BufSize)
 {
@@ -60,6 +68,22 @@ void CLocalServer::OnServerStarted()
 	GameClient()->m_Menus.ForceRefreshLanPage();
 }
 
+#if defined(CONF_PLATFORM_IOS)
+void *CLocalServer::ServerThreadEntry(void *pArg)
+{
+	auto *pContext = static_cast<SIosServerThreadContext *>(pArg);
+	std::vector<const char *> vpThreadArguments;
+	for(const std::string &Argument : pContext->m_vArguments)
+	{
+		vpThreadArguments.push_back(Argument.c_str());
+	}
+	IosRunEmbeddedServer((int)vpThreadArguments.size(), vpThreadArguments.data());
+	pContext->m_pSelf->m_ServerRunning.store(false);
+	delete pContext;
+	return nullptr;
+}
+#endif
+
 bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 {
 	m_Training = false;
@@ -88,15 +112,21 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 		vArguments.emplace_back(pArgument != nullptr ? pArgument : "");
 	}
 	m_ServerRunning.store(true);
-	m_ServerThread = std::thread([this, vArguments]() mutable {
-		std::vector<const char *> vpThreadArguments;
-		for(std::string &Argument : vArguments)
-		{
-			vpThreadArguments.push_back(Argument.c_str());
-		}
-		IosRunEmbeddedServer((int)vpThreadArguments.size(), vpThreadArguments.data());
+	auto *pContext = new SIosServerThreadContext{this, std::move(vArguments)};
+	pthread_attr_t ThreadAttr;
+	pthread_attr_init(&ThreadAttr);
+	pthread_attr_setstacksize(&ThreadAttr, 8 * 1024 * 1024);
+	const int ThreadResult = pthread_create(&m_ServerThread, &ThreadAttr, &CLocalServer::ServerThreadEntry, pContext);
+	pthread_attr_destroy(&ThreadAttr);
+	if(ThreadResult != 0)
+	{
+		delete pContext;
 		m_ServerRunning.store(false);
-	});
+		Client()->AddWarning(SWarning(Localize("Server could not be started")));
+		Reset();
+		return false;
+	}
+	m_ServerThreadStarted = true;
 	OnServerStarted();
 	return true;
 #else
@@ -116,15 +146,20 @@ bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 		vArguments.emplace_back(pArgument != nullptr ? pArgument : "");
 	}
 	m_ServerRunning.store(true);
-	m_ServerThread = std::thread([this, vArguments]() mutable {
-		std::vector<const char *> vpThreadArguments;
-		for(std::string &Argument : vArguments)
-		{
-			vpThreadArguments.push_back(Argument.c_str());
-		}
-		IosRunEmbeddedServer((int)vpThreadArguments.size(), vpThreadArguments.data());
+	auto *pContext = new SIosServerThreadContext{this, std::move(vArguments)};
+	pthread_attr_t ThreadAttr;
+	pthread_attr_init(&ThreadAttr);
+	pthread_attr_setstacksize(&ThreadAttr, 8 * 1024 * 1024);
+	const int ThreadResult = pthread_create(&m_ServerThread, &ThreadAttr, &CLocalServer::ServerThreadEntry, pContext);
+	pthread_attr_destroy(&ThreadAttr);
+	if(ThreadResult != 0)
+	{
+		delete pContext;
 		m_ServerRunning.store(false);
-	});
+		Reset();
+		return false;
+	}
+	m_ServerThreadStarted = true;
 	OnServerStarted();
 	return true;
 #elif defined(CONF_PLATFORM_ANDROID)
@@ -199,9 +234,10 @@ void CLocalServer::KillServer()
 	{
 		IosStopEmbeddedServer();
 	}
-	if(m_ServerThread.joinable())
+	if(m_ServerThreadStarted)
 	{
-		m_ServerThread.join();
+		pthread_join(m_ServerThread, nullptr);
+		m_ServerThreadStarted = false;
 	}
 	m_ServerRunning.store(false);
 	GameClient()->m_Menus.ForceRefreshLanPage();
@@ -221,19 +257,21 @@ void CLocalServer::KillServer()
 bool CLocalServer::IsServerRunning()
 {
 #if defined(CONF_PLATFORM_IOS)
-	if(m_ServerThread.joinable())
+	if(!m_ServerThreadStarted)
 	{
-		if(m_ServerRunning.load())
-		{
-			return true;
-		}
-		m_ServerThread.join();
-		if(m_ConnectRequested)
-		{
-			Client()->AddWarning(SWarning(Localize("Server could not be started")));
-		}
-		Reset();
+		return false;
 	}
+	if(m_ServerRunning.load())
+	{
+		return true;
+	}
+	pthread_join(m_ServerThread, nullptr);
+	m_ServerThreadStarted = false;
+	if(m_ConnectRequested)
+	{
+		Client()->AddWarning(SWarning(Localize("Server could not be started")));
+	}
+	Reset();
 	return false;
 #elif defined(CONF_PLATFORM_ANDROID)
 	return IsAndroidServerRunning();

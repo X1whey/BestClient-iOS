@@ -11,6 +11,7 @@
 
 #if defined(CONF_PLATFORM_IOS)
 #include <atomic>
+#include <pthread.h>
 #include <thread>
 #endif
 
@@ -53,8 +54,10 @@ private:
 #endif
 
 #if defined(CONF_PLATFORM_IOS)
-	std::thread m_ServerThread;
+	pthread_t m_ServerThread{};
+	bool m_ServerThreadStarted = false;
 	std::atomic<bool> m_ServerRunning{false};
+	static void *ServerThreadEntry(void *pArg);
 #endif
 };
 

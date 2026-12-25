@@ -1,5 +1,7 @@
 #include "ios_server.h"
 
+#include <base/fs.h>
+#include <base/io.h>
 #include <base/log.h>
 #include <base/logger.h>
 #include <base/mem.h>
@@ -32,10 +34,31 @@ bool IsInterrupted()
 }
 
 static CServer *s_pEmbeddedServer = nullptr;
+
+static void IosServerDiag(const char *pMessage)
+{
+	char aDir[IO_MAX_PATH_LENGTH];
+	aDir[0] = '\0';
+	fs_storage_path("DDNet", aDir, sizeof(aDir));
+	char aPath[IO_MAX_PATH_LENGTH];
+	if(aDir[0] != '\0')
+		str_format(aPath, sizeof(aPath), "%s/local_server_diag.log", aDir);
+	else
+		str_copy(aPath, "local_server_diag.log");
+	IOHANDLE File = io_open(aPath, IOFLAG_APPEND);
+	if(File)
+	{
+		char aLine[512];
+		str_format(aLine, sizeof(aLine), "%s\n", pMessage);
+		io_write(File, aLine, str_length(aLine));
+		io_close(File);
+	}
+}
 static std::mutex s_EmbeddedServerMutex;
 
 extern "C" void IosStopEmbeddedServer()
 {
+	IosServerDiag("IosStopEmbeddedServer: requested");
 	std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
 	if(s_pEmbeddedServer != nullptr)
 	{
@@ -45,12 +68,16 @@ extern "C" void IosStopEmbeddedServer()
 
 extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 {
+	IosServerDiag("IosRunEmbeddedServer: start");
 	static std::shared_ptr<ILogger> s_pLogger = log_logger_noop();
 	log_set_scope_logger(s_pLogger.get());
+	IosServerDiag("IosRunEmbeddedServer: scope logger set");
 
 	CConfig SavedConfig = g_Config;
 
 	CServer *pServer = CreateServer();
+	pServer->SetLoggers(std::shared_ptr<ILogger>(log_logger_noop()), std::shared_ptr<ILogger>(log_logger_noop()));
+	IosServerDiag("IosRunEmbeddedServer: server created");
 	{
 		std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
 		s_pEmbeddedServer = pServer;
@@ -66,6 +93,7 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	IStorage *pStorage = CreateStorage(IStorage::EInitializationType::SERVER, argc, argv);
 	if(pStorage == nullptr)
 	{
+		IosServerDiag("IosRunEmbeddedServer: storage null");
 		delete pKernel;
 		{
 			std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
@@ -73,6 +101,7 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 		}
 		return -1;
 	}
+	IosServerDiag("IosRunEmbeddedServer: storage created");
 	pKernel->RegisterInterface(pStorage);
 
 	std::shared_ptr<CFutureLogger> pFutureFileLogger = std::make_shared<CFutureLogger>();
@@ -104,8 +133,10 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	const bool Training = argc > 1 && str_comp(argv[1], "--bc-training-v1") == 0;
 	if(Training)
 	{
+		IosServerDiag("IosRunEmbeddedServer: training path");
 		if(argc != 4 || !TrainingServer().Configure(pStorage, argv[2], argv[3]))
 		{
+			IosServerDiag("IosRunEmbeddedServer: training config failed");
 			delete pKernel;
 			{
 				std::lock_guard<std::mutex> Lock(s_EmbeddedServerMutex);
@@ -186,7 +217,9 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 	auto pServerLogger = std::make_shared<CServerLogger>(pServer);
 	pEngine->SetAdditionalLogger(pServerLogger);
 
+	IosServerDiag("IosRunEmbeddedServer: starting Run");
 	int Ret = pServer->Run();
+	IosServerDiag("IosRunEmbeddedServer: Run returned");
 
 	pServerLogger->OnServerDeletion();
 
@@ -219,5 +252,8 @@ extern "C" int IosRunEmbeddedServer(int argc, const char **argv)
 		g_Config = SavedConfig;
 	}
 
+	char aRetMsg[128];
+	str_format(aRetMsg, sizeof(aRetMsg), "IosRunEmbeddedServer: finished ret=%d", Ret);
+	IosServerDiag(aRetMsg);
 	return Ret;
 }
