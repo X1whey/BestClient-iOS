@@ -82,4 +82,12 @@ const char *InitIos();
  */
 void IosAudioSessionDeactivate();
 
+/**
+ * Returns true once after the app returned to the foreground.
+ *
+ * Used to trigger an immediate socket recreation instead of waiting for the
+ * system to mark sockets as broken.
+ */
+bool IosAppBecameActive();
+
 #endif // IOS_IOS_MAIN_H

@@ -948,8 +948,17 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_RecreateBufferObject(const CComman
 	void *pUploadData = pCommand->m_pUploadData;
 	int Index = pCommand->m_BufferIndex;
 
-	glBindBuffer(BUFFER_INIT_VERTEX_TARGET, m_vBufferObjectIndices[Index]);
+	// Recreate the buffer object so a smaller upload frees the previous (possibly
+	// larger) allocation instead of keeping it alive and growing VRAM.
+	if((size_t)Index < m_vBufferObjectIndices.size() && m_vBufferObjectIndices[Index] != 0)
+		glDeleteBuffers(1, &m_vBufferObjectIndices[Index]);
+	GLuint VertBufferId = 0;
+	glGenBuffers(1, &VertBufferId);
+	glBindBuffer(BUFFER_INIT_VERTEX_TARGET, VertBufferId);
 	glBufferData(BUFFER_INIT_VERTEX_TARGET, (GLsizeiptr)(pCommand->m_DataSize), pUploadData, GL_STATIC_DRAW);
+	if((size_t)Index >= m_vBufferObjectIndices.size())
+		m_vBufferObjectIndices.resize(Index + 1, 0);
+	m_vBufferObjectIndices[Index] = VertBufferId;
 
 	if(pCommand->m_DeletePointer)
 		free(pUploadData);

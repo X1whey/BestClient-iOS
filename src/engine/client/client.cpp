@@ -1216,9 +1216,9 @@ void CClient::ResetSocket()
 }
 
 #if defined(CONF_PLATFORM_IOS)
-void CClient::RecreateBrokenSockets()
+void CClient::RecreateBrokenSockets(bool Force)
 {
-	if(std::none_of(std::begin(m_aNetClient), std::end(m_aNetClient), [](const CNetClient &NetClient) { return NetClient.SocketIsBroken(); }))
+	if(!Force && std::none_of(std::begin(m_aNetClient), std::end(m_aNetClient), [](const CNetClient &NetClient) { return NetClient.SocketIsBroken(); }))
 	{
 		return;
 	}
@@ -2799,7 +2799,7 @@ int CClient::ConnectNetTypes() const
 void CClient::PumpNetwork()
 {
 #if defined(CONF_PLATFORM_IOS)
-	RecreateBrokenSockets();
+	RecreateBrokenSockets(IosAppBecameActive());
 #endif
 
 	for(auto &NetClient : m_aNetClient)

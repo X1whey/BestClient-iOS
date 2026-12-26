@@ -81,6 +81,7 @@ int IosKeyboardViewOffset(SDL_Window *pWindow)
 }
 
 static UIWindow *gs_pIosKeyboardWindow = nil;
+static volatile bool gs_IosAppBecameActive = false;
 static id gs_pIosKeyboardObserver = nil;
 static CGFloat gs_IosKeyboardHeightPoints = 0.0;
 
@@ -214,5 +215,16 @@ const char *InitIos()
 	}
 
 	EnsureIosKeyboardObserver();
+	[[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *) {
+		gs_IosAppBecameActive = true;
+	}];
 	return nullptr;
+}
+
+bool IosAppBecameActive()
+{
+	if(!gs_IosAppBecameActive)
+		return false;
+	gs_IosAppBecameActive = false;
+	return true;
 }

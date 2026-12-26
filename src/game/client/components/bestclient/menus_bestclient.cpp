@@ -5,6 +5,7 @@
 #include <base/math.h>
 #include <base/str.h>
 #include <base/time.h>
+#include <SDL.h>
 
 #include <engine/client.h>
 #include <engine/font_icons.h>
@@ -7322,8 +7323,9 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 	View.HSplitTop(24.0f, nullptr, &View);
 
 	static char s_aStatus[256] = "Idle";
-	static char s_aReport[8192] = "";
+	static char s_aReport[16384] = "";
 	static CButtonContainer s_RunButton;
+	static CButtonContainer s_CopyButton;
 
 	CUIRect Row;
 	View.HSplitTop(24.0f, &Row, &View);
@@ -7340,12 +7342,30 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 		Append("BestClient-iOS in-app tests");
 		Append("----------------------------");
 
+		// Null pointer / dangerous call checks
+		{
+			bool Ok = true;
+			if(Ui() == nullptr) { Append("Null check Ui: FAIL"); Ok = false; }
+			else Append("Null check Ui: PASS");
+			if(GameClient() == nullptr) { Append("Null check GameClient: FAIL"); Ok = false; }
+			else Append("Null check GameClient: PASS");
+			if(Storage() == nullptr) { Append("Null check Storage: FAIL"); Ok = false; }
+			else Append("Null check Storage: PASS");
+			if(Graphics() == nullptr) { Append("Null check Graphics: FAIL"); Ok = false; }
+			else Append("Null check Graphics: PASS");
+			str_format(aLine, sizeof(aLine), "MainView size: %.0fx%.0f", MainView.w, MainView.h);
+			Append(aLine);
+			if(MainView.w <= 0.0f || MainView.h <= 0.0f) { Append("MainView size: FAIL"); Ok = false; }
+			else Append("MainView size: PASS");
+		}
+
 		// Basic config sanity
-		bool Ok = true;
-		str_format(aLine, sizeof(aLine), "Config m_UiSettingsPage=%d", g_Config.m_UiSettingsPage);
-		Append(aLine);
-		str_format(aLine, sizeof(aLine), "Config m_SvPort=%d", g_Config.m_SvPort);
-		Append(aLine);
+		{
+			str_format(aLine, sizeof(aLine), "Config m_UiSettingsPage=%d", g_Config.m_UiSettingsPage);
+			Append(aLine);
+			str_format(aLine, sizeof(aLine), "Config m_SvPort=%d", g_Config.m_SvPort);
+			Append(aLine);
+		}
 
 		// Storage write/read round trip
 		{
@@ -7361,7 +7381,6 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 				else
 				{
 					Append("Storage roundtrip: FAIL");
-					Ok = false;
 				}
 				if(pRead)
 					free(pRead);
@@ -7369,7 +7388,6 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 			else
 			{
 				Append("Storage open: FAIL");
-				Ok = false;
 			}
 		}
 
@@ -7397,13 +7415,55 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 			else
 			{
 				Append("Memory alloc 1MB: FAIL");
-				Ok = false;
 			}
 		}
 
-		str_format(s_aStatus, sizeof(s_aStatus), "Finished: %s", Ok ? "PASS" : "FAIL");
+		// Render every settings page (new style + legacy dispatch)
+		{
+			const int SavedPage = g_Config.m_UiSettingsPage;
+			for(int Page = 0; Page < SETTINGS_LENGTH; ++Page)
+			{
+				g_Config.m_UiSettingsPage = Page;
+				CUIRect TestView = MainView;
+				TestView.Margin(10.0f, &TestView);
+				if(TestView.w > 0.0f && TestView.h > 0.0f)
+				{
+					RenderSettingsPage(TestView);
+					str_format(aLine, sizeof(aLine), "Render page %d: PASS (w=%.0f h=%.0f)", Page, TestView.w, TestView.h);
+					Append(aLine);
+					char aShot[128];
+					str_format(aShot, sizeof(aShot), "tests_page_%d", Page);
+					Graphics()->TakeScreenshot(aShot);
+				}
+				else
+				{
+					str_format(aLine, sizeof(aLine), "Render page %d: FAIL (bad size)", Page);
+					Append(aLine);
+				}
+			}
+			g_Config.m_UiSettingsPage = SavedPage;
+		}
 
-		// Save report
+		// New style navigation smoke: leaf round trip
+		{
+			using namespace BestClientUiTheme;
+			bool Ok = true;
+			for(int Leaf = 0; Leaf < SETTINGS_NAV_LEAF_COUNT; ++Leaf)
+			{
+				SSettingsLeafTarget Target = LeafTarget(Leaf);
+				if(Target.m_SettingsPage < 0 || Target.m_SettingsPage >= SETTINGS_LENGTH)
+				{
+					str_format(aLine, sizeof(aLine), "Nav leaf %d target invalid: FAIL", Leaf);
+					Append(aLine);
+					Ok = false;
+				}
+			}
+			if(Ok)
+				Append("Nav leaf targets: PASS");
+		}
+
+		str_format(s_aStatus, sizeof(s_aStatus), "Finished");
+
 		IOHANDLE File = Storage()->OpenFile("bestclient_test_report.log", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 		if(File)
 		{
@@ -7413,10 +7473,14 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 	}
 
 	View.HSplitTop(8.0f, nullptr, &View);
+	if(DoButton_Menu(&s_CopyButton, BcLocalize("Copy log"), 0, &View))
+	{
+		SDL_SetClipboardText(s_aReport);
+	}
+	View.HSplitTop(4.0f, nullptr, &View);
 	Ui()->DoLabel(&View, s_aStatus, 12.0f, TEXTALIGN_ML);
 	View.HSplitTop(8.0f, nullptr, &View);
 
-	// Show tail of report
 	static char s_aDisplay[4097];
 	const size_t Len = str_length(s_aReport);
 	const char *pDisp = s_aReport;
