@@ -7463,7 +7463,7 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 				Append("Nav leaf targets: PASS");
 		}
 
-		str_format(s_aStatus, sizeof(s_aStatus), "Finished");
+		str_copy(s_aStatus, "Finished");
 
 		IOHANDLE File = Storage()->OpenFile("bestclient_test_report.log", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 		if(File)
