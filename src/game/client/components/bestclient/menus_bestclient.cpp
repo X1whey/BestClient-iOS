@@ -7056,7 +7056,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		CUIRect Label, Edit;
 		Row.VSplitMid(&Label, &Edit);
 		Ui()->DoLabel(&Label, BcLocalize("Max players"), 13.0f, TEXTALIGN_ML);
-		DoSliderWithScaledValue(&g_Config.m_SvMaxClients, &g_Config.m_SvMaxClients, &Edit, "", 1, SERVER_MAX_CLIENTS, 1, nullptr);
+		DoSliderWithScaledValue(&g_Config.m_SvMaxClients, &g_Config.m_SvMaxClients, &Edit, "", 1, SERVER_MAX_CLIENTS, 1, &CUi::ms_LinearScrollbarScale);
 	}
 
 	// Port
