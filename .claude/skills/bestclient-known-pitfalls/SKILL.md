@@ -57,3 +57,9 @@ description: Журнал реальных ошибок BestClient iOS с при
 
 - **Причина**: в `src/game/client/components/bestclient/motion_blur_opengl.inl` (GLES-путь для iOS) создаётся `m_Framebuffer`, к нему прикрепляется текстура через `glFramebufferTexture2D`, после чего сразу делается `glBlitFramebuffer`. Если FBO неполный (неподдерживаемый формат/размер, нет привязки), blit не работает или даёт мусор/GL-ошибки, а код считает кадр валидным.
 - **Решение**: после привязки текстуры проверять `glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE` (а лучше `GL_DRAW_FRAMEBUFFER` после `glFramebufferTexture2D`). При неполном FBO не делать blit, отключать motion blur на этот кадр (сбросить `m_HistoryValid`/флаг) и писать предупреждение в лог, а не падать. Проверяй FBO на реальном iPhone: в облаке GLES не выполнить.
+
+## 10. Вылет вкладки «Локальный сервер» при открытии: `DoSliderWithScaledValue(..., nullptr)`
+
+- **Причина**: в `RenderSettingsLocalServer` (`src/game/client/components/bestclient/menus_bestclient.cpp`) для слайдера «Max players» в аргумент `pScale` передавали `nullptr`. `DoSliderWithScaledValue` сразу разыменовывает указатель (`pScale->ToAbsolute/ToRelative`), поэтому страница падала при первой же отрисовке. До сборки 83 вкладка не открывалась вообще: `ui_settings_page` имел max=15, а `SETTINGS_LOCAL_SERVER=16`; после поднятия лимита до 16 страница отрисовалась впервые и упала.
+- **Решение** (коммит `caf078428`): передавать `&CUi::ms_LinearScrollbarScale` вместо `nullptr`.
+- **Правило**: любой указатель в аргументах UI-функций проверяй по их телу (разыменовывает ли функция без проверки). Страница, которая раньше не открывалась, считается непроверенным кодом: после первой правки проверяй всю страницу, ищи такие же вызовы по всему репозиторию и не пиши «исправлено» без лога с устройства.
