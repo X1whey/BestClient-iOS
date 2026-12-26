@@ -54,7 +54,19 @@ static void IosServerDiag(const char *pMessage)
 		io_close(File);
 	}
 }
+static std::atomic<bool> s_ConfigMutationInProgress{false};
+static std::atomic<bool> s_EmbeddedServerRunning{false};
 static std::mutex s_EmbeddedServerMutex;
+
+extern "C" bool IosEmbeddedServerConfigMutationInProgress()
+{
+	return s_ConfigMutationInProgress.load();
+}
+
+extern "C" bool IosEmbeddedServerIsRunningFlag()
+{
+	return s_EmbeddedServerRunning.load();
+}
 
 extern "C" int IosRunEmbeddedServer(SIosEmbeddedServerControl *pControl, int argc, const char **argv)
 {
@@ -120,9 +132,11 @@ extern "C" int IosRunEmbeddedServer(SIosEmbeddedServerControl *pControl, int arg
 	IGameServer *pGameServer = CreateGameServer();
 	pKernel->RegisterInterface(pGameServer);
 
+	s_ConfigMutationInProgress.store(true);
 	pEngine->Init();
 	pConsole->Init();
 	pConfigManager->Init();
+	s_ConfigMutationInProgress.store(false);
 
 	pServer->RegisterCommands();
 
@@ -241,9 +255,11 @@ extern "C" int IosRunEmbeddedServer(SIosEmbeddedServerControl *pControl, int arg
 		return -1;
 	}
 
+	s_EmbeddedServerRunning.store(true);
 	IosServerDiag("IosRunEmbeddedServer: starting Run");
 	int Ret = pServer->Run();
 	IosServerDiag("IosRunEmbeddedServer: Run returned");
+	s_EmbeddedServerRunning.store(false);
 
 	pServerLogger->OnServerDeletion();
 

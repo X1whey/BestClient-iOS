@@ -39,5 +39,7 @@ struct SIosEmbeddedServerControl
 };
 
 extern "C" int IosRunEmbeddedServer(SIosEmbeddedServerControl *pControl, int argc, const char **argv);
+extern "C" bool IosEmbeddedServerConfigMutationInProgress();
+extern "C" bool IosEmbeddedServerIsRunningFlag();
 
 #endif

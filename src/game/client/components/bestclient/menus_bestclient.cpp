@@ -1,5 +1,6 @@
 /* Copyright © 2026 BestProject Team */
 #include <base/detect.h>
+#include <base/fs.h>
 #include <base/io.h>
 #include <base/math.h>
 #include <base/str.h>
@@ -6831,27 +6832,58 @@ void CMenus::RenderTraining(CUIRect MainView)
 	}
 }
 
+static void BcLocalServerUiDiag(const char *pMessage)
+{
+	char aDir[IO_MAX_PATH_LENGTH];
+	aDir[0] = '\0';
+	fs_storage_path("DDNet", aDir, sizeof(aDir));
+	char aPath[IO_MAX_PATH_LENGTH];
+	if(aDir[0] != '\0')
+		str_format(aPath, sizeof(aPath), "%s/local_server_ui_diag.log", aDir);
+	else
+		str_copy(aPath, "local_server_ui_diag.log");
+	IOHANDLE File = io_open(aPath, IOFLAG_APPEND);
+	if(File)
+	{
+		char aLine[256];
+		str_format(aLine, sizeof(aLine), "%s\n", pMessage);
+		io_write(File, aLine, str_length(aLine));
+		io_sync(File);
+		io_close(File);
+	}
+}
+
 void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 {
+	BcLocalServerUiDiag("00 enter");
+	char aDiag[256];
+	str_format(aDiag, sizeof(aDiag), "01 mainview x=%.1f y=%.1f w=%.1f h=%.1f running=%d page=%d", MainView.x, MainView.y, MainView.w, MainView.h, GameClient()->m_LocalServer.IsServerRunning() ? 1 : 0, g_Config.m_UiSettingsPage);
+	BcLocalServerUiDiag(aDiag);
 	MainView.HSplitTop(6.0f, nullptr, &MainView);
 	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
 	MainView.h += NeedRestart ? 5.0f : 15.0f;
 	if(Ui()->ScreenKeyboardHeight() > 0.0f || Ui()->ScreenKeyboardOffset() > 0.0f)
 		MainView.h = std::max(0.0f, std::min(MainView.y + MainView.h, Ui()->ScreenVisibleBottom()) - MainView.y);
+	str_format(aDiag, sizeof(aDiag), "02 after keyboard mainview h=%.1f keyboard=%.1f", MainView.h, Ui()->ScreenKeyboardHeight());
+	BcLocalServerUiDiag(aDiag);
 
 	static CScrollRegion s_LocalServerScrollRegion;
 	CScrollRegionParams LocalServerScrollParams;
 	LocalServerScrollParams.m_ScrollUnit = 60.0f;
 	LocalServerScrollParams.m_ScrollbarMargin = 5.0f;
 	s_LocalServerScrollRegion.Begin(&MainView, &LocalServerScrollParams);
+	BcLocalServerUiDiag("03 begin");
 
 	CUIRect View = MainView;
 	View.Margin(10.0f, &View);
+	str_format(aDiag, sizeof(aDiag), "04 margin view h=%.1f", View.h);
+	BcLocalServerUiDiag(aDiag);
 
 	const bool Running = GameClient()->m_LocalServer.IsServerRunning();
 	char aBuf[512];
 
 	Ui()->DoLabel(&View, BcLocalize("Local server"), 20.0f, TEXTALIGN_ML);
+	BcLocalServerUiDiag("05 title");
 	View.HSplitTop(24.0f, nullptr, &View);
 
 	// Status
@@ -6891,6 +6923,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoLabel(&Row, s_aServerError, 12.0f, TEXTALIGN_ML);
 	}
 
+	BcLocalServerUiDiag("06 before buttons");
 	// Buttons
 	View.HSplitTop(8.0f, nullptr, &View);
 	CUIRect Buttons;
@@ -6966,7 +6999,9 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		if(DoButton_Menu(&s_RestartButton, BcLocalize("Restart"), 0, &B2))
 		{
 			GameClient()->m_LocalServer.KillServer();
-			if(!RunLocalServer())
+			if(GameClient()->m_LocalServer.IsServerRunning())
+				str_copy(s_aServerError, BcLocalize("Server is still stopping"), sizeof(s_aServerError));
+			else if(!RunLocalServer())
 				str_copy(s_aServerError, BcLocalize("Server could not be started"), sizeof(s_aServerError));
 			else
 				s_aServerError[0] = '\0';
@@ -6975,11 +7010,13 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 
 	View.HSplitTop(8.0f, nullptr, &View);
 
+	BcLocalServerUiDiag("07 before server settings");
 	// Settings
 	CUIRect Section;
 	View.HSplitTop(20.0f, &Section, &View);
 	Ui()->DoLabel(&Section, BcLocalize("Server settings"), 16.0f, TEXTALIGN_ML);
 
+	BcLocalServerUiDiag("08 server name");
 	// Server name
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -6991,6 +7028,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoEditBox(&s_NameInput, &Edit, 13.0f);
 	}
 
+	BcLocalServerUiDiag("09 map");
 	// Map
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7022,10 +7060,12 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 				auto It = std::find(s_vMaps.begin(), s_vMaps.end(), std::string(g_Config.m_SvMap));
 				size_t Index = (It == s_vMaps.end()) ? 0 : (It - s_vMaps.begin() + 1) % s_vMaps.size();
 				str_copy(g_Config.m_SvMap, s_vMaps[Index].c_str());
+				s_MapInput.Set(g_Config.m_SvMap);
 			}
 		}
 	}
 
+	BcLocalServerUiDiag("10 join password");
 	// Join password
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7038,6 +7078,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoEditBox(&s_PasswordInput, &Edit, 13.0f);
 	}
 
+	BcLocalServerUiDiag("11 rcon password");
 	// Rcon password
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7049,6 +7090,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoEditBox(&s_RconInput, &Edit, 13.0f);
 	}
 
+	BcLocalServerUiDiag("12 max players");
 	// Max players
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7059,6 +7101,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		DoSliderWithScaledValue(&g_Config.m_SvMaxClients, &g_Config.m_SvMaxClients, &Edit, "", 1, SERVER_MAX_CLIENTS, 1, &CUi::ms_LinearScrollbarScale);
 	}
 
+	BcLocalServerUiDiag("13 port");
 	// Port
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7075,7 +7118,16 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		}
 		static CLineInput s_PortInput2(s_aPortBuf, sizeof(s_aPortBuf));
 		Ui()->DoEditBox(&s_PortInput2, &Edit, 13.0f);
-		if(s_aPortBuf[0] != '\0')
+		if(s_aPortBuf[0] == '\0')
+		{
+			if(g_Config.m_SvPort != 0)
+			{
+				g_Config.m_SvPort = 0;
+				s_LastPort = 0;
+				str_copy(s_aPortBuf, "0", sizeof(s_aPortBuf));
+			}
+		}
+		else
 		{
 			const int NewPort = str_toint(s_aPortBuf);
 			if(NewPort >= 0 && NewPort <= 65535 && NewPort != g_Config.m_SvPort)
@@ -7086,6 +7138,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		}
 	}
 
+	BcLocalServerUiDiag("14 registration");
 	// Registration
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7102,6 +7155,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		}
 	}
 
+	BcLocalServerUiDiag("15 game settings");
 	// Game settings
 	View.HSplitTop(8.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Section, &View);
@@ -7189,6 +7243,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 	if(DoButton_CheckBox(&g_Config.m_SvTournamentMode, BcLocalize("Tournament mode"), g_Config.m_SvTournamentMode != 0, &Row))
 		g_Config.m_SvTournamentMode ^= 1;
 
+	BcLocalServerUiDiag("16 log");
 	// Log
 	View.HSplitTop(8.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Section, &View);
@@ -7212,7 +7267,7 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 				pStart = pLog + (LogLen - (sizeof(s_aLog) - 1));
 			str_copy(s_aLog, pStart, sizeof(s_aLog));
 			free(pLog);
-			s_HasLog = true;
+			s_HasLog = s_aLog[0] != '\0';
 		}
 		else
 		{
@@ -7233,8 +7288,10 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoLabel(&LogView, BcLocalize("No log available"), 12.0f, TEXTALIGN_ML);
 	}
 
+	BcLocalServerUiDiag("17 addrect/end");
 	CUIRect LocalServerScrollEnd = View;
 	LocalServerScrollEnd.h = 0.0f;
 	s_LocalServerScrollRegion.AddRect(LocalServerScrollEnd);
 	s_LocalServerScrollRegion.End();
+	BcLocalServerUiDiag("18 end ok");
 }

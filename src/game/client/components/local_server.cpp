@@ -284,8 +284,12 @@ void CLocalServer::KillServer()
 		if(pControl)
 			pControl->RequestStop();
 	}
+	if(!m_ServerRunning.load())
+		s_EmbeddedServerBusy.store(false);
 	for(int i = 0; i < 100 && m_ServerRunning.load(); ++i)
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	if(!m_ServerRunning.load())
+		s_EmbeddedServerBusy.store(false);
 	if(m_ServerRunning.load())
 	{
 		Client()->AddWarning(SWarning(Localize("Server is still stopping")));

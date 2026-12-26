@@ -13,6 +13,10 @@
 #include <engine/shared/protocol.h>
 #include <engine/storage.h>
 
+#if defined(CONF_PLATFORM_IOS)
+#include "../../ios/ios_server.h"
+#endif
+
 CConfig g_ConfigMain;
 thread_local CConfig *g_pConfig = &g_ConfigMain;
 
@@ -389,6 +393,11 @@ bool CConfigManager::Save()
 	if(!m_pStorage || !g_Config.m_ClSaveSettings)
 		return true;
 
+#if defined(CONF_PLATFORM_IOS)
+	if(IosEmbeddedServerConfigMutationInProgress())
+		return true;
+#endif
+
 	bool aFailedError[ConfigDomain::NUM] = {};
 	for(ConfigDomain ConfigDomain = ConfigDomain::START; ConfigDomain < ConfigDomain::NUM; ++ConfigDomain)
 		m_aFailed[ConfigDomain] = false;
@@ -423,6 +432,10 @@ bool CConfigManager::Save()
 		{
 			if(pVariable->m_ConfigDomain != ConfigDomain || (pVariable->m_Flags & CFGFLAG_SAVE) == 0 || pVariable->IsDefault())
 				continue;
+#if defined(CONF_PLATFORM_IOS)
+			if(IosEmbeddedServerIsRunningFlag() && (pVariable->m_Flags & CFGFLAG_SERVER))
+				continue;
+#endif
 			pVariable->Serialize(aLineBuf, sizeof(aLineBuf));
 			WriteLine(aLineBuf, ConfigDomain);
 		}
