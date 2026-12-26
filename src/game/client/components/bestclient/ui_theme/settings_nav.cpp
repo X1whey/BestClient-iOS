@@ -62,7 +62,6 @@ namespace BestClientUiTheme
 		SETTINGS_NAV_LEAF_BC_CONFIGS,
 		SETTINGS_NAV_LEAF_BC_TRAINING,
 		SETTINGS_NAV_LEAF_BC_LOCAL_SERVER,
-		SETTINGS_NAV_LEAF_BC_TESTS,
 		SETTINGS_NAV_LEAF_BC_INFO,
 	};
 
@@ -175,9 +174,6 @@ namespace BestClientUiTheme
 		case SETTINGS_NAV_LEAF_BC_LOCAL_SERVER:
 			Target.m_SettingsPage = CMenus::SETTINGS_LOCAL_SERVER;
 			break;
-		case SETTINGS_NAV_LEAF_BC_TESTS:
-			Target.m_SettingsPage = CMenus::SETTINGS_TESTS;
-			break;
 		case SETTINGS_NAV_LEAF_BC_INFO:
 			Target.m_SettingsPage = CMenus::SETTINGS_BESTCLIENT;
 			Target.m_BestClientTab = BC_TAB_INFO;
@@ -242,7 +238,6 @@ namespace BestClientUiTheme
 			}
 		case CMenus::SETTINGS_TRAINING: return SETTINGS_NAV_LEAF_BC_TRAINING;
 		case CMenus::SETTINGS_LOCAL_SERVER: return SETTINGS_NAV_LEAF_BC_LOCAL_SERVER;
-		case CMenus::SETTINGS_TESTS: return SETTINGS_NAV_LEAF_BC_TESTS;
 		case CMenus::SETTINGS_BESTCLIENT:
 			switch(BestClientTab)
 			{
@@ -416,7 +411,6 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 		case SETTINGS_NAV_LEAF_BC_CONFIGS: return BcLocalize("Configs");
 		case SETTINGS_NAV_LEAF_BC_TRAINING: return BcLocalize("Training");
 		case SETTINGS_NAV_LEAF_BC_LOCAL_SERVER: return BcLocalize("Local server");
-		case SETTINGS_NAV_LEAF_BC_TESTS: return BcLocalize("Tests");
 		case SETTINGS_NAV_LEAF_BC_INFO: return BcLocalize("Info");
 		default: return "";
 		}

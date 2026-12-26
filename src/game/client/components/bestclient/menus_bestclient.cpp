@@ -7424,6 +7424,8 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 			const int SavedPage = g_Config.m_UiSettingsPage;
 			for(int Page = 0; Page < SETTINGS_LENGTH; ++Page)
 			{
+				if(Page == SETTINGS_TESTS)
+					continue;
 				g_Config.m_UiSettingsPage = Page;
 				CUIRect TestView = MainView;
 				TestView.Margin(10.0f, &TestView);
