@@ -139,8 +139,8 @@ int IosKeyboardHeight(SDL_Window *pWindow)
 	}
 
 	EnsureIosKeyboardObserver();
-	UIWindow *pWindow = Info.info.uikit.window;
-	if(pWindow == nil)
+	UIWindow *pUiWindow = Info.info.uikit.window;
+	if(pUiWindow == nil)
 	{
 		for(UIScene *pScene in [UIApplication sharedApplication].connectedScenes)
 		{
@@ -149,24 +149,24 @@ int IosKeyboardHeight(SDL_Window *pWindow)
 				UIWindowScene *pWindowScene = (UIWindowScene *)pScene;
 				if(pWindowScene.windows.count > 0)
 				{
-					pWindow = pWindowScene.windows.firstObject;
+					pUiWindow = pWindowScene.windows.firstObject;
 					break;
 				}
 			}
 		}
 	}
-	if(pWindow == nil)
+	if(pUiWindow == nil)
 	{
 		for(UIWindow *pCandidate in [UIApplication sharedApplication].windows)
 		{
 			if(pCandidate.isKeyWindow)
 			{
-				pWindow = pCandidate;
+				pUiWindow = pCandidate;
 				break;
 			}
 		}
 	}
-	gs_pIosKeyboardWindow = pWindow;
+	gs_pIosKeyboardWindow = pUiWindow;
 	UIView *pView = gs_pIosKeyboardWindow != nil ? gs_pIosKeyboardWindow.rootViewController.view : nil;
 	if(pView == nil || gs_IosKeyboardHeightPoints <= 0.0)
 	{
