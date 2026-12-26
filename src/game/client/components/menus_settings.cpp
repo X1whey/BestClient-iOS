@@ -155,7 +155,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Localize("Configs"), // TClient
 			Localize("Credits"), // bestclient
 			BcLocalize("Training"),
-			BcLocalize("Local server")};
+			BcLocalize("Local server"),
+			BcLocalize("Tests")};
 		const float TabHeight = std::min(36.0f, (TabBar.h - 14.0f) / (SETTINGS_LENGTH - 2)); // bestclient
 		static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 		const int TabCorners = NavOnLeft ? IGraphics::CORNER_L : IGraphics::CORNER_R;

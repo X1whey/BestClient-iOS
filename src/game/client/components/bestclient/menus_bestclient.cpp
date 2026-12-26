@@ -7278,10 +7278,19 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 
 	if(s_HasLog && s_aLog[0] != '\0')
 	{
+		// Only show the tail of the log: drawing a very long string as one label
+		// would create too many character quads and crash the graphics backend.
+		static char s_aLogDisplay[4097];
+		const size_t LogLen = str_length(s_aLog);
+		const char *pDisplay = s_aLog;
+		if(LogLen >= sizeof(s_aLogDisplay))
+			pDisplay = s_aLog + (LogLen - (sizeof(s_aLogDisplay) - 1));
+		str_copy(s_aLogDisplay, pDisplay, sizeof(s_aLogDisplay));
+
 		CUIRect LogRect = LogView;
 		LogRect.Draw(ColorRGBA(0,0,0,0.3f), IGraphics::CORNER_ALL, 4.0f);
 		LogRect.Margin(4.0f, &LogRect);
-		Ui()->DoLabel(&LogRect, s_aLog, 10.0f, TEXTALIGN_TL);
+		Ui()->DoLabel(&LogRect, s_aLogDisplay, 10.0f, TEXTALIGN_TL);
 	}
 	else
 	{
@@ -7294,4 +7303,116 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 	s_LocalServerScrollRegion.AddRect(LocalServerScrollEnd);
 	s_LocalServerScrollRegion.End();
 	BcLocalServerUiDiag("18 end ok");
+}
+
+void CMenus::RenderSettingsTests(CUIRect MainView)
+{
+	BcLocalServerUiDiag("tests enter");
+	MainView.Margin(10.0f, &MainView);
+	Ui()->DoLabel(&MainView, BcLocalize("Tests"), 20.0f, TEXTALIGN_ML);
+	MainView.HSplitTop(24.0f, nullptr, &MainView);
+
+	static char s_aStatus[256] = "Idle";
+	static char s_aReport[8192] = "";
+	static CButtonContainer s_RunButton;
+
+	CUIRect Row;
+	MainView.HSplitTop(24.0f, &Row, &MainView);
+	if(DoButton_Menu(&s_RunButton, BcLocalize("Run tests"), 0, &Row))
+	{
+		s_aReport[0] = '\0';
+		char aLine[512];
+
+		auto Append = [&](const char *pText) {
+			str_append(s_aReport, pText, sizeof(s_aReport));
+			str_append(s_aReport, "\n", sizeof(s_aReport));
+		};
+
+		Append("BestClient-iOS in-app tests");
+		Append("----------------------------");
+
+		// Basic config sanity
+		bool Ok = true;
+		str_format(aLine, sizeof(aLine), "Config m_UiSettingsPage=%d", g_Config.m_UiSettingsPage);
+		Append(aLine);
+		str_format(aLine, sizeof(aLine), "Config m_SvPort=%d", g_Config.m_SvPort);
+		Append(aLine);
+
+		// Storage write/read round trip
+		{
+			IOHANDLE File = Storage()->OpenFile("bestclient_tests.log", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+			if(File)
+			{
+				const char *pMsg = "roundtrip ok\n";
+				io_write(File, pMsg, str_length(pMsg));
+				io_close(File);
+				char *pRead = Storage()->ReadFileStr("bestclient_tests.log", IStorage::TYPE_SAVE);
+				if(pRead && str_find(pRead, "roundtrip ok"))
+					Append("Storage roundtrip: PASS");
+				else
+				{
+					Append("Storage roundtrip: FAIL");
+					Ok = false;
+				}
+				if(pRead)
+					free(pRead);
+			}
+			else
+			{
+				Append("Storage open: FAIL");
+				Ok = false;
+			}
+		}
+
+		// Local server start/stop
+		{
+			std::vector<const char *> vArgs;
+			bool Started = GameClient()->m_LocalServer.RunServer(vArgs);
+			str_format(aLine, sizeof(aLine), "Local server start: %s", Started ? "PASS" : "FAIL");
+			Append(aLine);
+			if(Started)
+			{
+				GameClient()->m_LocalServer.KillServer();
+				Append("Local server stop: done");
+			}
+		}
+
+		// Memory check
+		{
+			void *p = malloc(1024 * 1024);
+			if(p)
+			{
+				Append("Memory alloc 1MB: PASS");
+				free(p);
+			}
+			else
+			{
+				Append("Memory alloc 1MB: FAIL");
+				Ok = false;
+			}
+		}
+
+		str_format(s_aStatus, sizeof(s_aStatus), "Finished: %s", Ok ? "PASS" : "FAIL");
+
+		// Save report
+		IOHANDLE File = Storage()->OpenFile("bestclient_test_report.log", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+		if(File)
+		{
+			io_write(File, s_aReport, str_length(s_aReport));
+			io_close(File);
+		}
+	}
+
+	MainView.HSplitTop(8.0f, nullptr, &MainView);
+	Ui()->DoLabel(&MainView, s_aStatus, 12.0f, TEXTALIGN_ML);
+	MainView.HSplitTop(8.0f, nullptr, &MainView);
+
+	// Show tail of report
+	static char s_aDisplay[4097];
+	const size_t Len = str_length(s_aReport);
+	const char *pDisp = s_aReport;
+	if(Len >= sizeof(s_aDisplay))
+		pDisp = s_aReport + (Len - (sizeof(s_aDisplay) - 1));
+	str_copy(s_aDisplay, pDisp, sizeof(s_aDisplay));
+	Ui()->DoLabel(&MainView, s_aDisplay, 10.0f, TEXTALIGN_TL);
 }
