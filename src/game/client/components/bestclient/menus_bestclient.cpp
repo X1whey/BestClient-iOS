@@ -6848,7 +6848,6 @@ static void BcLocalServerUiDiag(const char *pMessage)
 		char aLine[256];
 		str_format(aLine, sizeof(aLine), "%s\n", pMessage);
 		io_write(File, aLine, str_length(aLine));
-		io_sync(File);
 		io_close(File);
 	}
 }
@@ -7307,17 +7306,27 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 
 void CMenus::RenderSettingsTests(CUIRect MainView)
 {
-	BcLocalServerUiDiag("tests enter");
-	MainView.Margin(10.0f, &MainView);
-	Ui()->DoLabel(&MainView, BcLocalize("Tests"), 20.0f, TEXTALIGN_ML);
-	MainView.HSplitTop(24.0f, nullptr, &MainView);
+	MainView.HSplitTop(6.0f, nullptr, &MainView);
+	if(Ui()->ScreenKeyboardHeight() > 0.0f || Ui()->ScreenKeyboardOffset() > 0.0f)
+		MainView.h = std::max(0.0f, std::min(MainView.y + MainView.h, Ui()->ScreenVisibleBottom()) - MainView.y);
+
+	static CScrollRegion s_TestsScrollRegion;
+	CScrollRegionParams TestsScrollParams;
+	TestsScrollParams.m_ScrollUnit = 60.0f;
+	TestsScrollParams.m_ScrollbarMargin = 5.0f;
+	s_TestsScrollRegion.Begin(&MainView, &TestsScrollParams);
+
+	CUIRect View = MainView;
+	View.Margin(10.0f, &View);
+	Ui()->DoLabel(&View, BcLocalize("Tests"), 20.0f, TEXTALIGN_ML);
+	View.HSplitTop(24.0f, nullptr, &View);
 
 	static char s_aStatus[256] = "Idle";
 	static char s_aReport[8192] = "";
 	static CButtonContainer s_RunButton;
 
 	CUIRect Row;
-	MainView.HSplitTop(24.0f, &Row, &MainView);
+	View.HSplitTop(24.0f, &Row, &View);
 	if(DoButton_Menu(&s_RunButton, BcLocalize("Run tests"), 0, &Row))
 	{
 		s_aReport[0] = '\0';
@@ -7403,9 +7412,9 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 		}
 	}
 
-	MainView.HSplitTop(8.0f, nullptr, &MainView);
-	Ui()->DoLabel(&MainView, s_aStatus, 12.0f, TEXTALIGN_ML);
-	MainView.HSplitTop(8.0f, nullptr, &MainView);
+	View.HSplitTop(8.0f, nullptr, &View);
+	Ui()->DoLabel(&View, s_aStatus, 12.0f, TEXTALIGN_ML);
+	View.HSplitTop(8.0f, nullptr, &View);
 
 	// Show tail of report
 	static char s_aDisplay[4097];
@@ -7414,5 +7423,10 @@ void CMenus::RenderSettingsTests(CUIRect MainView)
 	if(Len >= sizeof(s_aDisplay))
 		pDisp = s_aReport + (Len - (sizeof(s_aDisplay) - 1));
 	str_copy(s_aDisplay, pDisp, sizeof(s_aDisplay));
-	Ui()->DoLabel(&MainView, s_aDisplay, 10.0f, TEXTALIGN_TL);
+	Ui()->DoLabel(&View, s_aDisplay, 10.0f, TEXTALIGN_TL);
+
+	CUIRect TestsScrollEnd = View;
+	TestsScrollEnd.h = 0.0f;
+	s_TestsScrollRegion.AddRect(TestsScrollEnd);
+	s_TestsScrollRegion.End();
 }

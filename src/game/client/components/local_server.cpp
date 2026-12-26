@@ -286,7 +286,7 @@ void CLocalServer::KillServer()
 	}
 	if(!m_ServerRunning.load())
 		s_EmbeddedServerBusy.store(false);
-	for(int i = 0; i < 100 && m_ServerRunning.load(); ++i)
+	for(int i = 0; i < 20 && m_ServerRunning.load(); ++i)
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	if(!m_ServerRunning.load())
 		s_EmbeddedServerBusy.store(false);
@@ -296,6 +296,7 @@ void CLocalServer::KillServer()
 		return;
 	}
 	m_ServerThreadStarted.store(false);
+	m_Training = false;
 	GameClient()->m_Menus.ForceRefreshLanPage();
 #elif defined(CONF_PLATFORM_ANDROID)
 	ExecuteAndroidServerCommand("shutdown");
@@ -322,11 +323,14 @@ bool CLocalServer::IsServerRunning()
 		return true;
 	}
 	m_ServerThreadStarted.store(false);
+	m_Port = 0;
+	m_WaitingForPort = false;
 	if(m_ConnectRequested)
 	{
 		Client()->AddWarning(SWarning(Localize("Server could not be started")));
+		m_ConnectRequested = false;
 	}
-	Reset();
+	s_EmbeddedServerBusy.store(false);
 	return false;
 #elif defined(CONF_PLATFORM_ANDROID)
 	return IsAndroidServerRunning();

@@ -33,14 +33,30 @@ void IosDisplayCutoutInsets(SDL_Window *pWindow, int *pLeft, int *pRight)
 	// SDL uses the root view controller's view to render to, so its scale factor
 	// converts the insets from points to the pixels of the drawable area.
 	UIWindow *pUiWindow = Info.info.uikit.window;
-	UIView *pView = pUiWindow.rootViewController.view;
+	UIView *pView = pUiWindow != nil ? pUiWindow.rootViewController.view : nil;
+	if(pView == nil)
+	{
+		*pLeft = 0;
+		*pRight = 0;
+		return;
+	}
 	const UIEdgeInsets Insets = pView.safeAreaInsets;
 	const CGFloat Scale = pView.contentScaleFactor;
+
+	UIInterfaceOrientation Orientation = UIInterfaceOrientationUnknown;
+	if(pUiWindow.windowScene != nil)
+		Orientation = pUiWindow.windowScene.interfaceOrientation;
+	else if([UIApplication sharedApplication].windows.count > 0)
+	{
+		UIWindow *pCandidate = [UIApplication sharedApplication].windows.firstObject;
+		if(pCandidate.windowScene != nil)
+			Orientation = pCandidate.windowScene.interfaceOrientation;
+	}
 
 	// BestClient intentionally keeps the safe area on the cutout side only.
 	// UIKit reports matching insets on both sides in landscape; only the side
 	// that actually contains the cutout needs to hide content.
-	if(pUiWindow.windowScene.interfaceOrientation == UIInterfaceOrientationLandscapeRight)
+	if(Orientation == UIInterfaceOrientationLandscapeRight)
 	{
 		*pLeft = std::ceil(Insets.left * Scale);
 	}
@@ -123,8 +139,35 @@ int IosKeyboardHeight(SDL_Window *pWindow)
 	}
 
 	EnsureIosKeyboardObserver();
-	gs_pIosKeyboardWindow = Info.info.uikit.window;
-	UIView *pView = gs_pIosKeyboardWindow.rootViewController.view;
+	UIWindow *pWindow = Info.info.uikit.window;
+	if(pWindow == nil)
+	{
+		for(UIScene *pScene in [UIApplication sharedApplication].connectedScenes)
+		{
+			if([pScene isKindOfClass:[UIWindowScene class]])
+			{
+				UIWindowScene *pWindowScene = (UIWindowScene *)pScene;
+				if(pWindowScene.windows.count > 0)
+				{
+					pWindow = pWindowScene.windows.firstObject;
+					break;
+				}
+			}
+		}
+	}
+	if(pWindow == nil)
+	{
+		for(UIWindow *pCandidate in [UIApplication sharedApplication].windows)
+		{
+			if(pCandidate.isKeyWindow)
+			{
+				pWindow = pCandidate;
+				break;
+			}
+		}
+	}
+	gs_pIosKeyboardWindow = pWindow;
+	UIView *pView = gs_pIosKeyboardWindow != nil ? gs_pIosKeyboardWindow.rootViewController.view : nil;
 	if(pView == nil || gs_IosKeyboardHeightPoints <= 0.0)
 	{
 		return 0;

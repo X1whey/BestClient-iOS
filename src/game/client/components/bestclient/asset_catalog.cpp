@@ -456,7 +456,7 @@ namespace
 	std::shared_ptr<IHttpRequest> Request(IHttp &Http, const char *pUrl, int MaxBytes, HTTPLOG Log = HTTPLOG::NONE)
 	{
 		auto pGet = HttpGet(pUrl);
-		pGet->Timeout(CTimeout{3500, 15000, 500, 5});
+		pGet->Timeout(CTimeout{8000, 30000, 500, 5});
 		pGet->MaxResponseSize(MaxBytes);
 		pGet->LogProgress(Log);
 		pGet->AllowHttp(false);
