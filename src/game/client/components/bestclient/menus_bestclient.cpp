@@ -22,6 +22,7 @@
 #include <game/client/bc_menu_badges.h>
 #include <game/client/bc_ui_animations.h>
 #include <game/client/components/bestclient/bestclient.h>
+#include <game/client/components/bestclient/ui_theme/settings_nav.h>
 #include <game/client/components/bestclient/changelog.h>
 #include <game/client/components/bestclient/cursor_trail.h>
 #include <game/client/components/bestclient/fast_actions.h>
