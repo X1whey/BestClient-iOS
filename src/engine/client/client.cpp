@@ -1216,9 +1216,9 @@ void CClient::ResetSocket()
 }
 
 #if defined(CONF_PLATFORM_IOS)
-void CClient::RecreateBrokenSockets(bool Force)
+void CClient::RecreateBrokenSockets()
 {
-	if(!Force && std::none_of(std::begin(m_aNetClient), std::end(m_aNetClient), [](const CNetClient &NetClient) { return NetClient.SocketIsBroken(); }))
+	if(std::none_of(std::begin(m_aNetClient), std::end(m_aNetClient), [](const CNetClient &NetClient) { return NetClient.SocketIsBroken(); }))
 	{
 		return;
 	}
@@ -1230,8 +1230,6 @@ void CClient::RecreateBrokenSockets(bool Force)
 	// Reconnect afterwards, so the server can be rejoined with timeout protection.
 	char aConnectAddress[sizeof(m_aConnectAddressStr)];
 	str_copy(aConnectAddress, m_aConnectAddressStr);
-	char aConnectPassword[sizeof(m_aPassword)];
-	str_copy(aConnectPassword, m_aPassword);
 	const bool Reconnect = m_State != IClient::STATE_OFFLINE && m_State < IClient::STATE_QUITTING;
 	const bool ReconnectDummy = Reconnect && m_DummyConnected;
 	const bool DeactivateDummy = g_Config.m_ClDummy == 0;
@@ -1243,7 +1241,7 @@ void CClient::RecreateBrokenSockets(bool Force)
 
 	if(Reconnect)
 	{
-		Connect(aConnectAddress, aConnectPassword[0] ? aConnectPassword : nullptr);
+		Connect(aConnectAddress);
 		if(ReconnectDummy)
 		{
 			// The dummy is connected again when the main connection is ready.
@@ -2801,7 +2799,7 @@ int CClient::ConnectNetTypes() const
 void CClient::PumpNetwork()
 {
 #if defined(CONF_PLATFORM_IOS)
-	RecreateBrokenSockets(IosAppBecameActive());
+	RecreateBrokenSockets();
 #endif
 
 	for(auto &NetClient : m_aNetClient)

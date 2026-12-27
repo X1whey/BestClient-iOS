@@ -378,7 +378,7 @@ public:
 	void Quit() override;
 	void ResetSocket();
 #if defined(CONF_PLATFORM_IOS)
-	void RecreateBrokenSockets(bool Force = false);
+	void RecreateBrokenSockets();
 #endif
 
 	const char *PlayerName() const override;

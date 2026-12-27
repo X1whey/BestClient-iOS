@@ -6834,57 +6834,28 @@ void CMenus::RenderTraining(CUIRect MainView)
 	}
 }
 
-static void BcLocalServerUiDiag(const char *pMessage)
-{
-	char aDir[IO_MAX_PATH_LENGTH];
-	aDir[0] = '\0';
-	fs_storage_path("DDNet", aDir, sizeof(aDir));
-	char aPath[IO_MAX_PATH_LENGTH];
-	if(aDir[0] != '\0')
-		str_format(aPath, sizeof(aPath), "%s/local_server_ui_diag.log", aDir);
-	else
-		str_copy(aPath, "local_server_ui_diag.log");
-	IOHANDLE File = io_open(aPath, IOFLAG_APPEND);
-	if(File)
-	{
-		char aLine[256];
-		str_format(aLine, sizeof(aLine), "%s\n", pMessage);
-		io_write(File, aLine, str_length(aLine));
-		io_close(File);
-	}
-}
 
 void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 {
-	BcLocalServerUiDiag("00 enter");
-	char aDiag[256];
-	str_format(aDiag, sizeof(aDiag), "01 mainview x=%.1f y=%.1f w=%.1f h=%.1f running=%d page=%d", MainView.x, MainView.y, MainView.w, MainView.h, GameClient()->m_LocalServer.IsServerRunning() ? 1 : 0, g_Config.m_UiSettingsPage);
-	BcLocalServerUiDiag(aDiag);
 	MainView.HSplitTop(6.0f, nullptr, &MainView);
 	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
 	MainView.h += NeedRestart ? 5.0f : 15.0f;
 	if(Ui()->ScreenKeyboardHeight() > 0.0f || Ui()->ScreenKeyboardOffset() > 0.0f)
 		MainView.h = std::max(0.0f, std::min(MainView.y + MainView.h, Ui()->ScreenVisibleBottom()) - MainView.y);
-	str_format(aDiag, sizeof(aDiag), "02 after keyboard mainview h=%.1f keyboard=%.1f", MainView.h, Ui()->ScreenKeyboardHeight());
-	BcLocalServerUiDiag(aDiag);
 
 	static CScrollRegion s_LocalServerScrollRegion;
 	CScrollRegionParams LocalServerScrollParams;
 	LocalServerScrollParams.m_ScrollUnit = 60.0f;
 	LocalServerScrollParams.m_ScrollbarMargin = 5.0f;
 	s_LocalServerScrollRegion.Begin(&MainView, &LocalServerScrollParams);
-	BcLocalServerUiDiag("03 begin");
 
 	CUIRect View = MainView;
 	View.Margin(10.0f, &View);
-	str_format(aDiag, sizeof(aDiag), "04 margin view h=%.1f", View.h);
-	BcLocalServerUiDiag(aDiag);
 
 	const bool Running = GameClient()->m_LocalServer.IsServerRunning();
 	char aBuf[512];
 
 	Ui()->DoLabel(&View, BcLocalize("Local server"), 20.0f, TEXTALIGN_ML);
-	BcLocalServerUiDiag("05 title");
 	View.HSplitTop(24.0f, nullptr, &View);
 
 	// Status
@@ -6924,7 +6895,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoLabel(&Row, s_aServerError, 12.0f, TEXTALIGN_ML);
 	}
 
-	BcLocalServerUiDiag("06 before buttons");
 	// Buttons
 	View.HSplitTop(8.0f, nullptr, &View);
 	CUIRect Buttons;
@@ -7011,13 +6981,11 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 
 	View.HSplitTop(8.0f, nullptr, &View);
 
-	BcLocalServerUiDiag("07 before server settings");
 	// Settings
 	CUIRect Section;
 	View.HSplitTop(20.0f, &Section, &View);
 	Ui()->DoLabel(&Section, BcLocalize("Server settings"), 16.0f, TEXTALIGN_ML);
 
-	BcLocalServerUiDiag("08 server name");
 	// Server name
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7029,7 +6997,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoEditBox(&s_NameInput, &Edit, 13.0f);
 	}
 
-	BcLocalServerUiDiag("09 map");
 	// Map
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7066,7 +7033,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		}
 	}
 
-	BcLocalServerUiDiag("10 join password");
 	// Join password
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7079,7 +7045,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoEditBox(&s_PasswordInput, &Edit, 13.0f);
 	}
 
-	BcLocalServerUiDiag("11 rcon password");
 	// Rcon password
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7091,7 +7056,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoEditBox(&s_RconInput, &Edit, 13.0f);
 	}
 
-	BcLocalServerUiDiag("12 max players");
 	// Max players
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7102,7 +7066,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		DoSliderWithScaledValue(&g_Config.m_SvMaxClients, &g_Config.m_SvMaxClients, &Edit, "", 1, SERVER_MAX_CLIENTS, 1, &CUi::ms_LinearScrollbarScale);
 	}
 
-	BcLocalServerUiDiag("13 port");
 	// Port
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7139,7 +7102,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		}
 	}
 
-	BcLocalServerUiDiag("14 registration");
 	// Registration
 	View.HSplitTop(4.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Row, &View);
@@ -7156,7 +7118,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		}
 	}
 
-	BcLocalServerUiDiag("15 game settings");
 	// Game settings
 	View.HSplitTop(8.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Section, &View);
@@ -7244,7 +7205,6 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 	if(DoButton_CheckBox(&g_Config.m_SvTournamentMode, BcLocalize("Tournament mode"), g_Config.m_SvTournamentMode != 0, &Row))
 		g_Config.m_SvTournamentMode ^= 1;
 
-	BcLocalServerUiDiag("16 log");
 	// Log
 	View.HSplitTop(8.0f, nullptr, &View);
 	View.HSplitTop(20.0f, &Section, &View);
@@ -7298,202 +7258,9 @@ void CMenus::RenderSettingsLocalServer(CUIRect MainView)
 		Ui()->DoLabel(&LogView, BcLocalize("No log available"), 12.0f, TEXTALIGN_ML);
 	}
 
-	BcLocalServerUiDiag("17 addrect/end");
 	CUIRect LocalServerScrollEnd = View;
 	LocalServerScrollEnd.h = 0.0f;
 	s_LocalServerScrollRegion.AddRect(LocalServerScrollEnd);
 	s_LocalServerScrollRegion.End();
-	BcLocalServerUiDiag("18 end ok");
 }
 
-void CMenus::RenderSettingsTests(CUIRect MainView)
-{
-	MainView.HSplitTop(6.0f, nullptr, &MainView);
-	if(Ui()->ScreenKeyboardHeight() > 0.0f || Ui()->ScreenKeyboardOffset() > 0.0f)
-		MainView.h = std::max(0.0f, std::min(MainView.y + MainView.h, Ui()->ScreenVisibleBottom()) - MainView.y);
-
-	static CScrollRegion s_TestsScrollRegion;
-	CScrollRegionParams TestsScrollParams;
-	TestsScrollParams.m_ScrollUnit = 60.0f;
-	TestsScrollParams.m_ScrollbarMargin = 5.0f;
-	s_TestsScrollRegion.Begin(&MainView, &TestsScrollParams);
-
-	CUIRect View = MainView;
-	View.Margin(10.0f, &View);
-	Ui()->DoLabel(&View, BcLocalize("Tests"), 20.0f, TEXTALIGN_ML);
-	View.HSplitTop(24.0f, nullptr, &View);
-
-	static char s_aStatus[256] = "Idle";
-	static char s_aReport[16384] = "";
-	static CButtonContainer s_RunButton;
-	static CButtonContainer s_CopyButton;
-
-	CUIRect Row;
-	View.HSplitTop(24.0f, &Row, &View);
-	if(DoButton_Menu(&s_RunButton, BcLocalize("Run tests"), 0, &Row))
-	{
-		s_aReport[0] = '\0';
-		char aLine[512];
-
-		auto Append = [&](const char *pText) {
-			str_append(s_aReport, pText, sizeof(s_aReport));
-			str_append(s_aReport, "\n", sizeof(s_aReport));
-		};
-
-		Append("BestClient-iOS in-app tests");
-		Append("----------------------------");
-
-		// Null pointer / dangerous call checks
-		{
-			bool Ok = true;
-			if(Ui() == nullptr) { Append("Null check Ui: FAIL"); Ok = false; }
-			else Append("Null check Ui: PASS");
-			if(GameClient() == nullptr) { Append("Null check GameClient: FAIL"); Ok = false; }
-			else Append("Null check GameClient: PASS");
-			if(Storage() == nullptr) { Append("Null check Storage: FAIL"); Ok = false; }
-			else Append("Null check Storage: PASS");
-			if(Graphics() == nullptr) { Append("Null check Graphics: FAIL"); Ok = false; }
-			else Append("Null check Graphics: PASS");
-			str_format(aLine, sizeof(aLine), "MainView size: %.0fx%.0f", MainView.w, MainView.h);
-			Append(aLine);
-			if(MainView.w <= 0.0f || MainView.h <= 0.0f) { Append("MainView size: FAIL"); Ok = false; }
-			else Append("MainView size: PASS");
-		}
-
-		// Basic config sanity
-		{
-			str_format(aLine, sizeof(aLine), "Config m_UiSettingsPage=%d", g_Config.m_UiSettingsPage);
-			Append(aLine);
-			str_format(aLine, sizeof(aLine), "Config m_SvPort=%d", g_Config.m_SvPort);
-			Append(aLine);
-		}
-
-		// Storage write/read round trip
-		{
-			IOHANDLE File = Storage()->OpenFile("bestclient_tests.log", IOFLAG_WRITE, IStorage::TYPE_SAVE);
-			if(File)
-			{
-				const char *pMsg = "roundtrip ok\n";
-				io_write(File, pMsg, str_length(pMsg));
-				io_close(File);
-				char *pRead = Storage()->ReadFileStr("bestclient_tests.log", IStorage::TYPE_SAVE);
-				if(pRead && str_find(pRead, "roundtrip ok"))
-					Append("Storage roundtrip: PASS");
-				else
-				{
-					Append("Storage roundtrip: FAIL");
-				}
-				if(pRead)
-					free(pRead);
-			}
-			else
-			{
-				Append("Storage open: FAIL");
-			}
-		}
-
-		// Local server start/stop
-		{
-			std::vector<const char *> vArgs;
-			bool Started = GameClient()->m_LocalServer.RunServer(vArgs);
-			str_format(aLine, sizeof(aLine), "Local server start: %s", Started ? "PASS" : "FAIL");
-			Append(aLine);
-			if(Started)
-			{
-				GameClient()->m_LocalServer.KillServer();
-				Append("Local server stop: done");
-			}
-		}
-
-		// Memory check
-		{
-			void *p = malloc(1024 * 1024);
-			if(p)
-			{
-				Append("Memory alloc 1MB: PASS");
-				free(p);
-			}
-			else
-			{
-				Append("Memory alloc 1MB: FAIL");
-			}
-		}
-
-		// Render every settings page (new style + legacy dispatch)
-		{
-			const int SavedPage = g_Config.m_UiSettingsPage;
-			for(int Page = 0; Page < SETTINGS_LENGTH; ++Page)
-			{
-				if(Page == SETTINGS_TESTS)
-					continue;
-				g_Config.m_UiSettingsPage = Page;
-				CUIRect TestView = MainView;
-				TestView.Margin(10.0f, &TestView);
-				if(TestView.w > 0.0f && TestView.h > 0.0f)
-				{
-					RenderSettingsPage(TestView);
-					str_format(aLine, sizeof(aLine), "Render page %d: PASS (w=%.0f h=%.0f)", Page, TestView.w, TestView.h);
-					Append(aLine);
-					char aShot[128];
-					str_format(aShot, sizeof(aShot), "tests_page_%d", Page);
-					Graphics()->TakeScreenshot(aShot);
-				}
-				else
-				{
-					str_format(aLine, sizeof(aLine), "Render page %d: FAIL (bad size)", Page);
-					Append(aLine);
-				}
-			}
-			g_Config.m_UiSettingsPage = SavedPage;
-		}
-
-		// New style navigation smoke: leaf round trip
-		{
-			using namespace BestClientUiTheme;
-			bool Ok = true;
-			for(int Leaf = 0; Leaf < SETTINGS_NAV_LEAF_COUNT; ++Leaf)
-			{
-				SSettingsLeafTarget Target = LeafTarget(Leaf);
-				if(Target.m_SettingsPage < 0 || Target.m_SettingsPage >= SETTINGS_LENGTH)
-				{
-					str_format(aLine, sizeof(aLine), "Nav leaf %d target invalid: FAIL", Leaf);
-					Append(aLine);
-					Ok = false;
-				}
-			}
-			if(Ok)
-				Append("Nav leaf targets: PASS");
-		}
-
-		str_copy(s_aStatus, "Finished");
-
-		IOHANDLE File = Storage()->OpenFile("bestclient_test_report.log", IOFLAG_WRITE, IStorage::TYPE_SAVE);
-		if(File)
-		{
-			io_write(File, s_aReport, str_length(s_aReport));
-			io_close(File);
-		}
-	}
-
-	View.HSplitTop(8.0f, nullptr, &View);
-	if(DoButton_Menu(&s_CopyButton, BcLocalize("Copy log"), 0, &View))
-	{
-		SDL_SetClipboardText(s_aReport);
-	}
-	View.HSplitTop(4.0f, nullptr, &View);
-	Ui()->DoLabel(&View, s_aStatus, 12.0f, TEXTALIGN_ML);
-	View.HSplitTop(8.0f, nullptr, &View);
-
-	static char s_aDisplay[4097];
-	const size_t Len = str_length(s_aReport);
-	const char *pDisp = s_aReport;
-	if(Len >= sizeof(s_aDisplay))
-		pDisp = s_aReport + (Len - (sizeof(s_aDisplay) - 1));
-	str_copy(s_aDisplay, pDisp, sizeof(s_aDisplay));
-	Ui()->DoLabel(&View, s_aDisplay, 10.0f, TEXTALIGN_TL);
-
-	CUIRect TestsScrollEnd = View;
-	TestsScrollEnd.h = 0.0f;
-	s_TestsScrollRegion.AddRect(TestsScrollEnd);
-	s_TestsScrollRegion.End();
-}
