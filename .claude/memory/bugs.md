@@ -8,3 +8,4 @@
 2026-12-27 | Motion blur FBO not checked for completeness before blit | Added glCheckFramebufferStatus checks before blit | fixed (static) | 64c0dcd16
 2026-12-27 | Tests tab caused invalid settings page / dead code | Removed Tests tab completely | fixed | 4059e2f44
 2026-12-27 | iOS forced socket recreation on every app activation tore down joins | Reverted to ddnet RecreateBrokenSockets() without Force | fixed (static) | 4059e2f44
+2026-12-27 | App did not launch on device (build 52066817701) | SetState/PumpNetwork diagnostic file I/O during early launch | fixed | f4920cd0e

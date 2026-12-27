@@ -1,3 +1,15 @@
+## 2026-12-27 — Launch fix and new IPA
+
+What Nimiks asked: Fix device launch failure of build 52066817701; compare with pre-Tests-tab build; provide IPA.
+What was done: Root cause: SetState diagnostic file I/O (and PumpNetwork offline diagnostic) added in 984f7d2ee ran during early launch (LoadMap SetState/PumpNetwork) and broke launch on device. Removed those diagnostic calls; kept Connect diagnostics. Built run 52106428179 (success). Simulator workflow run 52109190803 (success, 20 screenshots). Uploaded IPA to Dropbox /BestClient; deleted old file. Created GitHub release build-52106428179.
+Commit build branch: f4920cd0e
+Run: https://github.com/X1whey/BestClient-iOS/actions/runs/52106428179
+Simulator run: https://github.com/X1whey/BestClient-iOS/actions/runs/52109190803
+IPA: https://www.dropbox.com/scl/fi/ha6brznslp4h74qd824co/BestClient.ipa?rlkey=bs15xxv29f7cwc012hj395q3q&dl=0
+Size: 54776800 bytes
+SHA256: f2cbacc32730a99c78356f8b13fdee289d1f64a719516f26f7f626826337de57
+Open: Device launch still needs on-device verification; Connect diagnostics retained for join investigation.
+
 ## 2026-12-27 — Tests removed, socket fix, skills added
 
 What Nimiks asked: Remove Tests tab, fix BestClient tab and join ejections, build IPA, add 20 skills.
