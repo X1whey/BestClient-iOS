@@ -58,6 +58,11 @@ void CLocalServer::OnServerStarted()
 
 bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 {
+#if defined(CONF_PLATFORM_IOS)
+	(void)vpArguments;
+	Client()->AddWarning(SWarning(Localize("Local server is not available on iOS.")));
+	return false;
+#else
 	Reset();
 
 	char aPortFile[IO_MAX_PATH_LENGTH];
@@ -73,6 +78,7 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	vpArgumentsWithAuth.push_back(aAuthCommand);
 	// bestclient
 	return Launch(vpArgumentsWithAuth);
+#endif
 }
 
 bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
@@ -91,6 +97,10 @@ bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 
 bool CLocalServer::Launch(std::vector<const char *> vpArgumentsWithAuth)
 {
+#if defined(CONF_PLATFORM_IOS)
+	(void)vpArgumentsWithAuth;
+	return false;
+#else
 	// bestclient
 
 #if defined(CONF_PLATFORM_ANDROID)
@@ -140,6 +150,7 @@ bool CLocalServer::Launch(std::vector<const char *> vpArgumentsWithAuth)
 		Reset();
 		return false;
 	}
+#endif
 #endif
 }
 
@@ -208,7 +219,7 @@ void CLocalServer::Update()
 {
 	if(m_WaitingForPort && time_get_nanoseconds() >= m_NextPortCheck)
 	{
-		m_NextPortCheck = time_get_nanoseconds() + std::chrono::milliseconds(100);
+		m_NextPortCheck = time_get_nanoseconds() + std::chrono::milliseconds(250);
 		char aPortFile[IO_MAX_PATH_LENGTH];
 		char *pPort = Storage()->ReadFileStr(PortFile(aPortFile, sizeof(aPortFile)), IStorage::TYPE_SAVE);
 		if(pPort != nullptr)
@@ -227,24 +238,17 @@ void CLocalServer::Update()
 		if(m_WaitingForPort)
 		{
 			const std::chrono::nanoseconds Waiting = time_get_nanoseconds() - m_StartTime;
-			if(Waiting > std::chrono::seconds(5) && !IsServerRunning())
+			if(Waiting > std::chrono::seconds(5))
 			{
-				// The Android server service only starts running asynchronously, so give
-				// the server time to start before considering it failed
+				// Treat a missing port report as a startup failure: never connect to a
+				// port the server did not report. Keep the RCON password until the
+				// server is gone.
 				m_WaitingForPort = false;
 				if(m_ConnectRequested)
 				{
 					m_ConnectRequested = false;
 					Client()->AddWarning(SWarning(Localize("Server could not be started")));
 				}
-			}
-			else if(Waiting > std::chrono::seconds(5))
-			{
-				// The server is running but never reported its port, could lack
-				// permissions to write port file.
-				m_Port = IServerBrowser::LAN_PORT_BEGIN;
-				m_WaitingForPort = false;
-				mem_zero(m_aRconPassword, sizeof(m_aRconPassword));
 			}
 		}
 	}

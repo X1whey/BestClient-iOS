@@ -59,6 +59,7 @@ void CCommandProcessorFragment_OpenGL3_3::DestroyMotionBlurTexture()
 
 void CCommandProcessorFragment_OpenGL3_3::RenderMotionBlurGL()
 {
+	static bool s_MotionBlurFboIncompleteLogged = false;
 	SBcMotionBlurOpenGLState &State = m_MotionBlur;
 	const int ReadIndex = State.m_ReadIndex;
 	const int WriteIndex = 1 - ReadIndex;
@@ -72,9 +73,31 @@ void CCommandProcessorFragment_OpenGL3_3::RenderMotionBlurGL()
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, State.m_Framebuffer);
 		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, State.m_aTexture[ReadIndex], 0);
+		if(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+		{
+			if(!s_MotionBlurFboIncompleteLogged)
+			{
+				log_warn("motion_blur", "motion blur FBO incomplete, skipping blit");
+				s_MotionBlurFboIncompleteLogged = true;
+			}
+			State.m_HistoryValid = false;
+			glBindFramebuffer(GL_FRAMEBUFFER, 0);
+			return;
+		}
 		glDisable(GL_SCISSOR_TEST);
 		glBlitFramebuffer(0, 0, State.m_TexWidth, State.m_TexHeight, 0, 0, State.m_TexWidth, State.m_TexHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, State.m_aTexture[WriteIndex], 0);
+		if(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+		{
+			if(!s_MotionBlurFboIncompleteLogged)
+			{
+				log_warn("motion_blur", "motion blur FBO incomplete, skipping blit");
+				s_MotionBlurFboIncompleteLogged = true;
+			}
+			State.m_HistoryValid = false;
+			glBindFramebuffer(GL_FRAMEBUFFER, 0);
+			return;
+		}
 		glBlitFramebuffer(0, 0, State.m_TexWidth, State.m_TexHeight, 0, 0, State.m_TexWidth, State.m_TexHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 #else
@@ -150,6 +173,17 @@ void CCommandProcessorFragment_OpenGL3_3::RenderMotionBlurGL()
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, State.m_Framebuffer);
 	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, State.m_aTexture[WriteIndex], 0);
+	if(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+	{
+		if(!s_MotionBlurFboIncompleteLogged)
+		{
+			log_warn("motion_blur", "motion blur FBO incomplete, skipping blit");
+			s_MotionBlurFboIncompleteLogged = true;
+		}
+		State.m_HistoryValid = false;
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		return;
+	}
 	glDisable(GL_SCISSOR_TEST);
 	glBlitFramebuffer(0, 0, State.m_TexWidth, State.m_TexHeight, 0, 0, State.m_TexWidth, State.m_TexHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);

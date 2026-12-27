@@ -78,7 +78,11 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	constexpr float LogoGap = 30.0f;
 	constexpr float ButtonH = 40.0f;
 	constexpr float ButtonGap = 5.0f;
+#if defined(CONF_PLATFORM_IOS)
+	constexpr int MenuButtonCount = 4;
+#else
 	constexpr int MenuButtonCount = 5;
+#endif
 	const float ButtonsH = MenuButtonCount * ButtonH + (MenuButtonCount - 1) * ButtonGap;
 	const float TotalBlockH = LogoH + LogoGap + ButtonsH;
 
@@ -158,6 +162,7 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 		// bestclient
 	}
 
+#if !defined(CONF_PLATFORM_IOS)
 	{
 		const CUIRect ScaledButton = ScaledButtonRect(3); // bestclient
 		static CButtonContainer s_LocalServerButton;
@@ -170,10 +175,11 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 				GameClient()->m_LocalServer.RunServer({});
 		}
 	}
+#endif
 
-	const CUIRect SettingsButton = aMenuButtons[4];
+	const CUIRect SettingsButton = aMenuButtons[MenuButtonCount - 1];
 	{
-		const CUIRect ScaledButton = ScaledButtonRect(4); // bestclient
+		const CUIRect ScaledButton = ScaledButtonRect(MenuButtonCount - 1); // bestclient
 		static CButtonContainer s_SettingsButton;
 		if(GameClient()->m_Menus.DoButton_MenuEx(&s_SettingsButton, Localize("Settings"), 0, &ScaledButton, BUTTONFLAG_LEFT, g_Config.m_ClShowStartMenuImages ? "settings" : nullptr, IGraphics::CORNER_ALL, Rounding, 0.5f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f), true) || CheckHotKey(KEY_S))
 			NewPage = CMenus::PAGE_SETTINGS;

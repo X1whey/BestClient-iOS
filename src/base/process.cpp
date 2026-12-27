@@ -111,6 +111,18 @@ int process_kill(PROCESS process)
 		return true;
 	int status;
 	kill(process, SIGTERM);
+	// Poll briefly so the UI thread is not blocked indefinitely; fall back to
+	// SIGKILL if the process does not exit in time, then reap it.
+	for(int i = 0; i < 50; ++i)
+	{
+		pid_t Result = waitpid(process, &status, WNOHANG);
+		if(Result == process)
+			return true;
+		if(Result == -1)
+			return false;
+		usleep(10000);
+	}
+	kill(process, SIGKILL);
 	return waitpid(process, &status, 0) != -1;
 #endif
 }
