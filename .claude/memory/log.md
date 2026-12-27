@@ -1,3 +1,14 @@
+## 2026-12-27 — Full check and build
+
+What Nimiks asked: Run full bestclient-full-check, fix all bugs, build, upload IPA.
+What was done: Fixed asset catalog thumbnail WebP suffix (ThumbUrl = FileUrl); fixed local server connect path to 127.0.0.1 with password; updated client checklist. Built run 52042655408 (success). Uploaded new IPA to Dropbox /BestClient.
+Commit: 0f5e8ed68 (main), 65d116800 (freebuff build branch)
+Run: https://github.com/X1whey/BestClient-iOS/actions/runs/52042655408
+IPA: https://www.dropbox.com/scl/fi/nr7zqapwk6y1r60tykiqy/BestClient.ipa?rlkey=g6vr39frnet8zvcb69sgk398o&dl=0
+Size: 54778538 bytes
+SHA256: ab14b6318bbe2dc53203f3cde73c07241ed3de2ab99097c505337f2f420d3535
+Open: toggle root cause not confirmed; needs on-device verification.
+
 ## 2026-12-27 — Add skills and project memory
 
 What Nimiks asked: Add three skills to BestClient, commit to main, push. No build.
