@@ -9,6 +9,7 @@
 #include <base/time.h>
 
 #include <engine/serverbrowser.h>
+#include <engine/shared/config.h>
 #include <engine/shared/binary_names.h>
 #include <engine/storage.h>
 
@@ -261,8 +262,8 @@ void CLocalServer::Update()
 		{
 			m_ConnectRequested = false;
 			char aAddress[32];
-			str_format(aAddress, sizeof(aAddress), "localhost:%d", m_Port);
-			GameClient()->m_Menus.Connect(aAddress);
+			str_format(aAddress, sizeof(aAddress), "127.0.0.1:%d", m_Port);
+			Client()->Connect(aAddress, g_Config.m_Password);
 		}
 	}
 }

@@ -839,7 +839,7 @@ namespace
 				else if(!UrlView.empty())
 					ThumbUrl = FileUrl;
 				else
-					ThumbUrl = FileUrl + Suffix;
+					ThumbUrl = FileUrl;
 				if(FileUrl.empty())
 					continue;
 				SAsset Asset;
