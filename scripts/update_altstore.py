@@ -18,14 +18,14 @@ except Exception:
     note = "Build"
 if not note:
     note = "Build"
-prev_url = ""
-if app0.get("versions"):
-    prev_url = app0["versions"][0].get("downloadURL", "")
-url = os.environ.get("DROPBOX_IPA_URL", prev_url)
 path = "apps.json"
 with open(path) as f:
     data = json.load(f)
 app0 = data["apps"][0]
+prev_url = ""
+if app0.get("versions"):
+    prev_url = app0["versions"][0].get("downloadURL", "")
+url = os.environ.get("DROPBOX_IPA_URL", prev_url)
 ver = {
     "version": version,
     "buildVersion": build,
