@@ -29,6 +29,7 @@ private:
 	// bestclient
 	bool m_Training = false;
 	bool Launch(std::vector<const char *> vpArgumentsWithAuth);
+	void RemoveAuthFile();
 	// bestclient
 	void Reset();
 	void WaitForPort();

@@ -29,14 +29,20 @@ static const char *PortFile(char *pBuf, unsigned BufSize)
 	return pBuf;
 }
 
+// Stale port and auth files of previous client processes (callback for ListDirectory)
+static int CleanupStaleServerFiles(const char *pName, int IsDir, int, void *pUser)
+{
+	if(IsDir || !str_endswith(pName, ".txt"))
+		return 0;
+	if(!str_startswith(pName, "local_server_port.") && !str_startswith(pName, "local_server_auth."))
+		return 0;
+	static_cast<IStorage *>(pUser)->RemoveFile(pName, IStorage::TYPE_SAVE);
+	return 0;
+}
+
 void CLocalServer::OnInit()
 {
-	// Remove port and auth files of previous client processes, they are stale
-	Storage()->ListDirectory(IStorage::TYPE_SAVE, "", [](const char *pName, int IsDir, int, void *pUser) {
-		if(IsDir || !str_startswith(pName, "local_server_port.") || !str_endswith(pName, ".txt"))
-			return;
-		static_cast<CLocalServer *>(pUser)->Storage()->RemoveFile(pName, IStorage::TYPE_SAVE);
-	}, this);
+	Storage()->ListDirectory(IStorage::TYPE_SAVE, "", CleanupStaleServerFiles, Storage());
 }
 
 void CLocalServer::RemoveAuthFile()
