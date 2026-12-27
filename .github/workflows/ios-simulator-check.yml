@@ -1,0 +1,107 @@
+name: iOS Simulator Check (BestClient)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  simulator-check:
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Submodules
+        run: git submodule update --init --recursive
+
+      - name: Select Xcode
+        run: |
+          set -e
+          if [ -d "/Applications/Xcode_26.6.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_26.6.app/Contents/Developer"
+          elif [ -d "/Applications/Xcode_26.2.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_26.2.app/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Tools
+        run: |
+          set -e
+          if ! command -v cmake >/dev/null 2>&1; then brew install cmake; fi
+          if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+          fi
+          . "$HOME/.cargo/env"
+          rustup target add x86_64-apple-ios
+          cmake --version
+          cargo --version
+
+      - name: Build simulator app
+        run: |
+          set -e
+          export PATH="$HOME/.cargo/bin:$PATH"
+          bash scripts/ios/cmake_ios.sh sim BestClient com.bestclient.ios Release build-ios-sim
+          APP_PATH="$(find build-ios-sim -name 'BestClient.app' -type d | head -1)"
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          test -n "$APP_PATH"
+
+      - name: Boot simulator
+        run: |
+          set -e
+          DEVICE_ID="$(xcrun simctl list devices available | grep -m1 'iPhone' | sed -E 's/.*\(([-0-9A-F]+)\).*/\1/')"
+          if [ -z "$DEVICE_ID" ]; then
+            echo "No available iPhone simulator found" >&2
+            xcrun simctl list devices
+            exit 1
+          fi
+          echo "DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+
+      - name: Install app
+        run: |
+          set -e
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+
+      - name: Drive UI and capture screenshots
+        run: |
+          set -e
+          mkdir -p artifacts/screenshots
+          shot() {
+            local name="$1"
+            shift
+            xcrun simctl terminate "$DEVICE_ID" com.bestclient.ios >/dev/null 2>&1 || true
+            xcrun simctl launch "$DEVICE_ID" com.bestclient.ios "$@" >/tmp/launch.log 2>&1 || true
+            sleep 12
+            xcrun simctl io "$DEVICE_ID" screenshot "artifacts/screenshots/${name}.png"
+          }
+
+          shot main-menu
+          for i in $(seq 0 17); do
+            shot "settings-page-${i}" +ui_page 14 +ui_settings_page "${i}"
+          done
+          shot join-server +connect 127.0.0.1
+
+      - name: Collect simulator log
+        if: always()
+        run: |
+          xcrun simctl spawn "$DEVICE_ID" log show --last 20m --predicate 'process == "BestClient"' > artifacts/simulator.log 2>&1 || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshots
+          path: artifacts/screenshots/*.png
+          if-no-files-found: warn
+
+      - name: Upload simulator log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-log
+          path: artifacts/simulator.log
+          if-no-files-found: warn
