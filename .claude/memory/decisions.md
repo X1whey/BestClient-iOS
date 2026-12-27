@@ -1,0 +1,4 @@
+- Build only via .github/workflows/build-ios.yml, runner macos-26-intel; no CircleCI.
+- IPA in Dropbox /BestClient as one file, delete old.
+- Work on branch freebuff/ca0e67c4f204db8b21d8628d.
+- Commit memory edits to main with the task.
