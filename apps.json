@@ -1,14 +1,24 @@
 {
   "name": "BestClient",
   "identifier": "com.bestclient.ios.source",
-  "iconURL": "https://raw.githubusercontent.com/X1whey/BestClient-iOS/freebuff/b03c9fdac194c20e572c9892/data/BestClient/bc_icon.png",
+  "iconURL": "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/data/BestClient/bc_icon.png",
   "apps": [
     {
       "name": "BestClient",
       "bundleIdentifier": "com.bestclient.ios",
       "developerName": "BestProject Team",
       "subtitle": "DDNet client for iPhone",
-      "iconURL": "https://raw.githubusercontent.com/X1whey/BestClient-iOS/freebuff/b03c9fdac194c20e572c9892/data/BestClient/bc_icon.png",
+      "description": "BestClient is a custom DDNet client fork focused on comfort, customization, native tooling, and competitive quality-of-life features. It builds on DDNet and works with DDNet servers. Alongside rendering, input, and interface tools, it offers over 300 bc_* settings, HUD editing, fast practice, multimapping, clans, and an asset catalog.",
+      "website": "https://bestclient.fun",
+      "iconURL": "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/data/BestClient/bc_icon.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/docs/screenshots/mainmenu.jpg",
+        "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/docs/screenshots/gameplay.jpg",
+        "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/docs/screenshots/hud_editor.jpg",
+        "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/docs/screenshots/clans.jpg",
+        "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/docs/screenshots/multimapping.png",
+        "https://raw.githubusercontent.com/X1whey/BestClient-iOS/main/docs/screenshots/fast_practice.jpg"
+      ],
       "versions": [
         {
           "version": "10.9",
@@ -16,7 +26,7 @@
           "date": "2026-12-27",
           "downloadURL": "https://www.dropbox.com/scl/fi/tzta5y1gep42pkvzbl61n/BestClient.ipa?rlkey=m3coavwnuv8iwu1cjgyilkwfg&dl=1",
           "size": 54404709,
-          "localizedDescription": "Fix update_altstore.py variable order"
+          "localizedDescription": "Restored HUD and Extras asset catalog categories. Removed voice chat. Faster and more reliable card thumbnails. Added AltStore source for LiveContainer installs."
         }
       ]
     }
