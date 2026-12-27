@@ -4628,6 +4628,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 	s_OthersScrollRegion.End();
 }
 
+
 void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 {
 	const float LineSize = 20.0f;

@@ -1,0 +1,82 @@
+name: Build iOS (BestClient)
+
+on:
+  push:
+    branches:
+      - "freebuff/b03c9fdac194c20e572c9892"
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    permissions:
+      contents: write
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Submodules
+        run: git submodule update --init --recursive
+
+      - name: Select Xcode
+        run: |
+          set -e
+          if [ -d "/Applications/Xcode_26.6.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_26.6.app/Contents/Developer"
+          elif [ -d "/Applications/Xcode_26.2.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_26.2.app/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Tools
+        run: |
+          set -e
+          if ! command -v cmake >/dev/null 2>&1; then brew install cmake; fi
+          if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+          fi
+          . "$HOME/.cargo/env"
+          rustup target add aarch64-apple-ios
+          rustup target add aarch64-apple-ios-sim
+          xcodebuild -version
+          cmake --version
+          cargo --version
+
+      - name: Build device app
+        run: |
+          set -e
+          export PATH="$HOME/.cargo/bin:$PATH"
+          bash scripts/ios/cmake_ios.sh device BestClient com.bestclient.ios Release build-ios-device
+
+      - name: Package IPA
+        run: |
+          set -e
+          mkdir -p artifacts Payload
+          cp -R build-ios-device/Release-iphoneos/BestClient.app Payload/
+          codesign --force --deep --sign - Payload/BestClient.app
+          zip -qry artifacts/BestClient.ipa Payload
+          ls -la artifacts
+
+
+      - name: Update AltStore source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          python3 scripts/update_altstore.py
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add apps.json
+          git commit -m "Update AltStore source for build ${{ github.run_id }}" || echo "no changes"
+          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "HEAD:${{ github.ref_name }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BestClient.ipa
+          path: artifacts/BestClient.ipa
+          if-no-files-found: error

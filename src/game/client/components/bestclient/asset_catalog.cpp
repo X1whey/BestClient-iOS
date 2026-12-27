@@ -607,6 +607,8 @@ namespace
 				const auto File = JsonString(json_object_get(pItem, "file_path"));
 				Asset.m_FileUrl = AssetUrl(File, m_Category);
 				Asset.m_ThumbUrl = AssetUrl(JsonString(json_object_get(pItem, "thumbnail_path")), m_Category);
+				if(Asset.m_ThumbUrl.empty())
+					Asset.m_ThumbUrl = Asset.m_FileUrl;
 				const auto Checksum = JsonString(json_object_get(pItem, "checksum"));
 				const int64_t Bytes = JsonInt(json_object_get(pItem, "size"));
 				const int64_t Width = JsonInt(json_object_get(pItem, "width"));
@@ -756,6 +758,8 @@ namespace
 				Asset.m_Name = Name;
 				Asset.m_FileUrl = std::string(DDSTATS_BASE) + Href;
 				Asset.m_ThumbUrl = std::string(DDSTATS_BASE) + "/static/rendered/" + UrlEncode(Name) + ".png";
+				if(Asset.m_ThumbUrl.empty())
+					Asset.m_ThumbUrl = Asset.m_FileUrl;
 				if(Asset.m_FileUrl.size() > MAX_REQUEST_URL_LENGTH || Asset.m_ThumbUrl.size() > MAX_REQUEST_URL_LENGTH)
 					continue;
 				Asset.m_SearchName = Normalize(Asset.m_Name);
@@ -800,7 +804,6 @@ namespace
 			if(pDataObj->type != json_object)
 				return;
 			const std::string Base = std::string(JsonString(json_object_get(pDataObj, "base")));
-			const std::string Suffix = std::string(JsonString(json_object_get(pDataObj, "suffix")));
 			const json_value *pAssets = json_object_get(pDataObj, "assets");
 			if(pAssets->type != json_array)
 				return;
@@ -839,6 +842,8 @@ namespace
 				else if(!UrlView.empty())
 					ThumbUrl = FileUrl;
 				else
+					ThumbUrl = FileUrl;
+				if(ThumbUrl.empty())
 					ThumbUrl = FileUrl;
 				if(FileUrl.empty())
 					continue;
@@ -1573,7 +1578,7 @@ class CAssetCatalog::CImpl
 			}
 			m_pPreviewJob.reset();
 		}
-		if(m_pPreviewJob || m_pPreviewRequest || Now - m_LastRender >= time_freq() / 4)
+		if(m_pPreviewJob || m_pPreviewRequest || Now - m_LastRender >= time_freq() / 8)
 			return;
 		for(const SPreviewKey &Wanted : m_vWanted)
 		{
@@ -1913,7 +1918,7 @@ public:
 		if(!Context.m_pEditor)
 		{
 			View.HSplitTop(8.0f, nullptr, &View);
-			View.HSplitTop(40.0f, &Categories, &View);
+			View.HSplitTop(60.0f, &Categories, &View);
 			constexpr int aOrder[][3] = {
 				{ENTITIES, GAME, EMOTICONS},
 				{PARTICLES, SKINS, CURSORS},
@@ -2010,7 +2015,7 @@ public:
 		const bool IsLoading = m_IndexCategory == Category || AnyPending(Category);
 		const bool IsPartial = AnyPartial(Category);
 		char aStatus[220];
-		str_format(aStatus, sizeof(aStatus), "%s · %d%s%s", Category == SKINS ? BcLocalize("Skins") : "TeeData", static_cast<int>(State.m_vMatches.size()),
+		str_format(aStatus, sizeof(aStatus), "%s · %d%s%s", Category == SKINS ? BcLocalize("Skins") : (Category == HUD || Category == EXTRAS) ? "DDNet Workshop" : "TeeData", static_cast<int>(State.m_vMatches.size()),
 			IsLoading ? " · " : IsPartial ? " · " :
 						"",
 			IsLoading ? BcLocalize("Loading catalog") : IsPartial ? BcLocalize("Catalog incomplete. Try Refresh.") :

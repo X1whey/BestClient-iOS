@@ -2452,6 +2452,7 @@ void CHud::OnRender()
 			RenderConnectionWarning();
 		RenderTeambalanceWarning();
 		// bestclient
+		// bestclient
 		if(g_Config.m_ClShowRecord)
 			RenderRecord();
 	}

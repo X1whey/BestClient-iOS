@@ -1,0 +1,24 @@
+{
+  "name": "BestClient",
+  "identifier": "com.bestclient.ios.source",
+  "iconURL": "https://raw.githubusercontent.com/X1whey/BestClient-iOS/freebuff/b03c9fdac194c20e572c9892/data/BestClient/bc_icon.png",
+  "apps": [
+    {
+      "name": "BestClient",
+      "bundleIdentifier": "com.bestclient.ios",
+      "developerName": "BestProject Team",
+      "subtitle": "DDNet client for iPhone",
+      "iconURL": "https://raw.githubusercontent.com/X1whey/BestClient-iOS/freebuff/b03c9fdac194c20e572c9892/data/BestClient/bc_icon.png",
+      "versions": [
+        {
+          "version": "10.9",
+          "buildVersion": "10.9",
+          "date": "2026-12-27",
+          "downloadURL": "https://www.dropbox.com/scl/fi/tzta5y1gep42pkvzbl61n/BestClient.ipa?rlkey=m3coavwnuv8iwu1cjgyilkwfg&dl=1",
+          "size": 54404709,
+          "localizedDescription": "Fix update_altstore.py variable order"
+        }
+      ]
+    }
+  ]
+}

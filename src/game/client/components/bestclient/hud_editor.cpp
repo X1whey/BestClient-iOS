@@ -406,6 +406,8 @@ void CHudEditor::CollectModuleVisuals(SModuleVisual *pOut, int &Count) const
 		AddModule(HudLayout::MODULE_FPS);
 	if(!CHudModules::WatermarkReplacesCounter(false) && g_Config.m_ClShowpred)
 		AddModule(HudLayout::MODULE_PING);
+#if !defined(CONF_PLATFORM_IOS)
+#endif
 	AddModule(HudLayout::MODULE_EDGE_INFO);
 	AddModule(HudLayout::MODULE_FINISH_PREDICTION);
 	AddModule(HudLayout::MODULE_KEYSTROKES_KEYBOARD);

@@ -139,17 +139,6 @@ void IosHapticImpact()
 	[s_pGenerator impactOccurred];
 }
 
-void IosAudioSessionDeactivate()
-{
-	AVAudioSession *pSession = [AVAudioSession sharedInstance];
-	NSError *pError = nil;
-	[pSession setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:&pError];
-	if(pError)
-	{
-		log_warn("ios", "Failed to deactivate audio session: %s", [[pError localizedDescription] UTF8String]);
-	}
-}
-
 const char *InitIos()
 {
 	char *pBasePath = SDL_GetBasePath();

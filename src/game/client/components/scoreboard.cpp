@@ -1691,6 +1691,7 @@ CUi::EPopupMenuFunctionResult CScoreboard::CScoreboardPopupContext::Render(void 
 		SayNamed("/swap");
 	});
 
+
 	const int LocalId = pScoreboard->GameClient()->m_aLocalIds[g_Config.m_ClDummy];
 	const int LocalTeam = LocalId >= 0 ? pScoreboard->GameClient()->m_Teams.Team(LocalId) : TEAM_FLOCK;
 	const int TargetTeam = pScoreboard->GameClient()->m_Teams.Team(pPopupContext->m_ClientId);

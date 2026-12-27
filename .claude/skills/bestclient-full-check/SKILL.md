@@ -43,6 +43,28 @@ Give each item one result:
 Compare with working DDNet (`X1whey/ddnet`), as Nimiks requires.
 Do not guess. If the code does not show it, say so.
 
+## Step 2b. iPhone Reality Check
+
+BestClient runs on iPhone only. Every feature must be checked against iPhone reality, not desktop.
+For each item ask: can a finger on an iPhone touch screen do this?
+
+Search the whole code for desktop-only things and mark each one:
+- on-screen keyboard, key press or text input that expects a hardware keyboard (`SDL_TEXTINPUT`, `KeyEvent`, `Shift`, `Ctrl`, `Alt`, `Tab`);
+- mouse hover, mouse wheel, right click, cursor position, cursor image, tooltips, drag with title bar; scroll by wheel instead of touch drag;
+- window resize, fullscreen, minimize, multiple windows, `SDL_ShowCursor`, `SetWindowTitle`;
+- desktop-only menus: `Connect`, `Play`, `Configs`, `Fun`, map editor keys and hotkeys, console commands that need typing;
+- file picker, file path text field, copy and paste through system clipboard that needs desktop input;
+- Steam, Discord, updater, `system()` calls, external links that open a desktop browser;
+- any button or menu row whose handler only works on desktop, or does nothing, or is hidden on iOS.
+
+Give each such item one result:
+- `works on iPhone` — with function and line, how a finger uses it;
+- `broken on iPhone` — feature exists in UI or hotkey but cannot be used without a keyboard or mouse; give cause and a fix plan (touch replacement) or mark it as removed/hidden;
+- `missing touch UI` — the feature works in code but has no iPhone button or gesture to reach it.
+
+A control that is shown on screen but does nothing on iPhone is a bug, same as a crash. Report every one, even small.
+Never say a feature works just because desktop DDNet has it.
+
 ## Step 3. Fix
 
 Fix every bug found, not only the first two.
