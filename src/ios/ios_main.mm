@@ -82,6 +82,7 @@ int IosKeyboardViewOffset(SDL_Window *pWindow)
 
 static UIWindow *gs_pIosKeyboardWindow = nil;
 static volatile bool gs_IosAppBecameActive = false;
+static volatile bool gs_IosInitialActiveHandled = false;
 static id gs_pIosKeyboardObserver = nil;
 static CGFloat gs_IosKeyboardHeightPoints = 0.0;
 
@@ -226,5 +227,12 @@ bool IosAppBecameActive()
 	if(!gs_IosAppBecameActive)
 		return false;
 	gs_IosAppBecameActive = false;
+	// The first "became active" notification fires during initial launch and
+	// must not tear down freshly created sockets.
+	if(!gs_IosInitialActiveHandled)
+	{
+		gs_IosInitialActiveHandled = true;
+		return false;
+	}
 	return true;
 }

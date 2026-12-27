@@ -1230,6 +1230,8 @@ void CClient::RecreateBrokenSockets(bool Force)
 	// Reconnect afterwards, so the server can be rejoined with timeout protection.
 	char aConnectAddress[sizeof(m_aConnectAddressStr)];
 	str_copy(aConnectAddress, m_aConnectAddressStr);
+	char aConnectPassword[sizeof(m_aPassword)];
+	str_copy(aConnectPassword, m_aPassword);
 	const bool Reconnect = m_State != IClient::STATE_OFFLINE && m_State < IClient::STATE_QUITTING;
 	const bool ReconnectDummy = Reconnect && m_DummyConnected;
 	const bool DeactivateDummy = g_Config.m_ClDummy == 0;
@@ -1241,7 +1243,7 @@ void CClient::RecreateBrokenSockets(bool Force)
 
 	if(Reconnect)
 	{
-		Connect(aConnectAddress);
+		Connect(aConnectAddress, aConnectPassword[0] ? aConnectPassword : nullptr);
 		if(ReconnectDummy)
 		{
 			// The dummy is connected again when the main connection is ready.

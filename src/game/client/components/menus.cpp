@@ -321,7 +321,7 @@ int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pTe
 	}
 
 	// bestclient
-	if(ShownAlpha < 1.0f)
+	if(ShownAlpha <= 0.0f)
 		return 0;
 	// bestclient
 	return Ui()->DoButtonLogic(pButtonContainer, Checked, pRect, BUTTONFLAG_LEFT);
