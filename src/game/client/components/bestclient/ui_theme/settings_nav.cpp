@@ -457,7 +457,7 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 					CollectVisibleLeaves(s_aTclientLeaves, TclientLeafCount, aFirstLeaves, FirstCount);
 				else
 					CollectVisibleLeaves(s_aBestclientLeaves, BestclientLeafCount, aFirstLeaves, FirstCount);
-				if(FirstCount > 0 && GroupForLeaf(CurLeaf) != Group)
+				if(FirstCount > 0)
 					ApplyLeaf(this, aFirstLeaves[0]);
 			}
 			else
