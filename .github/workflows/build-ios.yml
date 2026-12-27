@@ -59,6 +59,58 @@ jobs:
           zip -qry artifacts/BestClient.ipa Payload
           ls -la artifacts
 
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="build-${{ github.run_id }}"
+          gh release create "$TAG" artifacts/BestClient.ipa \
+            --title "$TAG" \
+            --notes "BestClient iOS build ${{ github.run_id }}" \
+            --repo "${{ github.repository }}"
+
+      - name: Update AltStore source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          python3 - <<'PY'
+import json, plistlib, datetime, subprocess, os
+ipa = "artifacts/BestClient.ipa"
+app = "Payload/BestClient.app"
+with open(f"{app}/Info.plist", "rb") as f:
+    info = plistlib.load(f)
+version = str(info.get("CFBundleShortVersionString", "1.0"))
+build = str(info.get("CFBundleVersion", version))
+size = os.path.getsize(ipa)
+date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+note = subprocess.check_output(["git", "log", "-1", "--pretty=%s"], text=True).strip() or "Build"
+url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/build-{os.environ['GITHUB_RUN_ID']}/BestClient.ipa"
+path = "apps.json"
+with open(path) as f:
+    data = json.load(f)
+app0 = data["apps"][0]
+ver = {
+    "version": version,
+    "buildVersion": build,
+    "date": date,
+    "downloadURL": url,
+    "size": size,
+    "localizedDescription": note,
+}
+app0["versions"] = [ver] + [v for v in app0.get("versions", []) if v.get("buildVersion") != build][:4]
+with open(path, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add apps.json
+          git commit -m "Update AltStore source for build ${{ github.run_id }}" || echo "no changes"
+          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "HEAD:${{ github.ref_name }}"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

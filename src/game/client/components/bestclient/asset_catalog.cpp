@@ -607,6 +607,8 @@ namespace
 				const auto File = JsonString(json_object_get(pItem, "file_path"));
 				Asset.m_FileUrl = AssetUrl(File, m_Category);
 				Asset.m_ThumbUrl = AssetUrl(JsonString(json_object_get(pItem, "thumbnail_path")), m_Category);
+				if(Asset.m_ThumbUrl.empty())
+					Asset.m_ThumbUrl = Asset.m_FileUrl;
 				const auto Checksum = JsonString(json_object_get(pItem, "checksum"));
 				const int64_t Bytes = JsonInt(json_object_get(pItem, "size"));
 				const int64_t Width = JsonInt(json_object_get(pItem, "width"));
@@ -756,6 +758,8 @@ namespace
 				Asset.m_Name = Name;
 				Asset.m_FileUrl = std::string(DDSTATS_BASE) + Href;
 				Asset.m_ThumbUrl = std::string(DDSTATS_BASE) + "/static/rendered/" + UrlEncode(Name) + ".png";
+				if(Asset.m_ThumbUrl.empty())
+					Asset.m_ThumbUrl = Asset.m_FileUrl;
 				if(Asset.m_FileUrl.size() > MAX_REQUEST_URL_LENGTH || Asset.m_ThumbUrl.size() > MAX_REQUEST_URL_LENGTH)
 					continue;
 				Asset.m_SearchName = Normalize(Asset.m_Name);
@@ -838,6 +842,8 @@ namespace
 				else if(!UrlView.empty())
 					ThumbUrl = FileUrl;
 				else
+					ThumbUrl = FileUrl;
+				if(ThumbUrl.empty())
 					ThumbUrl = FileUrl;
 				if(FileUrl.empty())
 					continue;
@@ -1572,7 +1578,7 @@ class CAssetCatalog::CImpl
 			}
 			m_pPreviewJob.reset();
 		}
-		if(m_pPreviewJob || m_pPreviewRequest || Now - m_LastRender >= time_freq() / 4)
+		if(m_pPreviewJob || m_pPreviewRequest || Now - m_LastRender >= time_freq() / 8)
 			return;
 		for(const SPreviewKey &Wanted : m_vWanted)
 		{
