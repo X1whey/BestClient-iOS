@@ -1302,7 +1302,6 @@ if(CMAKE_OSX_ARCHITECTURES AND TARGET_OS STREQUAL "mac")
 endif()
 
 set(RUST_SRC
-      src/game/client/components/bestclient/voice/transport.rs # bestclient
       ${RUST_BASE}
       ${RUST_ENGINE_INTERFACE}
       ${RUST_ENGINE_SHARED}
@@ -3148,10 +3147,6 @@ if(CLIENT)
     components/bestclient/visualizer/source_pulse.cpp
     components/bestclient/visualizer/source_wasapi.cpp
     components/bestclient/visualizer/types.h
-    components/bestclient/voice/protocol.h
-    components/bestclient/voice/voice.cpp
-    components/bestclient/voice/voice.h
-    components/bestclient/voice/voice_server_ca.h # bestclient
     components/bestclient/vote_map_preview.cpp
     components/bestclient/vote_map_preview.h
     components/bestclient/weapon_vfx.cpp
@@ -4852,10 +4847,6 @@ foreach(target ${TARGETS_LINK})
 endforeach()
 
 if(PRECOMPILE_HEADERS AND NOT CMAKE_VERSION VERSION_LESS 3.16)
-  if(CLIENT AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    # Clang can fail to emit the voice ring buffer template with the shared PCH.
-    set_source_files_properties(src/game/client/components/bestclient/voice/voice.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
-  endif()
   foreach(target engine-shared game-client game-server-without-main game-shared testrunner)
     if(TARGET ${target})
       target_precompile_headers(${target} PRIVATE src/pch.h)
