@@ -24,9 +24,9 @@
           "version": "10.9",
           "buildVersion": "10.9",
           "date": "2026-12-27",
-          "downloadURL": "https://www.dropbox.com/scl/fi/tzta5y1gep42pkvzbl61n/BestClient.ipa?rlkey=m3coavwnuv8iwu1cjgyilkwfg&dl=1",
-          "size": 54404709,
-          "localizedDescription": "Restored HUD and Extras asset catalog categories. Removed voice chat. Faster and more reliable card thumbnails. Added AltStore source for LiveContainer installs."
+          "downloadURL": "https://www.dropbox.com/scl/fi/3kgf10k0zjrryzm0vmrvk/BestClient.ipa?rlkey=ki8tjw4ee1736h4279sl1gnwu&dl=1",
+          "size": 54404702,
+          "localizedDescription": "Restored HUD and Extras asset catalog categories. Removed voice chat. Faster and more reliable card thumbnails. Added AltStore source for LiveContainer installs. Merged all work into main."
         }
       ]
     }
