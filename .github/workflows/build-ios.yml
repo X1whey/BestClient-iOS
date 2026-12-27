@@ -8,6 +8,8 @@ on:
 
 jobs:
   build-ios:
+    permissions:
+      contents: write
     runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
@@ -59,17 +61,6 @@ jobs:
           zip -qry artifacts/BestClient.ipa Payload
           ls -la artifacts
 
-
-      - name: Create GitHub release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          TAG="build-${{ github.run_id }}"
-          gh release create "$TAG" artifacts/BestClient.ipa \
-            --title "$TAG" \
-            --notes "BestClient iOS build ${{ github.run_id }}" \
-            --repo "${{ github.repository }}"
 
       - name: Update AltStore source
         env:
