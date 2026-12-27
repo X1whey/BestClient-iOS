@@ -6,3 +6,5 @@
 2026-12-27 | Local server connect used localhost and no password | Update() now uses 127.0.0.1 + Client()->Connect(address, password) | fixed | 65d116800
 2026-12-27 | Checkbox search highlight ran before input and could scroll during toggle | DrawItemHighlight moved after DoButtonLogic in DoButton_CheckBox_Common | fixed | 64c0dcd16
 2026-12-27 | Motion blur FBO not checked for completeness before blit | Added glCheckFramebufferStatus checks before blit | fixed (static) | 64c0dcd16
+2026-12-27 | Tests tab caused invalid settings page / dead code | Removed Tests tab completely | fixed | 4059e2f44
+2026-12-27 | iOS forced socket recreation on every app activation tore down joins | Reverted to ddnet RecreateBrokenSockets() without Force | fixed (static) | 4059e2f44

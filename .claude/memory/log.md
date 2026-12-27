@@ -1,3 +1,14 @@
+## 2026-12-27 — Tests removed, socket fix, skills added
+
+What Nimiks asked: Remove Tests tab, fix BestClient tab and join ejections, build IPA, add 20 skills.
+What was done: Removed SETTINGS_TESTS, RenderSettingsTests, tab entry, diag hooks, report/screenshot writer. Reverted iOS socket recreation to ddnet behavior (no forced teardown; no password copy; PumpNetwork calls RecreateBrokenSockets() only). Added invalid settings page fallback. Built run 52049200739 (success). Uploaded IPA to Dropbox /BestClient.
+Commit build branch: 4059e2f44
+Run: https://github.com/X1whey/BestClient-iOS/actions/runs/52049200739
+IPA: https://www.dropbox.com/scl/fi/v9bwy272n336prfvzby02/BestClient.ipa?rlkey=13iwyo8e2r6kvu325rn74xvo5&dl=0
+Size: 54774689 bytes
+SHA256: c79b6eda5c6b7e9359e9fa52bad42f911b711861c0e105d2b65bf0f93db3b33d
+Added 20 skills (82 files) to .claude/skills.
+
 ## 2026-12-27 — Full check and build (final)
 
 What Nimiks asked: Full bestclient-full-check, fix all bugs, build, upload IPA.
