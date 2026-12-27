@@ -58,3 +58,18 @@ What was done: Fixed DoButton_MenuTab alpha gating; fixed iOS app-active socket 
 Commit: eda299899ca15287d0a861ea6fe52b9313c56e44
 Files read: settings_nav.cpp, local_server.cpp, ios_server.cpp, client.cpp, menus.cpp, ios_main.mm.
 Open: on-device verification of both fixes; full repository audit.
+
+## 2026-12-27 — Restore pre-Tests build (device launch)
+
+What Nimiks asked: Device test of run 52106428179 still did not launch; restore old working pre-Tests build (CircleCI build 62, commit c662103), build IPA via GitHub Actions, run simulator check, upload to Dropbox /BestClient (one file, delete old), and list launch-affecting differences.
+
+What was done: Reset working branch to c662103 and kept build-ios.yml/ios-simulator-check.yml; force-pushed. Build run 52119044286 succeeded; simulator run 52119115637 succeeded. Deleted old Dropbox IPA and uploaded new one via DROPBOX_SAVE_URL; created shared link. Created GitHub release build-52119044286 with IPA asset.
+
+Commit: 86f6b0942 (freebuff build branch)
+Run: https://github.com/X1whey/BestClient-iOS/actions/runs/52119044286
+Simulator run: https://github.com/X1whey/BestClient-iOS/actions/runs/52119115637
+IPA: https://www.dropbox.com/scl/fi/gpj68k5brnl11jj026h95/BestClient.ipa?rlkey=ch25qulghx8foav061rnik9ib&dl=0
+Size: 55488208 bytes
+SHA256: c25448ccb79a26eff30bf74960d064ea6ff75a6ead3b58af10a2fd8f503a4b01
+
+Open: On-device launch verification of restored build.
