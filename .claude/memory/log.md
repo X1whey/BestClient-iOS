@@ -1,3 +1,14 @@
+## 2026-12-27 — Full check and build (final)
+
+What Nimiks asked: Full bestclient-full-check, fix all bugs, build, upload IPA.
+What was done: Fixed asset catalog thumbnail WebP suffix; fixed local server connect path; moved checkbox search highlight after input in DoButton_CheckBox_Common; added motion blur FBO completeness check; updated checklist. Built run 52046970946 (success). Uploaded new IPA to Dropbox /BestClient.
+Commit build branch: 64c0dcd16
+Run: https://github.com/X1whey/BestClient-iOS/actions/runs/52046970946
+IPA: https://www.dropbox.com/scl/fi/ejn7mda7xczcf38cudqdy/BestClient.ipa?rlkey=51ox4vubrc9i9zhl253a2uoow&dl=0
+Size: 54778685 bytes
+SHA256: d4884ad12567a62a90b0ea264830689067b9b645440535ffa4c5940b1c08aae7
+Open: motion blur FBO completeness needs on-device verification.
+
 ## 2026-12-27 — Full check and build
 
 What Nimiks asked: Run full bestclient-full-check, fix all bugs, build, upload IPA.
