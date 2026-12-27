@@ -397,10 +397,10 @@ int CMenus::DoButton_CheckBox_Common(const void *pId, const char *pText, const c
 	Ui()->DoLabel(&Label, pText, Box.h * CUi::ms_FontmodHeight, TEXTALIGN_ML);
 
 	// bestclient
+	int Logic = Ui()->DoButtonLogic(pId, 0, pRect, Flags);
 	BestClientSettingsSearch::DrawItemHighlight(pId, pRect);
+	return Logic;
 	// bestclient
-
-	return Ui()->DoButtonLogic(pId, 0, pRect, Flags);
 }
 
 bool CMenus::DoLine_RadioMenu(CUIRect &View, const char *pLabel, std::vector<CButtonContainer> &vButtonContainers, const std::vector<const char *> &vLabels, const std::vector<int> &vValues, int &Value)
