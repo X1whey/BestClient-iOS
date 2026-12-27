@@ -1,6 +1,9 @@
 name: iOS Simulator Check (BestClient)
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -74,8 +77,14 @@ jobs:
             local name="$1"
             shift
             xcrun simctl terminate "$DEVICE_ID" com.bestclient.ios >/dev/null 2>&1 || true
-            xcrun simctl launch "$DEVICE_ID" com.bestclient.ios "$@" >/tmp/launch.log 2>&1 || true
+            xcrun simctl launch "$DEVICE_ID" com.bestclient.ios "$@" >/tmp/launch.log 2>&1
             sleep 12
+            # The app must still be alive after launch: a crash or exit fails the job
+            if ! xcrun simctl spawn "$DEVICE_ID" launchctl list 2>/dev/null | grep -q "com.bestclient.ios"; then
+              echo "App died after launch (shot ${name}), launch log:" >&2
+              cat /tmp/launch.log >&2
+              exit 1
+            fi
             xcrun simctl io "$DEVICE_ID" screenshot "artifacts/screenshots/${name}.png"
           }
 

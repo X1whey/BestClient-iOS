@@ -284,6 +284,8 @@ void CGameClient::OnConsoleInit()
 		pComponent->OnInterfacesInit(this);
 
 	m_LocalServer.OnInterfacesInit(this);
+	// bestclient: remove stale port and auth files of previous client processes
+	m_LocalServer.OnInit();
 
 	// let all the other components register their console commands
 	for(auto &pComponent : m_vpAll)

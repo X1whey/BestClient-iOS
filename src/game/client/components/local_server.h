@@ -12,6 +12,7 @@
 class CLocalServer : public CComponentInterfaces
 {
 public:
+	void OnInit();
 	bool RunServer(const std::vector<const char *> &vpArguments);
 	// bestclient
 	bool RunTraining(const std::vector<const char *> &vpArguments);

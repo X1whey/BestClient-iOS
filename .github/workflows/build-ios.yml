@@ -3,8 +3,16 @@ name: Build iOS (BestClient)
 on:
   push:
     branches:
-      - "freebuff/b03c9fdac194c20e572c9892"
+      - main
+      - "freebuff/**"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-ios:
@@ -47,6 +55,8 @@ jobs:
           cargo --version
 
       - name: Build device app
+        env:
+          IOS_BUILD_NUMBER: ${{ github.run_id }}
         run: |
           set -e
           export PATH="$HOME/.cargo/bin:$PATH"
@@ -61,10 +71,22 @@ jobs:
           zip -qry artifacts/BestClient.ipa Payload
           ls -la artifacts
 
-
-      - name: Update AltStore source
+      - name: Publish IPA release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="ios-build-${{ github.run_id }}"
+          gh release create "$TAG" artifacts/BestClient.ipa \
+            --prerelease \
+            --title "BestClient iOS build ${{ github.run_number }}" \
+            --notes "Automated iOS build from main (${GITHUB_SHA::7})." \
+            --target "$GITHUB_SHA"
+          echo "IPA_DOWNLOAD_URL=${{ github.server_url }}/${{ github.repository }}/releases/download/$TAG/BestClient.ipa" >> "$GITHUB_ENV"
+
+      - name: Update AltStore source
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -e
           python3 scripts/update_altstore.py

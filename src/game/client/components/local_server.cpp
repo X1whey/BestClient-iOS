@@ -1,6 +1,7 @@
 #include "local_server.h"
 
 #include <base/fs.h>
+#include <base/io.h>
 #include <base/mem.h>
 #include <base/net.h>
 #include <base/process.h>
@@ -28,6 +29,23 @@ static const char *PortFile(char *pBuf, unsigned BufSize)
 	return pBuf;
 }
 
+void CLocalServer::OnInit()
+{
+	// Remove port and auth files of previous client processes, they are stale
+	Storage()->ListDirectory(IStorage::TYPE_SAVE, "", [](const char *pName, int IsDir, int, void *pUser) {
+		if(IsDir || !str_startswith(pName, "local_server_port.") || !str_endswith(pName, ".txt"))
+			return;
+		static_cast<CLocalServer *>(pUser)->Storage()->RemoveFile(pName, IStorage::TYPE_SAVE);
+	}, this);
+}
+
+void CLocalServer::RemoveAuthFile()
+{
+	char aAuthFile[IO_MAX_PATH_LENGTH];
+	str_format(aAuthFile, sizeof(aAuthFile), "local_server_auth.%d.txt", process_id());
+	Storage()->RemoveFile(aAuthFile, IStorage::TYPE_SAVE);
+}
+
 void CLocalServer::Reset()
 {
 	mem_zero(m_aRconPassword, sizeof(m_aRconPassword));
@@ -36,11 +54,14 @@ void CLocalServer::Reset()
 	m_ConnectRequested = false;
 
 	// bestclient
-	if(m_Training)
+	const bool Training = m_Training;
+	m_Training = false;
+	if(Training)
 		return;
 	// bestclient
 	char aPortFile[IO_MAX_PATH_LENGTH];
 	Storage()->RemoveFile(PortFile(aPortFile, sizeof(aPortFile)), IStorage::TYPE_SAVE);
+	RemoveAuthFile();
 }
 
 void CLocalServer::WaitForPort()
@@ -63,6 +84,12 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	Client()->AddWarning(SWarning(Localize("Local server is not available on iOS.")));
 	return false;
 #else
+	// bestclient
+	// Kill a previous server first, otherwise its process handle is lost and
+	// the old server cannot be stopped from the UI anymore
+	if(m_Process != INVALID_PROCESS)
+		KillServer();
+	m_Training = false;
 	Reset();
 
 	char aPortFile[IO_MAX_PATH_LENGTH];
@@ -73,9 +100,31 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	char aAuthCommand[64 + sizeof(m_aRconPassword)];
 	str_format(aAuthCommand, sizeof(aAuthCommand), "auth_add %s admin %s", DEFAULT_SAVED_RCON_USER, m_aRconPassword);
 
+	// Pass the RCON password by file: process arguments are visible to other
+	// processes via ps. The file is removed once the server reported its port.
+	char aAuthFile[IO_MAX_PATH_LENGTH];
+	str_format(aAuthFile, sizeof(aAuthFile), "local_server_auth.%d.txt", process_id());
+	char aAuthPath[IO_MAX_PATH_LENGTH] = "";
+	if(IOHANDLE File = Storage()->OpenFile(aAuthFile, IOFLAG_WRITE, IStorage::TYPE_SAVE))
+	{
+		char aAuthLine[64 + sizeof(m_aRconPassword)];
+		str_format(aAuthLine, sizeof(aAuthLine), "auth_add %s admin %s\n", DEFAULT_SAVED_RCON_USER, m_aRconPassword);
+		io_write(File, aAuthLine, str_length(aAuthLine));
+		io_close(File);
+		Storage()->GetCompletePath(IStorage::TYPE_SAVE, aAuthFile, aAuthPath, sizeof(aAuthPath));
+	}
+
 	std::vector<const char *> vpArgumentsWithAuth = vpArguments;
 	vpArgumentsWithAuth.push_back(aPortFileCommand);
-	vpArgumentsWithAuth.push_back(aAuthCommand);
+	if(aAuthPath[0] != '\0')
+	{
+		vpArgumentsWithAuth.push_back("-f");
+		vpArgumentsWithAuth.push_back(aAuthPath);
+	}
+	else
+	{
+		vpArgumentsWithAuth.push_back(aAuthCommand);
+	}
 	// bestclient
 	return Launch(vpArgumentsWithAuth);
 #endif
@@ -90,6 +139,11 @@ bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
 	Client()->AddWarning(SWarning(Localize("Training play is not available on iOS. You can still edit, export and share training maps.")));
 	return false;
 #else
+	// bestclient
+	// Kill a previous server first, otherwise its process handle is lost and
+	// the old server cannot be stopped from the UI anymore
+	if(m_Process != INVALID_PROCESS)
+		KillServer();
 	m_Training = true;
 	return Launch(vpArguments);
 #endif
@@ -232,18 +286,22 @@ void CLocalServer::Update()
 			{
 				m_Port = Port;
 				m_WaitingForPort = false;
+				// bestclient: the server has read the auth file by now
+				RemoveAuthFile();
 			}
 		}
 
 		if(m_WaitingForPort)
 		{
 			const std::chrono::nanoseconds Waiting = time_get_nanoseconds() - m_StartTime;
-			if(Waiting > std::chrono::seconds(5))
+			if(Waiting > std::chrono::seconds(15))
 			{
 				// Treat a missing port report as a startup failure: never connect to a
 				// port the server did not report. Keep the RCON password until the
 				// server is gone.
 				m_WaitingForPort = false;
+				// bestclient: the auth file is stale once startup failed
+				RemoveAuthFile();
 				if(m_ConnectRequested)
 				{
 					m_ConnectRequested = false;

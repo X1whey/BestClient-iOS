@@ -377,6 +377,7 @@ class ITranslateBackendHttp : public ITranslateBackend
 protected:
 	using ITranslateBackend::ITranslateBackend;
 	std::shared_ptr<IHttpRequest> m_pHttpRequest;
+	char m_aNoRequestError[160] = "Invalid translation URL. Use HTTPS, localhost or a LAN IP without an API key.";
 	virtual bool ParseResponse(CTranslateResponse &Out) = 0;
 	virtual bool ParseHttpError() const { return false; }
 
@@ -403,7 +404,7 @@ public:
 	{
 		if(!m_pHttpRequest)
 		{
-			str_copy(Out.m_Text, "Invalid translation URL. Use HTTPS, localhost or a LAN IP without an API key.");
+			str_copy(Out.m_Text, m_aNoRequestError);
 			return false;
 		}
 		if(m_pHttpRequest->State() == EHttpState::RUNNING || m_pHttpRequest->State() == EHttpState::QUEUED)
@@ -597,6 +598,14 @@ public:
 	CTranslateBackendDeepL(IHttp &Http, const char *pText, const char *pSource, const char *pTarget, const char *pName) :
 		ITranslateBackendHttp(pName)
 	{
+		// bestclient: the default DeepL endpoint rejects keyless requests with a
+		// bare 403; explain the required setting instead of making the request.
+		if(!g_Config.m_TcTranslateKey[0] && !g_Config.m_TcTranslateEndpoint[0])
+		{
+			str_copy(m_aNoRequestError, "DeepL needs an API key: set tc_translate_key in the settings.");
+			return;
+		}
+
 		char aTarget[16] = "";
 		char aSource[16] = "";
 		EncodeDeepLLanguage(pTarget, aTarget, sizeof(aTarget), true);
