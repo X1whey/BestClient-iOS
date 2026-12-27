@@ -136,6 +136,7 @@ extern "C" int IosRunEmbeddedServer(SIosEmbeddedServerControl *pControl, int arg
 	pEngine->Init();
 	pConsole->Init();
 	pConfigManager->Init();
+	g_Config = SavedConfig;
 	s_ConfigMutationInProgress.store(false);
 
 	pServer->RegisterCommands();
@@ -262,6 +263,31 @@ extern "C" int IosRunEmbeddedServer(SIosEmbeddedServerControl *pControl, int arg
 	s_EmbeddedServerRunning.store(false);
 
 	pServerLogger->OnServerDeletion();
+
+	// Restore only server-flagged variables from the captured client config.
+	pConfigManager->VisitVariables([](SConfigVariable *pVar, void *pUserData) {
+		const CConfig *pSaved = static_cast<const CConfig *>(pUserData);
+		if(!(pVar->m_Flags & CFGFLAG_SERVER))
+			return;
+		if(pVar->m_Type == SConfigVariable::VAR_INT)
+		{
+			auto *p = static_cast<SIntConfigVariable *>(pVar);
+			const size_t Offset = reinterpret_cast<const char *>(p->m_pVariable) - reinterpret_cast<const char *>(&g_Config);
+			*p->m_pVariable = *reinterpret_cast<const int *>(reinterpret_cast<const char *>(pSaved) + Offset);
+		}
+		else if(pVar->m_Type == SConfigVariable::VAR_COLOR)
+		{
+			auto *p = static_cast<SColorConfigVariable *>(pVar);
+			const size_t Offset = reinterpret_cast<const char *>(p->m_pVariable) - reinterpret_cast<const char *>(&g_Config);
+			*p->m_pVariable = *reinterpret_cast<const unsigned *>(reinterpret_cast<const char *>(pSaved) + Offset);
+		}
+		else if(pVar->m_Type == SConfigVariable::VAR_STRING)
+		{
+			auto *p = static_cast<SStringConfigVariable *>(pVar);
+			const size_t Offset = reinterpret_cast<const char *>(p->m_pStr) - reinterpret_cast<const char *>(&g_Config);
+			str_copy(p->m_pStr, reinterpret_cast<const char *>(pSaved) + Offset, p->m_MaxSize);
+		}
+	}, &SavedConfig);
 
 	if(pControl)
 		pControl->ClearServer();

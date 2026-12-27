@@ -442,26 +442,21 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 		const ColorRGBA *pGroupInactive = NavOnLeft ? &GroupInactive : nullptr;
 		const ColorRGBA *pGroupActive = NavOnLeft ? &GroupActive : nullptr;
 		const ColorRGBA *pGroupHover = NavOnLeft ? &GroupHover : nullptr;
-		if(DoButton_MenuTab(&s_aGroupButtons[Group], apGroupNames[Group], Expanded || CurGroup == Group, &GroupButton, NavCorners, nullptr, pGroupInactive, pGroupActive, pGroupHover, 10.0f, nullptr, true, IGraphics::CORNER_NONE, -1.0f, ExploreLock ? 0.35f : 1.0f) && !ExploreLock)
+			if(DoButton_MenuTab(&s_aGroupButtons[Group], apGroupNames[Group], Expanded || CurGroup == Group, &GroupButton, NavCorners, nullptr, pGroupInactive, pGroupActive, pGroupHover, 10.0f, nullptr, true, IGraphics::CORNER_NONE, -1.0f, ExploreLock ? 0.35f : 1.0f) && !ExploreLock)
 		{
-			if(!s_aExpandedGroup[Group])
-			{
-				for(int Other = 0; Other < SETTINGS_NAV_GROUP_COUNT; ++Other)
-					s_aExpandedGroup[Other] = Other == Group;
+			for(int Other = 0; Other < SETTINGS_NAV_GROUP_COUNT; ++Other)
+				s_aExpandedGroup[Other] = Other == Group;
 
-				int aFirstLeaves[SETTINGS_NAV_LEAF_COUNT];
-				int FirstCount = 0;
-				if(Group == SETTINGS_NAV_GROUP_DDNET)
-					CollectVisibleLeaves(s_aDdnetLeaves, DdnetLeafCount, aFirstLeaves, FirstCount);
-				else if(Group == SETTINGS_NAV_GROUP_TCLIENT)
-					CollectVisibleLeaves(s_aTclientLeaves, TclientLeafCount, aFirstLeaves, FirstCount);
-				else
-					CollectVisibleLeaves(s_aBestclientLeaves, BestclientLeafCount, aFirstLeaves, FirstCount);
-				if(FirstCount > 0)
-					ApplyLeaf(this, aFirstLeaves[0]);
-			}
+			int aFirstLeaves[SETTINGS_NAV_LEAF_COUNT];
+			int FirstCount = 0;
+			if(Group == SETTINGS_NAV_GROUP_DDNET)
+				CollectVisibleLeaves(s_aDdnetLeaves, DdnetLeafCount, aFirstLeaves, FirstCount);
+			else if(Group == SETTINGS_NAV_GROUP_TCLIENT)
+				CollectVisibleLeaves(s_aTclientLeaves, TclientLeafCount, aFirstLeaves, FirstCount);
 			else
-				s_aExpandedGroup[Group] = false;
+				CollectVisibleLeaves(s_aBestclientLeaves, BestclientLeafCount, aFirstLeaves, FirstCount);
+			if(FirstCount > 0)
+				ApplyLeaf(this, aFirstLeaves[0]);
 			SaveSettingsNavExpanded(s_aExpandedGroup);
 		}
 		if(Group == SETTINGS_NAV_GROUP_BESTCLIENT)

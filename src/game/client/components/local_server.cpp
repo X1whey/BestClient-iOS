@@ -434,7 +434,7 @@ void CLocalServer::Update()
 			m_ConnectRequested = false;
 			char aAddress[32];
 			str_format(aAddress, sizeof(aAddress), "127.0.0.1:%d", m_Port);
-			GameClient()->m_Menus.Connect(aAddress);
+			Client()->Connect(aAddress, g_Config.m_Password);
 		}
 	}
 }
