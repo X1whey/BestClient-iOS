@@ -1,23 +1,23 @@
 # Client checklist
 
 ## Navigation styles
-- [ ] Open Settings -> BestClient tab (new nav style) — code: settings_nav.cpp RenderSettingsNavNewStyle; ok after alpha gating fix
-- [ ] Open Settings -> BestClient tab (old nav style) — RenderSettingsContentLegacyStyle; ok
-- [ ] Open every settings tab and sub-tab (new nav) — IsLeafVisible/ApplyLeaf; ok
-- [ ] Open every settings tab and sub-tab (old nav) — RenderSettingsPage; ok
+- [ ] Open Settings -> BestClient tab (new nav style) — RenderSettingsNavNewStyle (settings_nav.cpp); ok after alpha gating fix
+- [ ] Open Settings -> BestClient tab (old nav style) — RenderSettingsContentLegacyStyle (settings_nav.cpp); ok
+- [ ] Open every settings tab and sub-tab (new nav) — IsLeafVisible/ApplyLeaf (settings_nav.cpp); ok
+- [ ] Open every settings tab and sub-tab (old nav) — RenderSettingsPage (menus_settings.cpp); ok
 
 ## Settings rows / controls
-- [ ] Toggle (checkbox) on all settings pages — DoButton_CheckBox_Common / DoButton_CheckBoxAutoVMarginAndSet; not checked on device (no click feedback observed in code? logic present)
-- [ ] Slider — DoScrollbar*; ok
-- [ ] Dropdown — DoDropDown; ok
-- [ ] Text field — DoEditBox; ok
-- [ ] Button — DoButton_Menu/DoButton_MenuTab; ok
+- [ ] Toggle (checkbox) on all settings pages — DoButton_CheckBox_Common (menus.cpp:362) returns DoButtonLogic; DrawItemHighlight moved after logic; ok (static)
+- [ ] Slider — DoScrollbar*/DoSliderWithScaledValue (ui.cpp, ui_scrollregion.cpp); ok
+- [ ] Dropdown — DoDropDown (ui.cpp); ok
+- [ ] Text field — DoEditBox (ui.cpp); ok
+- [ ] Button — DoButton_Menu/DoButton_MenuTab (menus.cpp); ok (alpha gating fixed)
 
 ## Connection paths
 - [ ] Connect to regular server — Client()->Connect; ok
-- [ ] Connect to local server — CLocalServer::Update; changed to 127.0.0.1 + Client()->Connect(address, password)
+- [ ] Connect to local server — CLocalServer::Update; fixed to 127.0.0.1 + Client()->Connect(address, password)
 - [ ] Connect to training server — unavailable on iOS (warning); ok
-- [ ] Reconnect after minimize/resume — IosAppBecameActive socket handling; fixed earlier
+- [ ] Reconnect after minimize/resume — IosAppBecameActive socket handling; ok
 
 ## Config / identity
 - [ ] Config save/load, nickname, skin, password — config.cpp; ok
@@ -32,4 +32,9 @@
 - [ ] Asset preview thumbnails — fixed WebP suffix (ThumbUrl = FileUrl)
 
 ## Motion blur
-- [ ] Motion blur FBO completeness — not checked (needs device)
+- [ ] Motion blur FBO completeness — fixed: glCheckFramebufferStatus added before blit; device check still needed
+
+## Local server
+- [ ] Local server tab renders without crash — DoSliderWithScaledValue uses ms_LinearScrollbarScale (known pitfall 10); ok
+- [ ] Local server start/stop/restart — CLocalServer (local_server.cpp); ok (static)
+- [ ] Client settings survive embedded server — g_Config isolation (known pitfall 3); ok (static)
