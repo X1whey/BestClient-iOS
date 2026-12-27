@@ -22,6 +22,14 @@
       "versions": [
         {
           "version": "10.9",
+          "buildVersion": "52182705255",
+          "date": "2026-12-27",
+          "downloadURL": "https://github.com/X1whey/BestClient-iOS/releases/download/ios-build-52182705255/BestClient.ipa",
+          "size": 54403402,
+          "localizedDescription": "Fix CLocalServer build: static ListDirectory callback, declare RemoveAuthFile"
+        },
+        {
+          "version": "10.9",
           "buildVersion": "10.9",
           "date": "2026-12-27",
           "downloadURL": "https://www.dropbox.com/scl/fi/bgjlhpriwqffcngww4zwq/BestClient.ipa?rlkey=cp49yld3e9fkvyzqptsd5wwqr&dl=1",
