@@ -21,6 +21,14 @@
       ],
       "versions": [
         {
+          "version": "10.9.2",
+          "buildVersion": "52233275435",
+          "date": "2026-12-28",
+          "downloadURL": "https://github.com/X1whey/BestClient-iOS/releases/download/ios-build-52233275435/BestClient.ipa",
+          "size": 54316653,
+          "localizedDescription": "Restore RenderChangelog closing brace and scroll end lost in Training removal"
+        },
+        {
           "version": "10.9.1",
           "buildVersion": "52209391250",
           "date": "2026-12-28",
