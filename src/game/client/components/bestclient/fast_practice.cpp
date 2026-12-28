@@ -140,7 +140,7 @@ void CFastPractice::OnStateChange(int NewState, int OldState)
 
 bool CFastPractice::CanEnable() const
 {
-	if(Client()->State() != IClient::STATE_ONLINE || GameClient()->m_Training.Active())
+	if(Client()->State() != IClient::STATE_ONLINE)
 		return false;
 
 	if(!GameClient()->m_Snap.m_pLocalInfo || !GameClient()->m_Snap.m_pLocalCharacter)

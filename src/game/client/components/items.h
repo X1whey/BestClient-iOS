@@ -32,7 +32,7 @@ public:
 	void RenderLaserData(const CLaserData *pCurrent);
 	// bestclient
 	void ReconstructSmokeTrail(const CProjectileData *pCurrent, int DestroyTick);
-	void RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA InnerColor, float TicksBody, float TicksHead, int Type, bool TrainingDoor = false) const; // bestclient
+	void RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA InnerColor, float TicksBody, float TicksHead, int Type) const;
 
 private:
 	int m_BlueFlagOffset;

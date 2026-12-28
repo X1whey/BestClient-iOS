@@ -24,7 +24,7 @@ extern const char *GIT_SHORTREV_HASH;
 
 // TClient
 #ifndef TCLIENT_VERSION
-#define TCLIENT_VERSION "10.9.1"
+#define TCLIENT_VERSION "10.9.2"
 #endif
 
 // BestClient

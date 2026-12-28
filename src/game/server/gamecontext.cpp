@@ -1,9 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "gamecontext.h"
-// bestclient
-#include <game/server/bestclient/training_server.h>
-// bestclient
 
 #include "entities/character.h"
 #include "gamemodes/ddnet.h"
@@ -1224,15 +1221,7 @@ void CGameContext::OnTick()
 
 	// copy tuning
 	*m_World.GetTuning(0) = m_aTuningList[0];
-	// bestclient
-	if(TrainingServer().Active())
-		TrainingServer().BeforeTick(*this);
-	// bestclient
 	m_World.Tick();
-	// bestclient
-	if(TrainingServer().Active())
-		TrainingServer().AfterTick(*this);
-	// bestclient
 	m_PlayerMapping.Tick();
 
 	m_pController->Tick();
@@ -1583,10 +1572,6 @@ void CGameContext::OnClientPrepareInput(int ClientId, void *pInput)
 
 void CGameContext::OnClientDirectInput(int ClientId, const void *pInput)
 {
-	// bestclient
-	if(TrainingServer().Passive(ClientId))
-		return;
-	// bestclient
 	const CNetObj_PlayerInput *pPlayerInput = static_cast<const CNetObj_PlayerInput *>(pInput);
 
 	if(!m_pController->IsGamePaused())
@@ -1601,10 +1586,6 @@ void CGameContext::OnClientDirectInput(int ClientId, const void *pInput)
 
 void CGameContext::OnClientPredictedInput(int ClientId, const void *pInput)
 {
-	// bestclient
-	if(TrainingServer().Passive(ClientId))
-		return;
-	// bestclient
 	const CNetObj_PlayerInput *pApplyInput = static_cast<const CNetObj_PlayerInput *>(pInput);
 
 	if(pApplyInput == nullptr)
@@ -1624,10 +1605,6 @@ void CGameContext::OnClientPredictedInput(int ClientId, const void *pInput)
 
 void CGameContext::OnClientPredictedEarlyInput(int ClientId, const void *pInput)
 {
-	// bestclient
-	if(TrainingServer().Passive(ClientId))
-		return;
-	// bestclient
 	const CNetObj_PlayerInput *pApplyInput = static_cast<const CNetObj_PlayerInput *>(pInput);
 
 	if(pApplyInput == nullptr)
@@ -1650,11 +1627,6 @@ void CGameContext::OnClientPredictedEarlyInput(int ClientId, const void *pInput)
 		m_aPlayerHasInput[ClientId] = true;
 	}
 
-	// bestclient
-	if(TrainingServer().Active() && pInput && !(pApplyInput->m_PlayerFlags & (PLAYERFLAG_IN_MENU | PLAYERFLAG_CHATTING | PLAYERFLAG_SPEC_CAM)) &&
-		(pApplyInput->m_Direction || pApplyInput->m_Jump || pApplyInput->m_Hook))
-		TrainingServer().StartMoving(*this, ClientId);
-	// bestclient
 	if(!m_pController->IsGamePaused())
 		m_apPlayers[ClientId]->OnPredictedEarlyInput(pApplyInput);
 
@@ -1756,10 +1728,6 @@ void CGameContext::ProgressVoteOptions(int ClientId)
 
 void CGameContext::OnClientEnter(int ClientId)
 {
-	// bestclient
-	if(TrainingServer().Active())
-		TrainingServer().Enter(*this, ClientId);
-	// bestclient
 	if(m_TeeHistorianActive)
 	{
 		m_TeeHistorian.RecordPlayerReady(ClientId);
@@ -1895,10 +1863,6 @@ void CGameContext::OnClientInfoChange(int ClientId)
 
 void CGameContext::OnClientDrop(int ClientId, const char *pReason)
 {
-	// bestclient
-	if(TrainingServer().Active())
-		TrainingServer().Drop(*this, ClientId);
-	// bestclient
 	LogEvent("Disconnect", ClientId);
 
 	AbortVoteKickOnDisconnect(ClientId);
@@ -2249,24 +2213,6 @@ void CGameContext::OnMessage(int MsgId, CUnpacker *pUnpacker, int ClientId)
 
 	if(Server()->ClientIngame(ClientId))
 	{
-		// bestclient
-		if(TrainingServer().Active())
-		{
-			if(MsgId == NETMSGTYPE_CL_KILL && TrainingServer().OwnsPlayer(ClientId))
-			{
-				TrainingServer().Retry(*this, ClientId);
-				return;
-			}
-			if(MsgId == NETMSGTYPE_CL_SAY &&
-				TrainingServer().HandleChat(*this, ClientId, static_cast<CNetMsg_Cl_Say *>(pRawMsg)->m_pMessage))
-				return;
-			if(MsgId == NETMSGTYPE_CL_SETTEAM && TrainingServer().OwnsPlayer(ClientId))
-			{
-				TrainingServer().SetTeam(*this, ClientId, static_cast<CNetMsg_Cl_SetTeam *>(pRawMsg)->m_Team);
-				return;
-			}
-		}
-		// bestclient
 		switch(MsgId)
 		{
 		case NETMSGTYPE_CL_SAY:
@@ -4194,9 +4140,7 @@ void CGameContext::OnInit(const void *pPersistentData)
 	m_Layers.Init(Map(), false, false);
 	m_Collision.Init(&m_Layers);
 	m_World.Init(&m_Collision, m_aTuningList);
-	// bestclient
-	m_MapBugs = TrainingServer().Active() ? TrainingServer().OriginalBugs() : CMapBugs::Create(Map()->BaseName(), Map()->Size(), Map()->Sha256());
-	// bestclient
+	m_MapBugs = CMapBugs::Create(Map()->BaseName(), Map()->Size(), Map()->Sha256());
 
 	// Reset Tunezones
 	for(int i = 0; i < TuneZone::NUM; i++)
@@ -4273,14 +4217,6 @@ void CGameContext::OnInit(const void *pPersistentData)
 		m_pController = new CGameControllerMod(this);
 	else
 		m_pController = new CGameControllerDDNet(this);
-
-	// bestclient
-	if(TrainingServer().Active())
-	{
-		m_pController->m_pGameType = "Training";
-		TrainingServer().ResetPlayers();
-	}
-	// bestclient
 
 	for(const char *pReservedGameType : {"DM", "TDM", "CTF", "LMS", "LTS"})
 	{
@@ -4485,10 +4421,6 @@ void CGameContext::DeleteTempfile()
 
 bool CGameContext::OnMapChange(char *pNewMapName, int MapNameSize)
 {
-	// bestclient
-	if(TrainingServer().Active())
-		return TrainingServer().AllowsMap(pNewMapName);
-	// bestclient
 	char aConfig[IO_MAX_PATH_LENGTH];
 	str_format(aConfig, sizeof(aConfig), "maps/%s.cfg", g_Config.m_SvMap);
 
@@ -4692,10 +4624,6 @@ void CGameContext::LoadMapSettings()
 	}
 
 	char aBuf[IO_MAX_PATH_LENGTH];
-	// bestclient
-	if(TrainingServer().Active())
-		return;
-	// bestclient
 	str_format(aBuf, sizeof(aBuf), "maps/%s.map.cfg", g_Config.m_SvMap);
 	Console()->ExecuteFile(aBuf, IConsole::CLIENT_ID_NO_GAME);
 }

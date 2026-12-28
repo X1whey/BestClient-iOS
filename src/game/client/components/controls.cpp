@@ -623,7 +623,7 @@ void CControls::OnRender()
 bool CControls::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 {
 	// bestclient
-	if(GameClient()->IsWorldPaused() && !GameClient()->m_Training.Active())
+	if(GameClient()->IsWorldPaused())
 		return false;
 	// bestclient
 

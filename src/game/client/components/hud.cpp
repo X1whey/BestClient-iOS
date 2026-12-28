@@ -176,12 +176,6 @@ void CHud::OnInit()
 void CHud::RenderGameTimer()
 {
 	// bestclient
-	if(GameClient()->m_Training.Active())
-	{
-		GameClient()->m_Training.RenderTimer();
-		return;
-	}
-	// bestclient
 	// bestclient
 
 	float Half = m_Width / 2.0f;
@@ -229,10 +223,6 @@ void CHud::RenderGameTimer()
 
 void CHud::RenderPauseNotification()
 {
-	// bestclient
-	if(GameClient()->m_Training.Active())
-		return;
-	// bestclient
 	if(GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_PAUSED &&
 		!(GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_GAMEOVER))
 	{
