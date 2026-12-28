@@ -5,6 +5,7 @@
 
 #include "components/background.h"
 #include "components/bestclient/inputs.h" // bestclient
+#include "components/bestclient/motion_blur.h" // bestclient
 #include "components/bestclient/profiler.h" // bestclient
 #include "components/binds.h"
 #include "components/broadcast.h"
