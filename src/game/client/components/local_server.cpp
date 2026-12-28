@@ -88,8 +88,8 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	// Kill a previous server first, otherwise its process handle is lost and
 	// the old server cannot be stopped from the UI anymore
 	if(m_Process != INVALID_PROCESS)
-			KillServer();
-		Reset();
+		KillServer();
+	Reset();
 
 	char aPortFile[IO_MAX_PATH_LENGTH];
 	char aPortFileCommand[IO_MAX_PATH_LENGTH + 16];
@@ -127,6 +127,7 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	// bestclient
 	return Launch(vpArgumentsWithAuth);
 #endif
+}
 
 bool CLocalServer::Launch(std::vector<const char *> vpArgumentsWithAuth)
 {

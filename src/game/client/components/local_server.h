@@ -13,6 +13,7 @@ class CLocalServer : public CComponentInterfaces
 {
 public:
 	void OnInit();
+	bool RunServer(const std::vector<const char *> &vpArguments);
 	void KillServer();
 	bool IsServerRunning();
 	bool IsStarting() const { return m_WaitingForPort; }
