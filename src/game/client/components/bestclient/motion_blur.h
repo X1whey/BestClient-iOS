@@ -9,9 +9,21 @@
 #include <algorithm>
 #include <cmath>
 
+inline bool BcMotionBlurSupported()
+{
+#if defined(CONF_PLATFORM_IOS)
+	// iOS renders with OpenGL ES: copying the previous frame reads the EAGL
+	// default framebuffer (FBO blit / copy path), which is not supported by
+	// the driver and froze the app. Never enable it there.
+	return false;
+#else
+	return true;
+#endif
+}
+
 inline bool BcMotionBlurEnabled()
 {
-	return g_Config.m_BcMotionBlur != 0 && g_Config.m_BcMotionBlurStrength > 0;
+	return BcMotionBlurSupported() && g_Config.m_BcMotionBlur != 0 && g_Config.m_BcMotionBlurStrength > 0;
 }
 
 inline float BcMotionBlurAdvanceFrameTime(int64_t &LastTime)

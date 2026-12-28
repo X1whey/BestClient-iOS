@@ -391,6 +391,15 @@ void CGameClient::OnInit()
 {
 	const int64_t OnInitStart = time_get();
 
+	// bestclient: a saved motion blur setting must never freeze an unsupported
+	// renderer at startup, so turn it off and persist the fix
+	if(!BcMotionBlurSupported() && g_Config.m_BcMotionBlur != 0)
+	{
+		g_Config.m_BcMotionBlur = 0;
+		log_warn("motion_blur", "motion blur is not supported on this device, disabling");
+		ConfigManager()->Save();
+	}
+
 	Client()->SetLoadingCallback([this](IClient::ELoadingCallbackDetail Detail) {
 		const char *pTitle;
 		if(Detail == IClient::ELoadingCallbackDetail::DEMO || DemoPlayer()->IsPlaying())

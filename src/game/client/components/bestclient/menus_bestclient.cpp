@@ -2532,6 +2532,7 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 
 	RenderSettingsBestClientFx(RightColumn, true);
 
+#if !defined(CONF_PLATFORM_IOS)
 	const bool MotionBlurExpanded = g_Config.m_BcMotionBlur != 0;
 	const float MotionBlurExpandedTargetHeight = MarginSmall + LineSize;
 	const float MotionBlurExpandedHeight = BC_MODULE_REVEAL(MotionBlurExpanded, MotionBlurExpandedTargetHeight, Client()->RenderFrameTime());
@@ -2579,6 +2580,7 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 
 		Ui()->ClipDisable();
 	}
+#endif
 
 	RightColumn.HSplitTop(MarginBetweenViews, nullptr, &RightColumn);
 

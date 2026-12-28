@@ -78,8 +78,10 @@
 	{"Sampling FPS", SETTINGS_NAV_LEAF_BC_VISUALS, "Cursor Trail", &g_Config.m_BcCursorTrailSamplingFps, &g_Config.m_BcCursorTrail},
 	{"Disable movement", SETTINGS_NAV_LEAF_BC_VISUALS, "Cursor Trail", &g_Config.m_BcCursorTrailDisableMovement, &g_Config.m_BcCursorTrail},
 
+#if !defined(CONF_PLATFORM_IOS)
 	{"Motion Blur", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcMotionBlur, nullptr},
 	{"Blend strength", SETTINGS_NAV_LEAF_BC_VISUALS, "Motion Blur", &g_Config.m_BcMotionBlurStrength, &g_Config.m_BcMotionBlur},
+#endif
 
 	{"Animations", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcAnimations, nullptr},
 	{"Settings animation", SETTINGS_NAV_LEAF_BC_VISUALS, "Animations", &g_Config.m_BcModuleUiRevealAnimation, &g_Config.m_BcAnimations},
