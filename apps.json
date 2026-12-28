@@ -21,6 +21,14 @@
       ],
       "versions": [
         {
+          "version": "10.9.1",
+          "buildVersion": "52209391250",
+          "date": "2026-12-28",
+          "downloadURL": "https://github.com/X1whey/BestClient-iOS/releases/download/ios-build-52209391250/BestClient.ipa",
+          "size": 54400604,
+          "localizedDescription": "Add missing motion_blur.h include in gameclient.cpp"
+        },
+        {
           "version": "10.9",
           "buildVersion": "52182705255",
           "date": "2026-12-27",
