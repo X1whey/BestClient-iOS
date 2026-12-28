@@ -59,12 +59,6 @@ void CLocalServer::Reset()
 	m_WaitingForPort = false;
 	m_ConnectRequested = false;
 
-	// bestclient
-	const bool Training = m_Training;
-	m_Training = false;
-	if(Training)
-		return;
-	// bestclient
 	char aPortFile[IO_MAX_PATH_LENGTH];
 	Storage()->RemoveFile(PortFile(aPortFile, sizeof(aPortFile)), IStorage::TYPE_SAVE);
 	RemoveAuthFile();
@@ -94,9 +88,8 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	// Kill a previous server first, otherwise its process handle is lost and
 	// the old server cannot be stopped from the UI anymore
 	if(m_Process != INVALID_PROCESS)
-		KillServer();
-	m_Training = false;
-	Reset();
+			KillServer();
+		Reset();
 
 	char aPortFile[IO_MAX_PATH_LENGTH];
 	char aPortFileCommand[IO_MAX_PATH_LENGTH + 16];
@@ -134,26 +127,6 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments)
 	// bestclient
 	return Launch(vpArgumentsWithAuth);
 #endif
-}
-
-bool CLocalServer::RunTraining(const std::vector<const char *> &vpArguments)
-{
-#if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS)
-	// iOS cannot spawn the server binary: the sandbox blocks exec and the iOS build
-	// is compiled without the server (-DSERVER=OFF). Report it instead of failing later.
-	(void)vpArguments;
-	Client()->AddWarning(SWarning(Localize("Training play is not available on iOS. You can still edit, export and share training maps.")));
-	return false;
-#else
-	// bestclient
-	// Kill a previous server first, otherwise its process handle is lost and
-	// the old server cannot be stopped from the UI anymore
-	if(m_Process != INVALID_PROCESS)
-		KillServer();
-	m_Training = true;
-	return Launch(vpArguments);
-#endif
-}
 
 bool CLocalServer::Launch(std::vector<const char *> vpArgumentsWithAuth)
 {
@@ -191,10 +164,7 @@ bool CLocalServer::Launch(std::vector<const char *> vpArgumentsWithAuth)
 		m_Process = process_execute(aBuf, EShellExecuteWindowState::BACKGROUND, vpArgumentsWithAuth.data(), vpArgumentsWithAuth.size());
 		if(m_Process != INVALID_PROCESS)
 		{
-			// bestclient
-			if(!m_Training)
-				OnServerStarted();
-			// bestclient
+			OnServerStarted();
 			return true;
 		}
 		else

@@ -153,8 +153,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Localize("BestClient"), // bestclient
 			Localize("Profiles"), // TClient
 			Localize("Configs"), // TClient
-			Localize("Credits"), // bestclient
-			BcLocalize("Training")};
+			Localize("Credits");
 		const float TabHeight = std::min(36.0f, (TabBar.h - 14.0f) / (SETTINGS_LENGTH - 2)); // bestclient
 		static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 		const int TabCorners = NavOnLeft ? IGraphics::CORNER_L : IGraphics::CORNER_R;
@@ -175,9 +174,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			if(i == SETTINGS_BESTCLIENT)
 				GameClient()->m_BestClient.RenderSeasonalBestClientTabOrnament(Button, &m_aAnimatorsSettingsTab[i]);
 			// bestclient
-			if(i == SETTINGS_TRAINING) // bestclient
-				BcMenuBadges::DrawCornerNew(Graphics(), Ui(), TextRender(), Button, 2.0f, BcLocalize("NEW")); // bestclient
-		}
+			}
 		// bestclient
 	}
 	// bestclient

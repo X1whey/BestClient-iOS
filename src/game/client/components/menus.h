@@ -766,9 +766,6 @@ public:
 	bool IsActive() const { return m_MenuActive; }
 	void SetActive(bool Active);
 	// bestclient
-	void ReturnToTraining();
-	void RenderTraining(CUIRect MainView);
-	// bestclient
 
 	void OnInterfacesInit(CGameClient *pClient) override;
 	void OnInit() override;
@@ -837,8 +834,6 @@ public:
 		SETTINGS_PROFILES, // TClient
 		SETTINGS_CONFIGS, // TClient
 		SETTINGS_CREDITS,
-		// bestclient
-		SETTINGS_TRAINING,
 		// bestclient
 		SETTINGS_LENGTH,
 	};

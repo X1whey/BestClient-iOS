@@ -3115,14 +3115,6 @@ if(CLIENT)
     components/bestclient/spec_pause_radio.cpp
     components/bestclient/spec_pause_radio.h
     components/bestclient/subsystem_runtime.h
-    components/bestclient/training/training_catalog.cpp # bestclient
-    components/bestclient/training/training_catalog.h
-    components/bestclient/training/training_client.cpp
-    components/bestclient/training/training_client.h
-    components/bestclient/training/training_editor.h
-    components/bestclient/training/training_file.cpp
-    components/bestclient/training/training_map.cpp
-    components/bestclient/training/training_map.h # bestclient
     components/bestclient/translate.cpp
     components/bestclient/translate.h
     components/bestclient/twitch_chat.cpp
@@ -3773,8 +3765,6 @@ if(SERVER)
   list(REMOVE_ITEM ENGINE_SERVER_WITHOUT_MAIN "${PROJECT_SOURCE_DIR}/src/engine/server/main.cpp")
 
   set_src(GAME_SERVER GLOB_RECURSE src/game/server
-    bestclient/training_server.cpp # bestclient
-    bestclient/training_server.h # bestclient
     # tidy-alphabetical-start
     ddracechat.cpp
     ddracecommands.cpp
@@ -3869,8 +3859,6 @@ if(SERVER)
   )
 
   add_library(game-server-without-main OBJECT
-    src/game/client/components/bestclient/training/training_file.cpp # bestclient
-    src/game/client/components/bestclient/training/training_map.cpp # bestclient
       ${DEPS}
       ${SERVER_SRC}
   )
@@ -4148,7 +4136,6 @@ if((GTEST_FOUND OR DOWNLOAD_GTEST) AND SERVER)
     thread_test.cpp
     time_test.cpp
     timestamp_test.cpp
-    training_map_test.cpp # bestclient
     unix_test.cpp
     uuid_test.cpp
     vmath_test.cpp

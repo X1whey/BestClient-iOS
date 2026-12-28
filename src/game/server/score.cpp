@@ -18,7 +18,6 @@
 
 #include <generated/wordlist.h>
 
-#include <game/server/bestclient/training_server.h> // bestclient
 #include <game/server/gamecontext.h>
 #include <game/server/gamemodes/ddnet.h>
 #include <game/team_state.h>
@@ -117,10 +116,6 @@ CScore::CScore(CGameContext *pGameServer, CDbConnectionPool *pPool) :
 
 void CScore::LoadBestTime()
 {
-	// bestclient
-	if(TrainingServer().Active())
-		return;
-	// bestclient
 	if(m_pGameServer->m_pController->m_pLoadBestTimeResult)
 		return; // already in progress
 
@@ -134,10 +129,6 @@ void CScore::LoadBestTime()
 
 void CScore::LoadMapInfo()
 {
-	// bestclient
-	if(TrainingServer().Active())
-		return;
-	// bestclient
 	if(m_pGameServer->m_pLoadMapInfoResult)
 		return; // already in progress
 
@@ -152,10 +143,6 @@ void CScore::LoadMapInfo()
 
 void CScore::LoadPlayerData(int ClientId, const char *pName)
 {
-	// bestclient
-	if(TrainingServer().Active())
-		return;
-	// bestclient
 	ExecPlayerThread(CScoreWorker::LoadPlayerData, "load player data", ClientId, pName, 0);
 }
 

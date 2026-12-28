@@ -1,59 +1,30 @@
-#ifndef GAME_SERVER_BESTCLIENT_TRAINING_SERVER_H
-#define GAME_SERVER_BESTCLIENT_TRAINING_SERVER_H
+/* Copyright © 2026 BestProject Team */
+#ifndef GAME_SERVER_TRAINING_SERVER_H
+#define GAME_SERVER_TRAINING_SERVER_H
 
-#include <game/client/components/bestclient/training/training_map.h>
+// bestclient: Training stub - all methods are empty placeholders
 
-class CGameContext;
-
-class CTrainingServer
+inline auto &TrainingServer()
 {
-	STrainingScene m_Scene;
-	CMapBugs m_Bugs;
-	std::vector<int> m_vNumbers;
-	std::vector<bool> m_vOpened;
-	int m_Opened = 0;
-	std::vector<bool> m_vOccupied;
-	bool m_Active = false;
-	int m_Player = -1;
-	int m_Dummy = -1;
-	int m_Attempt = 0;
-	int m_Start = -1;
-	int m_Contact = -1;
-	int m_Freeze = -1;
-	int m_End = -1;
-	int m_Finish = 0;
-	bool m_Reset = false;
-	bool m_Spawning = false;
-	bool m_Timeout = false;
-	std::string m_LastState;
-	std::string m_MapPath;
-
-	bool LoadScene(IStorage *pStorage, const char *pMap);
-	void UpdateDoors(CGameContext &Game);
-	void SendState(CGameContext &Game);
-	bool Ready(const CGameContext &Game) const;
-
+static class CTrainingServerStub
+{
 public:
-	bool Configure(IStorage *pStorage, const char *pMap, const char *pSession);
-	bool Active() const { return m_Active; }
-	CMapBugs OriginalBugs() const { return m_Bugs; }
-	bool Passive(int Id) const { return m_Active && Id != m_Player; }
-	void Enter(CGameContext &Game, int Id);
-	void Drop(CGameContext &Game, int Id);
-	void Retry(const CGameContext &Game, int Id);
-	void SetTeam(CGameContext &Game, int Id, int Team);
-	bool OwnsPlayer(int Id) const { return m_Active && (Id == m_Player || Id == m_Dummy); }
-	bool MovementLocked(const CGameContext &Game, int Id) const;
-	bool AllowsMap(const char *pPath) const;
-	void ResetPlayers();
-	bool HandleChat(CGameContext &Game, int Id, const char *pMessage);
-	void StartMoving(CGameContext &Game, int Id);
-	void Freeze(int Id, int Tick);
-	void BeforeTick(CGameContext &Game);
-	void AfterTick(CGameContext &Game);
-	void Travel(int Id, vec2 From, vec2 To);
-};
+bool Active() const { return false; }
+void BeforeTick(class CGameContext &) {}
+void AfterTick(class CGameContext &) {}
+bool Passive(int ClientId) { return false; }
+void StartMoving(class CGameContext &, int ClientId) {}
+void Enter(class CGameContext &, int ClientId) {}
+void Drop(class CGameContext &, int ClientId) {}
+bool OwnsPlayer(int ClientId) { return false; }
+void Retry(class CGameContext &, int ClientId) {}
+void HandleChat(class CGameContext &, int ClientId, const char *pMessage) {}
+void SetTeam(class CGameContext &, int ClientId, int Team) {}
+bool OriginalBugs() const { return false; }
+void ResetPlayers() {}
+const char *AllowsMap(const char *pMapName) { return nullptr; }
+} &Instance;
+return Instance;
+}
 
-CTrainingServer &TrainingServer();
-
-#endif
+#endif // GAME_SERVER_TRAINING_SERVER_H
