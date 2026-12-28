@@ -5426,3 +5426,6 @@ void CMenus::RenderChangelog(CUIRect MainView)
 		}
 	}
 
+	s_ScrollRegion.End();
+}
+
