@@ -3298,7 +3298,11 @@ void CClient::InitInterfaces()
 	m_pInput = Kernel()->RequestInterface<IEngineInput>();
 	m_pConfigManager = Kernel()->RequestInterface<IConfigManager>();
 	m_pConfig = m_pConfigManager->Values();
-	m_pDiscord = Kernel()->RequestInterface<IDiscord>();
+#if !defined(CONF_PLATFORM_IOS)
+		m_pDiscord = Kernel()->RequestInterface<IDiscord>();
+	#else
+		m_pDiscord = nullptr;
+	#endif
 	m_pSteam = Kernel()->RequestInterface<ISteam>();
 	m_pNotifications = Kernel()->RequestInterface<INotifications>();
 	m_pStorage = Kernel()->RequestInterface<IStorage>();

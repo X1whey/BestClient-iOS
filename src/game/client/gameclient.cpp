@@ -118,7 +118,11 @@ void CGameClient::OnConsoleInit()
 	m_pFavorites = Kernel()->RequestInterface<IFavorites>();
 	m_pFriends = Kernel()->RequestInterface<IFriends>();
 	m_pFoes = Client()->Foes();
-	m_pDiscord = Kernel()->RequestInterface<IDiscord>();
+#if !defined(CONF_PLATFORM_IOS)
+		m_pDiscord = Kernel()->RequestInterface<IDiscord>();
+	#else
+		m_pDiscord = nullptr;
+	#endif
 	m_pHttp = Kernel()->RequestInterface<IHttp>();
 	m_pMap = CreateMap();
 
