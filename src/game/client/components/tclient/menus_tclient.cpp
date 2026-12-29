@@ -2253,7 +2253,6 @@ void CMenus::RenderSettingsTClientInfo(CUIRect MainView)
 	Ui()->DoLabel(&Label, TCLocalize("Config Files"), HeadlineFontSize, TEXTALIGN_ML);
 	LeftView.HSplitTop(MarginSmall, nullptr, &LeftView);
 
-	char aBuf[128 + IO_MAX_PATH_LENGTH];
 	CUIRect TClientConfig, ProfilesFile, WarlistFile, ChatbindsFile;
 
 	LeftView.HSplitTop(LineSize * 2.0f, &Button, &LeftView);
@@ -2262,13 +2261,13 @@ void CMenus::RenderSettingsTClientInfo(CUIRect MainView)
 	static CButtonContainer s_Config, s_Profiles, s_Warlist, s_Chatbinds;
 	if(DoButtonLineSize_Menu(&s_Config, TCLocalize("TClient Settings"), 0, &TClientConfig, LineSize, false, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
 	{
-		Storage()->GetCompletePath(IStorage::TYPE_SAVE, s_aConfigDomains[ConfigDomain::TCLIENT].m_aConfigPath, aBuf, sizeof(aBuf));
-		Client()->ViewFile(aBuf);
+		// bestclient: iOS has no useful external file viewer; edit in-app there
+		ViewOrEditConfigFile(ConfigDomain::TCLIENT, TCLocalize("TClient Settings"));
 	}
 	if(DoButtonLineSize_Menu(&s_Profiles, TCLocalize("Profiles"), 0, &ProfilesFile, LineSize, false, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
 	{
-		Storage()->GetCompletePath(IStorage::TYPE_SAVE, s_aConfigDomains[ConfigDomain::TCLIENTPROFILES].m_aConfigPath, aBuf, sizeof(aBuf));
-		Client()->ViewFile(aBuf);
+		// bestclient: iOS has no useful external file viewer; edit in-app there
+		ViewOrEditConfigFile(ConfigDomain::TCLIENTPROFILES, TCLocalize("Profiles"));
 	}
 	LeftView.HSplitTop(MarginSmall, nullptr, &LeftView);
 
@@ -2277,13 +2276,13 @@ void CMenus::RenderSettingsTClientInfo(CUIRect MainView)
 
 	if(DoButtonLineSize_Menu(&s_Warlist, TCLocalize("War List"), 0, &WarlistFile, LineSize, false, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
 	{
-		Storage()->GetCompletePath(IStorage::TYPE_SAVE, s_aConfigDomains[ConfigDomain::TCLIENTWARLIST].m_aConfigPath, aBuf, sizeof(aBuf));
-		Client()->ViewFile(aBuf);
+		// bestclient: iOS has no useful external file viewer; edit in-app there
+		ViewOrEditConfigFile(ConfigDomain::TCLIENTWARLIST, TCLocalize("War List"));
 	}
 	if(DoButtonLineSize_Menu(&s_Chatbinds, TCLocalize("Chat Binds"), 0, &ChatbindsFile, LineSize, false, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f)))
 	{
-		Storage()->GetCompletePath(IStorage::TYPE_SAVE, s_aConfigDomains[ConfigDomain::TCLIENTCHATBINDS].m_aConfigPath, aBuf, sizeof(aBuf));
-		Client()->ViewFile(aBuf);
+		// bestclient: iOS has no useful external file viewer; edit in-app there
+		ViewOrEditConfigFile(ConfigDomain::TCLIENTCHATBINDS, TCLocalize("Chat Binds"));
 	}
 
 	// =======RIGHT VIEW========
@@ -2659,9 +2658,8 @@ void CMenus::RenderSettingsTClientProfiles(CUIRect MainView)
 		SelectorRect.VSplitLeft(130.0f, &Button, &SelectorRect);
 		if(DoButton_Menu(&s_ProfilesFile, TCLocalize("Profiles file"), 0, &Button))
 		{
-			char aBuf[IO_MAX_PATH_LENGTH];
-			Storage()->GetCompletePath(IStorage::TYPE_SAVE, s_aConfigDomains[ConfigDomain::TCLIENTPROFILES].m_aConfigPath, aBuf, sizeof(aBuf));
-			Client()->ViewFile(aBuf);
+			// bestclient: iOS has no useful external file viewer; edit in-app there
+			ViewOrEditConfigFile(ConfigDomain::TCLIENTPROFILES, TCLocalize("Profiles file"));
 		}
 	}
 

@@ -24,6 +24,7 @@ public:
 	bool IsActive() const;
 	bool HasPendingKeyReader() const { return m_pKeyReaderId != nullptr; }
 	bool AbortPendingKey();
+	void RenderKeyPicker(); // bestclient: on-screen key list for touch devices without a hardware keyboard
 
 private:
 	const CButtonContainer *m_pKeyReaderId = nullptr;

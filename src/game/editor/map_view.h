@@ -36,6 +36,8 @@ public:
 		vec2 m_MouseWorldNoParaPos;
 		vec2 m_MouseDeltaWorld;
 
+		// bestclient: set while a two-finger pan/zoom gesture is active so touch clicks do not paint
+		bool m_TouchGestureBlocked;
 		EActiveOp m_ActiveOp;
 
 		void Reset(CEditor *pEditor);
@@ -46,6 +48,7 @@ public:
 
 	void ZoomMouseTarget(float ZoomFactor);
 	void UpdateZoom();
+	void HandleTouchPanZoom(const CUIRect &View); // bestclient
 
 	void RenderGroupBorder();
 	void RenderEditorMap();

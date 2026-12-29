@@ -329,6 +329,15 @@ void CMenus::RenderGame(CUIRect MainView)
 		{
 			Console()->ExecuteLine("toggle_local_console", IConsole::CLIENT_ID_UNSPECIFIED);
 		}
+
+		// bestclient: touch devices have no screenshot hotkey; put a button in the in-game menu
+		ButtonBar2.VSplitRight(5.0f, &ButtonBar2, nullptr);
+		ButtonBar2.VSplitRight(120.0f, &ButtonBar2, &Button);
+		static CButtonContainer s_ScreenshotButton;
+		if(DoButton_Menu(&s_ScreenshotButton, Localize("Screenshot"), 0, &Button))
+		{
+			Console()->ExecuteLine("screenshot", IConsole::CLIENT_ID_UNSPECIFIED);
+		}
 		// Only when these are all false, the preview page is rendered. Once the page is not rendered, update is needed upon next rendering.
 		if(!GameClient()->m_TouchControls.IsEditingActive() || m_MenusIngameTouchControls.m_CurrentMenu != CMenusIngameTouchControls::EMenuType::MENU_BUTTONS || GameClient()->m_TouchControls.IsButtonEditing())
 			m_MenusIngameTouchControls.m_NeedUpdatePreview = true;

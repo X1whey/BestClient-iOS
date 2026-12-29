@@ -520,7 +520,9 @@ void CClient::SetState(EClientState State)
 	}
 	else if(OldState == IClient::STATE_ONLINE)
 	{
+#if !defined(CONF_PLATFORM_IOS)
 		Discord()->ClearGameInfo();
+#endif
 		Steam()->ClearGameInfo();
 	}
 }
@@ -5363,8 +5365,10 @@ int main(int argc, const char **argv)
 	pKernel->RegisterInterface(pEngineHttp); // IEngineHttp
 	pKernel->RegisterInterface(static_cast<IHttp *>(pEngineHttp), false);
 
+#if !defined(CONF_PLATFORM_IOS)
 	IDiscord *pDiscord = CreateDiscord();
 	pKernel->RegisterInterface(pDiscord);
+#endif
 
 	ISteam *pSteam = CreateSteam();
 	pKernel->RegisterInterface(pSteam);

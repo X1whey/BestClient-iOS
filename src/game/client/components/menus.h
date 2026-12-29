@@ -32,6 +32,7 @@
 
 #include <array>
 #include <chrono>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -75,6 +76,11 @@ public:
 	void DoTickAmountSlider(int *pValue, const CUIRect *pRect, const char *pLabel, int Min, int Max, int Scale = 100);
 	// bestclient
 	bool DoEditBoxWithLabel(CLineInput *LineInput, const CUIRect *pRect, const char *pLabel, const char *pDefault, char *pBuf, size_t BufSize);
+	// bestclient: in-app line-based config file editor (touch devices have no external file viewer)
+	void OpenFileEditor(const char *pPath, const char *pTitle);
+	void OpenConfigFileEditor(ConfigDomain Domain, const char *pTitle);
+	void ViewOrEditConfigFile(ConfigDomain Domain, const char *pTitle);
+	// bestclient
 	bool DoLine_RadioMenu(CUIRect &View, const char *pLabel, std::vector<CButtonContainer> &vButtonContainers, const std::vector<const char *> &vLabels, const std::vector<int> &vValues, int &Value);
 	bool DoLine_KeyReader(CUIRect &View, CButtonContainer &ReaderButton, CButtonContainer &ClearButton, const char *pName, const char *pCommand);
 
@@ -315,6 +321,20 @@ protected:
 
 	// for password popup
 	CLineInput m_PasswordInput;
+
+	// bestclient: in-app config file editor state
+	struct SFileEditorLine
+	{
+		std::unique_ptr<CLineInputBuffered<1024>> m_pInput;
+		std::unique_ptr<CButtonContainer> m_pDeleteButton;
+	};
+	bool m_FileEditorOpen = false;
+	char m_aFileEditorPath[IO_MAX_PATH_LENGTH];
+	char m_aFileEditorTitle[64];
+	std::vector<SFileEditorLine> m_vFileEditorLines;
+	void SaveFileEditor();
+	void RenderFileEditor();
+	// bestclient
 
 	// for call vote
 	int m_CallvoteSelectedOption;

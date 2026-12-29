@@ -12,6 +12,7 @@
 #include <base/color.h>
 #include <base/dbg.h>
 #include <base/fs.h>
+#include <base/io.h>
 #include <base/log.h>
 #include <base/str.h>
 #include <base/time.h>
@@ -1142,6 +1143,149 @@ bool CMenus::CanDisplayWarning() const
 	return m_Popup == POPUP_NONE;
 }
 
+// bestclient: in-app line-based config file editor (touch devices have no external file viewer)
+void CMenus::OpenFileEditor(const char *pPath, const char *pTitle)
+{
+	str_copy(m_aFileEditorPath, pPath, sizeof(m_aFileEditorPath));
+	str_copy(m_aFileEditorTitle, pTitle, sizeof(m_aFileEditorTitle));
+	if(CLineInput::GetActiveInput() != nullptr)
+		CLineInput::GetActiveInput()->Deactivate();
+	m_vFileEditorLines.clear();
+
+	void *pReadData = nullptr;
+	unsigned ReadLen = 0;
+	if(Storage()->ReadFile(m_aFileEditorPath, IStorage::TYPE_SAVE_OR_ABSOLUTE, &pReadData, &ReadLen))
+	{
+		const char *pReadText = static_cast<const char *>(pReadData);
+		size_t Begin = 0;
+		for(size_t i = 0; i <= ReadLen; ++i)
+		{
+			if(i < ReadLen && pReadText[i] != '\n')
+				continue;
+			if(i == ReadLen && Begin >= ReadLen)
+				break; // the file ends with a newline or is empty
+			size_t End = i;
+			if(End > Begin && pReadText[End - 1] == '\r')
+				--End;
+			SFileEditorLine Line;
+			Line.m_pInput = std::make_unique<CLineInputBuffered<1024>>();
+			Line.m_pInput->Set(std::string(pReadText + Begin, End - Begin).c_str());
+			Line.m_pDeleteButton = std::make_unique<CButtonContainer>();
+			m_vFileEditorLines.push_back(std::move(Line));
+			Begin = i + 1;
+		}
+		free(pReadData);
+	}
+	m_FileEditorOpen = true;
+}
+
+void CMenus::SaveFileEditor()
+{
+	IOHANDLE File = Storage()->OpenFile(m_aFileEditorPath, IOFLAG_WRITE, IStorage::TYPE_SAVE_OR_ABSOLUTE);
+	if(File == nullptr)
+	{
+		PopupMessage(Localize("Error"), Localize("Failed to save the file"), Localize("Ok"));
+		return;
+	}
+	for(const SFileEditorLine &Line : m_vFileEditorLines)
+	{
+		const char *pLineText = Line.m_pInput->GetString();
+		io_write(File, pLineText, str_length(pLineText));
+		io_write(File, "\n", 1);
+	}
+	io_close(File);
+	if(CLineInput::GetActiveInput() != nullptr)
+		CLineInput::GetActiveInput()->Deactivate();
+	m_FileEditorOpen = false;
+}
+
+void CMenus::OpenConfigFileEditor(ConfigDomain Domain, const char *pTitle)
+{
+	char aPath[IO_MAX_PATH_LENGTH];
+	Storage()->GetCompletePath(IStorage::TYPE_SAVE, s_aConfigDomains[Domain].m_aConfigPath, aPath, sizeof(aPath));
+	OpenFileEditor(aPath, pTitle);
+}
+
+void CMenus::ViewOrEditConfigFile(ConfigDomain Domain, const char *pTitle)
+{
+#if defined(CONF_PLATFORM_IOS)
+	OpenConfigFileEditor(Domain, pTitle);
+#else
+	char aBuf[IO_MAX_PATH_LENGTH];
+	Storage()->GetCompletePath(IStorage::TYPE_SAVE, s_aConfigDomains[Domain].m_aConfigPath, aBuf, sizeof(aBuf));
+	Client()->ViewFile(aBuf);
+#endif
+}
+
+void CMenus::RenderFileEditor()
+{
+	CUIRect Screen = *Ui()->Screen();
+	Screen.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.75f), IGraphics::CORNER_ALL, 0.0f);
+
+	CUIRect Panel;
+	Screen.Margin(20.0f, &Panel);
+	Panel.Draw(ColorRGBA(0.1f, 0.1f, 0.1f, 0.97f), IGraphics::CORNER_ALL, 10.0f);
+	Panel.Margin(10.0f, &Panel);
+
+	CUIRect Header, List, Footer;
+	Panel.HSplitTop(30.0f, &Header, &Panel);
+	Panel.HSplitTop(6.0f, nullptr, &Panel);
+	Panel.HSplitBottom(34.0f, &Panel, &Footer);
+	Panel.HSplitBottom(6.0f, &List, nullptr);
+
+	CUIRect SaveButton, CloseButton;
+	Header.VSplitRight(80.0f, &Header, &CloseButton);
+	Header.VSplitRight(6.0f, &Header, nullptr);
+	Header.VSplitRight(80.0f, &Header, &SaveButton);
+	static CButtonContainer s_SaveButton, s_CloseButton;
+	if(DoButton_Menu(&s_SaveButton, Localize("Save"), 0, &SaveButton))
+	{
+		SaveFileEditor();
+	}
+	if(DoButton_Menu(&s_CloseButton, Localize("Close"), 0, &CloseButton))
+	{
+		if(CLineInput::GetActiveInput() != nullptr)
+			CLineInput::GetActiveInput()->Deactivate();
+		m_FileEditorOpen = false;
+	}
+	Ui()->DoLabel(&Header, m_aFileEditorTitle, Header.h * CUi::ms_FontmodHeight, TEXTALIGN_ML);
+
+	static CScrollRegion s_ScrollRegion;
+	CScrollRegionParams ScrollParams;
+	ScrollParams.m_ScrollUnit = 60.0f;
+	s_ScrollRegion.Begin(&List, &ScrollParams);
+
+	for(size_t i = 0; i < m_vFileEditorLines.size(); ++i)
+	{
+		SFileEditorLine &Line = m_vFileEditorLines[i];
+		CUIRect Row;
+		List.HSplitTop(28.0f, &Row, &List);
+		List.HSplitTop(2.0f, nullptr, &List);
+		if(!s_ScrollRegion.AddRect(Row))
+			continue;
+		CUIRect DeleteButton;
+		Row.VSplitRight(28.0f, &Row, &DeleteButton);
+		Ui()->DoEditBox(Line.m_pInput.get(), &Row, 10.0f);
+		if(Ui()->DoButton_FontIcon(Line.m_pDeleteButton.get(), FontIcon::TRASH, 0, &DeleteButton, BUTTONFLAG_LEFT))
+		{
+			if(Line.m_pInput->IsActive())
+				Line.m_pInput->Deactivate();
+			m_vFileEditorLines.erase(m_vFileEditorLines.begin() + i);
+			break; // the vector changed, stop rendering rows this frame
+		}
+	}
+	s_ScrollRegion.End();
+
+	static CButtonContainer s_AddButton;
+	if(DoButton_Menu(&s_AddButton, Localize("Add line"), 0, &Footer))
+	{
+		SFileEditorLine Line;
+		Line.m_pInput = std::make_unique<CLineInputBuffered<1024>>();
+		Line.m_pDeleteButton = std::make_unique<CButtonContainer>();
+		m_vFileEditorLines.push_back(std::move(Line));
+	}
+}
+
 void CMenus::Render()
 {
 	Ui()->MapScreen();
@@ -1370,11 +1514,25 @@ void CMenus::Render()
 
 	Ui()->RenderPopupMenus();
 
+	// bestclient: in-app config file editor (touch devices have no external file viewer)
+	if(m_FileEditorOpen)
+	{
+		RenderFileEditor();
+	}
+
 	// Prevent UI elements from being hovered while a key reader is active
 	if(GameClient()->m_KeyBinder.IsActive())
 	{
 		Ui()->SetHotItem(nullptr);
 	}
+
+	// bestclient: on-screen key picker while the key reader waits for a key (touch devices have no hardware keyboard)
+#if defined(CONF_PLATFORM_IOS)
+	if(GameClient()->m_KeyBinder.IsActive())
+	{
+		GameClient()->m_KeyBinder.RenderKeyPicker();
+	}
+#endif
 
 	// Handle this escape hotkey after popup menus
 	if(!m_ShowStart && ClientState == IClient::STATE_OFFLINE && Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))

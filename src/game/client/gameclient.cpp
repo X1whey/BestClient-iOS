@@ -161,7 +161,9 @@ void CGameClient::OnConsoleInit()
 					      &m_MapLayersForeground,
 					      &m_MovingTilesForeground, // TClient
 					      &m_Outlines, // TClient
+#if !defined(CONF_PLATFORM_IOS)
 					      &m_Mumble, // TClient
+#endif
 					      &m_Pet, // TClient
 					      // bestclient
 					      &m_FgfWeather,
@@ -6123,8 +6125,10 @@ const char *CGameClient::GetComponentName(const CComponent *pComp) const
 		return "MovingTilesFg";
 	if(pComp == &m_Outlines)
 		return "Outlines";
+#if !defined(CONF_PLATFORM_IOS)
 	if(pComp == &m_Mumble)
 		return "Mumble";
+#endif
 	if(pComp == &m_Pet)
 		return "Pet";
 	if(pComp == &m_FgfWeather)

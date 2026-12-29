@@ -2,6 +2,8 @@
 
 #include "editor.h"
 
+#include <algorithm>
+
 #include <engine/graphics.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
@@ -21,6 +23,7 @@ void CMapView::CState::Reset(CEditor *pEditor)
 	m_MouseWorldPos = vec2(0.0f, 0.0f);
 	m_MouseWorldNoParaPos = vec2(0.0f, 0.0f);
 	m_MouseDeltaWorld = vec2(0.0f, 0.0f);
+	m_TouchGestureBlocked = false;
 	m_ActiveOp = EActiveOp::NONE;
 }
 
@@ -246,6 +249,9 @@ void CMapView::Render(CUIRect View)
 		MapGrid()->Render();
 	}
 
+	// bestclient: two-finger pan and pinch zoom on touch devices
+	HandleTouchPanZoom(View);
+
 	const bool ShouldPan = Ui()->HotItem() == Editor()->MapView() && ((Input()->ModifierIsPressed() && Ui()->MouseButton(0)) || Ui()->MouseButton(2));
 	if(Editor()->m_pContainerPanned == Editor()->MapView())
 	{
@@ -458,7 +464,7 @@ void CMapView::Render(CUIRect View)
 					Editor()->m_pBrush->Clear();
 				}
 
-				if(!Input()->ModifierIsPressed() && Ui()->MouseButton(0) && Map()->m_MapViewState.m_ActiveOp == EActiveOp::NONE && !Editor()->QuadKnife()->IsActive())
+				if(!Input()->ModifierIsPressed() && Ui()->MouseButton(0) && Map()->m_MapViewState.m_ActiveOp == EActiveOp::NONE && !Editor()->QuadKnife()->IsActive() && !Map()->m_MapViewState.m_TouchGestureBlocked)
 				{
 					Ui()->SetActiveItem(Editor()->MapView());
 
@@ -706,6 +712,107 @@ void CMapView::Render(CUIRect View)
 	}
 
 	Ui()->MapScreen();
+}
+
+void CMapView::HandleTouchPanZoom(const CUIRect &View)
+{
+	// bestclient: pan with two fingers, pinch to zoom. Fingers are tracked by id,
+	// because the editor does not run the touch delta clearing of the game client.
+	static std::vector<std::pair<IInput::CTouchFinger, vec2>> s_PrevPositions;
+
+	const auto &vFingers = Input()->TouchFingerStates();
+
+	if(vFingers.empty())
+	{
+		s_PrevPositions.clear();
+		Map()->m_MapViewState.m_TouchGestureBlocked = false;
+		return;
+	}
+
+	const bool GestureAllowed = !Editor()->m_ShowPicker &&
+		Editor()->m_Dialog == DIALOG_NONE &&
+		CLineInput::GetActiveInput() == nullptr &&
+		Ui()->MouseInside(&View) &&
+		Ui()->CheckActiveItem(nullptr);
+
+	if(vFingers.size() < 2 || !GestureAllowed)
+		return;
+
+	Map()->m_MapViewState.m_TouchGestureBlocked = true;
+
+	// cancel a brush operation which started with the first finger before the second one landed
+	if(Map()->m_MapViewState.m_ActiveOp != EActiveOp::NONE)
+	{
+		Map()->m_MapViewState.m_ActiveOp = EActiveOp::NONE;
+		Ui()->SetActiveItem(nullptr);
+	}
+
+	const IInput::CTouchFingerState *apFingers[2] = {nullptr, nullptr};
+	const std::pair<IInput::CTouchFinger, vec2> *apPrev[2] = {nullptr, nullptr};
+
+	for(const auto &Finger : vFingers)
+	{
+		if(apFingers[0] == nullptr)
+			apFingers[0] = &Finger;
+		else if(apFingers[1] == nullptr)
+			apFingers[1] = &Finger;
+	}
+
+	for(int i = 0; i < 2; ++i)
+	{
+		for(const auto &Prev : s_PrevPositions)
+		{
+			if(Prev.first == apFingers[i]->m_Finger)
+				apPrev[i] = &Prev;
+		}
+	}
+
+	// store the current positions for the next frame; wait one frame when a finger is new
+	bool Ready = true;
+	for(int i = 0; i < 2; ++i)
+		Ready = Ready && apPrev[i] != nullptr;
+
+	s_PrevPositions.clear();
+	for(const auto &Finger : vFingers)
+		s_PrevPositions.emplace_back(Finger.m_Finger, Finger.m_Position);
+
+	if(!Ready)
+		return;
+
+	const vec2 PosOneNow = apFingers[0]->m_Position;
+	const vec2 PosTwoNow = apFingers[1]->m_Position;
+	const vec2 PosOnePrev = apPrev[0]->second;
+	const vec2 PosTwoPrev = apPrev[1]->second;
+
+	const vec2 MidNow = (PosOneNow + PosTwoNow) / 2.0f;
+	const vec2 MidPrev = (PosOnePrev + PosTwoPrev) / 2.0f;
+
+	// pan: move the world offset by the finger movement
+	const vec2 DeltaPixels = (MidNow - MidPrev) * vec2(Graphics()->WindowWidth(), Graphics()->WindowHeight());
+	OffsetWorld(-DeltaPixels * MouseWorldScale());
+
+	// zoom: pinch distance controls the zoom level, the gesture midpoint stays fixed
+	const float DistNow = length(PosOneNow - PosTwoNow);
+	const float DistPrev = length(PosOnePrev - PosTwoPrev);
+	if(DistNow > 0.001f && DistPrev > 0.001f)
+	{
+		const float OldLevel = Zoom()->GetValue();
+		const float Factor = DistNow / DistPrev;
+		const float NewLevel = std::clamp(OldLevel * Factor, Zoom()->GetMinValue(), Zoom()->GetMaxValue());
+		if(NewLevel != OldLevel)
+		{
+			CScreenRect ScreenRect = Graphics()->MapScreenToWorld(
+				GetWorldOffset().x, GetWorldOffset().y,
+				100.0f, 100.0f, 100.0f, 0.0f, 0.0f, Graphics()->ScreenAspect(), GetWorldZoom());
+
+			const vec2 MidWorld = vec2(ScreenRect.m_TopLeft.x + ScreenRect.Width() * MidNow.x,
+				ScreenRect.m_TopLeft.y + ScreenRect.Height() * MidNow.y);
+
+			Zoom()->SetValueInstant(NewLevel);
+			Map()->m_MapViewState.m_WorldZoom = NewLevel / 100.0f;
+			OffsetWorld((MidWorld - GetWorldOffset()) * (1.0f - NewLevel / OldLevel));
+		}
+	}
 }
 
 void CMapView::UpdateMouseWorld()

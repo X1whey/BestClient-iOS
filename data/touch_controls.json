@@ -230,6 +230,23 @@
 			}
 		},
 		{
+			"x": 416667,
+			"y": 133333,
+			"w": 83333,
+			"h": 66667,
+			"shape": "rect",
+			"visibilities": [
+				"extra-menu",
+				"-demo-player"
+			],
+			"behavior": {
+				"type": "bind",
+				"label": "Bind wheel",
+				"label-type": "localized",
+				"command": "+bindwheel"
+			}
+		},
+		{
 			"x": 16667,
 			"y": 333333,
 			"w": 83333,

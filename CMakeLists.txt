@@ -2708,6 +2708,13 @@ set_src(ENGINE_EXTERNAL GLOB src/engine/external
   tinyexpr.h
 )
 
+if(IS_IOS)
+  # Mumble uses POSIX shared memory (shm_open), which iOS does not provide
+  list(REMOVE_ITEM ENGINE_EXTERNAL
+    "${PROJECT_SOURCE_DIR}/src/engine/external/mumble.cpp"
+    "${PROJECT_SOURCE_DIR}/src/engine/external/mumble.h")
+endif()
+
 # ChaiScript for tclient
 file(GLOB_RECURSE ENGINE_EXTERNAL_CHAISCRIPT
   "${PROJECT_SOURCE_DIR}/src/engine/external/chaiscript/*.hpp"
@@ -3469,6 +3476,12 @@ if(CLIENT)
   set_source_files_properties(src/game/editor/multimapping/multimapping_session.cpp PROPERTIES
     COMPILE_DEFINITIONS CONF_MULTIMAPPING_LEGACY_NAMES)
   # bestclient
+  if(IS_IOS)
+    # Mumble uses POSIX shared memory (shm_open), which iOS does not provide
+    list(REMOVE_ITEM GAME_CLIENT "${PROJECT_SOURCE_DIR}/src/game/client/components/tclient/mumble.cpp")
+    # Discord is only a stub and has no callers besides its registration
+    list(REMOVE_ITEM ENGINE_CLIENT "${PROJECT_SOURCE_DIR}/src/engine/client/discord.cpp")
+  endif()
   set(CLIENT_SRC ${ENGINE_CLIENT} ${PLATFORM_CLIENT} ${GAME_CLIENT} ${GAME_EDITOR} ${GAME_MAP} ${GAME_GENERATED_CLIENT})
 
   set(DEPS_CLIENT ${DEPS} ${GLEW_DEP})

@@ -272,18 +272,24 @@ void CBinds::SetDefaults()
 {
 	UnbindAll();
 
+#if !defined(CONF_PLATFORM_IOS)
 	Bind(KEY_F1, "toggle_local_console");
 	Bind(KEY_F2, "toggle_remote_console");
+#endif
 	Bind(KEY_TAB, "+scoreboard");
 	Bind(KEY_EQUALS, "+statboard");
+#if !defined(CONF_PLATFORM_IOS)
 	Bind(KEY_F10, "screenshot");
+#endif
 
 	Bind(KEY_A, "+left");
 	Bind(KEY_D, "+right");
 
 	Bind(KEY_SPACE, "+jump");
+#if !defined(CONF_PLATFORM_IOS)
 	Bind(KEY_MOUSE_1, "+fire");
 	Bind(KEY_MOUSE_2, "+hook");
+#endif
 	Bind(KEY_LSHIFT, "+emote");
 	Bind(KEY_Q, "+bindwheel");
 	Bind(KEY_RETURN, "+show_chat; chat all");
@@ -297,8 +303,10 @@ void CBinds::SetDefaults()
 	Bind(KEY_4, "+weapon4");
 	Bind(KEY_5, "+weapon5");
 
+#if !defined(CONF_PLATFORM_IOS)
 	Bind(KEY_MOUSE_WHEEL_UP, "+prevweapon");
 	Bind(KEY_MOUSE_WHEEL_DOWN, "+nextweapon");
+#endif
 
 	Bind(KEY_T, "+show_chat; chat all");
 	Bind(KEY_Y, "+show_chat; chat team");
